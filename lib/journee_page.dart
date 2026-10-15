@@ -1,4 +1,4 @@
-﻿// journee_page.dart
+// journee_page.dart
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as auth;
@@ -10,8 +10,8 @@ import 'dart:typed_data';
 import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'l10n/app_localizations.dart';
 import 'package:flutter_quill/flutter_quill.dart' as quill;
-import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:permission_handler/permission_handler.dart';
@@ -23,15 +23,8 @@ import 'journee_model.dart'; // Assurez-vous que cette importation est correcte
 import 'souvenir_model.dart'; // Importez le modèle de souvenir
 import 'home_page.dart' show getUserSubscriptionData, showVipPromotionPopup;
 import 'notification_service.dart';
-import 'ai_model_selector.dart';
 import 'theme_manager.dart';
-
-// Définissez SouvenirQualite si ce n'est pas déjà dans souvenir_model.dart
-
-// AJOUTÉ : Clé API nécessaire pour l'analyse des éléments intéressants.
-// (À NE PAS LAISSER EN DUR EN PRODUCTION !)
-const String DEEPSEEK_API_KEY =
-    'HA2RvSG1u7aE7u78yXd1UqnBuMY6VV70'; // REMPLACEZ PAR VOTRE VRAIE CLÉ !
+import 'services/ai_service.dart';
 
 class JourneePage extends StatefulWidget {
   final JourneeModel? journeeToEdit;
@@ -60,8 +53,11 @@ class _JourneePageState extends State<JourneePage> {
   // REMOVED: String? _commentaire = ''; // Le commentaire n'est plus un champ distinct de la UI
   int? _note; // Note IA (ou manuelle finale)
   List<String> _motsCles = []; // Initialisé vide
-  List<dynamic> _displayImages = []; // Combined list for XFile and URLs
+  List<MediaItem> _displayMedia = []; // Gestion unifiée photos et vidéos
+  bool _isAiCallInProgress = false; // Verrou anti-double clic
+  String? _cachedSouvenirSummary;
   List<String> _mentionedUserIds = []; // Pour stocker les ID des mentions
+  String _vipAudioBuffer = "";
 
   // State pour l'UI et les fonctionnalités
   // REMOVED: bool _isCommentEnabled = true; // Plus besoin car plus de section commentaire
@@ -75,6 +71,7 @@ class _JourneePageState extends State<JourneePage> {
   // Reconnaissance vocale
   late stt.SpeechToText _speech;
   bool _isListening = false;
+  bool _isVipProcessing = false;
 
   // Texte masqué (fonctionnalité avancée)
   final List<Map<String, dynamic>> _hiddenTextDetails = [];
@@ -83,12 +80,24 @@ class _JourneePageState extends State<JourneePage> {
   // Outils
   final ImagePicker _picker = ImagePicker();
 
-  final List<Map<String, String>> _emojis = [
-    {'emoji': '😊', 'comment': 'Content', 'note': '80'},
-    {'emoji': '😢', 'comment': 'Triste', 'note': '20'},
-    {'emoji': '😡', 'comment': 'Fâché', 'note': '10'},
-    {'emoji': '😱', 'comment': 'Surpris', 'note': '60'},
-    {'emoji': '😌', 'comment': 'Détendu', 'note': '70'},
+  final List<Map<String, dynamic>> _emojis = [
+    // Les 4 de la ligne principale (Gratuits)
+    {'emoji': '😊', 'comment': 'Content', 'note': '80', 'isVip': false},
+    {'emoji': '😌', 'comment': 'Détendu', 'note': '70', 'isVip': false},
+    {'emoji': '😁', 'comment': 'Heureux', 'note': '85', 'isVip': false},
+    {'emoji': '😐', 'comment': 'Neutre', 'note': '50', 'isVip': false},
+    
+    // Les 2 nouveaux gratuits qui apparaîtront au début du popup "..."
+    {'emoji': '😎', 'comment': 'Cool', 'note': '80', 'isVip': false},
+    {'emoji': '😴', 'comment': 'Fatigué', 'note': '40', 'isVip': false},
+    
+    // Le reste est Premium (VIP)
+    {'emoji': '😢', 'comment': 'Triste', 'note': '20', 'isVip': true},
+    {'emoji': '😡', 'comment': 'Fâché', 'note': '10', 'isVip': true},
+    {'emoji': '😱', 'comment': 'Surpris', 'note': '60', 'isVip': true},
+    {'emoji': '🤩', 'comment': 'Wow', 'note': '95', 'isVip': true},
+    {'emoji': '🥳', 'comment': 'Festif', 'note': '90', 'isVip': true},
+    {'emoji': '🫠', 'comment': 'Mou', 'note': '50', 'isVip': true},
   ];
 
   // Variable pour le bouton "Poster en tant que souvenir"
@@ -195,7 +204,8 @@ class _JourneePageState extends State<JourneePage> {
       _estPublic = originalJournee.estPublic;
       _note = null;
       _selectedEmoji = originalJournee.emoji;
-      _displayImages.addAll(originalJournee.photoUrls);
+      _displayMedia.addAll(originalJournee.photoUrls.map((u) => MediaItem(url: u, isVideo: false)));
+      _displayMedia.addAll(originalJournee.videoUrls.map((u) => MediaItem(url: u, isVideo: true)));
       _selectedCardColor = originalJournee.cardColor;
       // REMOVED: _isCommentEnabled = true; // Plus besoin de ce flag
     });
@@ -219,15 +229,13 @@ class _JourneePageState extends State<JourneePage> {
       _selectedCardColor = journee.cardColor;
       // REMOVED: _commentaire et _isCommentEnabled ne sont plus gérés ici.
 
-      if (journee.note != null && journee.note!.contains('/')) {
-        int? parsedNote = int.tryParse(journee.note!.split('/').first);
-        if (parsedNote != null) {
-          _note = parsedNote;
-          _manualProgress = _note!.toDouble();
-          _manualNoteSelected = true;
-        }
+      if (journee.note != null) {
+        _note = journee.note;
+        _manualProgress = _note!.toDouble();
+        _manualNoteSelected = true;
       }
-      _displayImages.addAll(journee.photoUrls);
+      _displayMedia.addAll(journee.photoUrls.map((u) => MediaItem(url: u, isVideo: false)));
+      _displayMedia.addAll(journee.videoUrls.map((u) => MediaItem(url: u, isVideo: true)));
       _mentionedUserIds = List<String>.from(journee.mentionedUserIds);
 
       if (journee.hiddenTextFriends != null &&
@@ -251,6 +259,38 @@ class _JourneePageState extends State<JourneePage> {
         _hasHiddenText = true;
       }
     });
+
+    final currentUid = auth.FirebaseAuth.instance.currentUser?.uid;
+    if (journee.id != null && currentUid != null) {
+      FirebaseFirestore.instance
+          .collection('users')
+          .doc(currentUid)
+          .collection('private_journees')
+          .doc(journee.id)
+          .get()
+          .then((snap) {
+        if (snap.exists && mounted) {
+          final privateText = snap.data()?['texteOriginal'] as String?;
+          if (privateText != null && privateText.isNotEmpty) {
+            final c = privateText.endsWith('\n') ? privateText : '$privateText\n';
+            _controller.document = quill.Document.fromJson([{'insert': c}]);
+          }
+          final details = snap.data()?['hiddenTextDetails'] as List?;
+          if (details != null && mounted) {
+            setState(() {
+              _hiddenTextDetails.clear();
+              _hiddenTextDetails.addAll(
+                details.map((d) => {
+                  'text': d['text'] as String? ?? '',
+                  'friendIds': List<String>.from(d['friendIds'] as List? ?? []),
+                }),
+              );
+              _hasHiddenText = _hiddenTextDetails.isNotEmpty;
+            });
+          }
+        }
+      }).catchError((_) {});
+    }
 
     // Ré-appliquer le surlignage jaune après que le document soit construit
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -279,189 +319,546 @@ class _JourneePageState extends State<JourneePage> {
   // METHODE DE SELECTION DE COULEUR
   void _showColorPickerDialog() {
     final colors = {
-      'bleu': Colors.blue,
-      'vert': Colors.green,
+      'bleu': Colors.blue, 
+      'vert': Colors.green, 
       'rouge': Colors.red,
-      'orange': Colors.orange,
-      'jaune': Colors.yellow,
-      'violet': Colors.purple,
-      'rose': Colors.pink,
+      'orange': Colors.orange, 
+      'jaune': Colors.yellow, 
+      'violet': Colors.purple, 
+      'rose': Colors.pink, 
       'blanc': Colors.grey.shade300,
     };
+    final premiumColors = {'orange', 'jaune', 'violet', 'rose', 'blanc'};
 
     showDialog(
       context: context,
-      builder:
-          (context) => AlertDialog(
-            title: const Text('Couleur de cette publication'),
-            content: Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children:
-                  colors.keys.map((String key) {
-                    return GestureDetector(
-                      onTap: () {
-                        setState(() => _selectedCardColor = key);
-                        Navigator.pop(context);
-                      },
+      builder: (context) => AlertDialog(
+        title: Text(AppLocalizations.of(context)?.postColorDialogTitle ?? 'Couleur de cette publication'),
+        content: Wrap(
+          spacing: 12, 
+          runSpacing: 12,
+          children: colors.keys.map((String key) {
+            final isPremium = premiumColors.contains(key);
+            return GestureDetector(
+              onTap: () {
+                if (isPremium && !_isVip) {
+                  showVipPromotionPopup(context, 'Couleurs Premium');
+                } else {
+                  setState(() => _selectedCardColor = key);
+                  Navigator.pop(context);
+                }
+              },
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Container(
+                    width: 45, 
+                    height: 45,
+                    decoration: BoxDecoration(
+                      color: colors[key],
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: _selectedCardColor == key ? Colors.black : Colors.transparent,
+                        width: 2,
+                      ),
+                    ),
+                  ),
+                  if (isPremium)
+                    const Icon(
+                      Icons.star, 
+                      color: Colors.white, 
+                      size: 16,
+                    ),
+                  if (isPremium && !_isVip)
+                    Positioned(
+                      right: 2,
+                      bottom: 2,
                       child: Container(
-                        width: 40,
-                        height: 40,
+                        padding: const EdgeInsets.all(2),
                         decoration: BoxDecoration(
-                          color: colors[key],
+                          color: Colors.black.withOpacity(0.55),
                           shape: BoxShape.circle,
-                          border: Border.all(
-                            color:
-                                _selectedCardColor == key
-                                    ? Colors.black
-                                    : Colors.transparent,
-                            width: 3,
+                        ),
+                        child: const Icon(
+                          Icons.lock,
+                          color: Colors.white,
+                          size: 9,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            );
+          }).toList(),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              setState(() => _selectedCardColor = null);
+              Navigator.pop(context);
+            },
+            child: Text(AppLocalizations.of(context)?.postColorFollowGlobal ?? "Suivre le paramètre global"),
+          ),
+        ],
+      ),
+    );
+  }
+
+ // --- POPUP : AFFICHE TOUS LES EMOJIS (GRATUITS + PREMIUM AVEC CADENAS) ---
+ void _showAllEmojisPopup() {
+    // skip(4) permet de ne pas réafficher les 4 emojis qui sont déjà sur la ligne principale
+    final remainingEmojis = _emojis.skip(4).toList();
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+        return AlertDialog(
+          backgroundColor: isDarkMode ? const Color(0xFF1E1E1E) : Colors.white,
+          title: Text(AppLocalizations.of(context)?.moreEmojisDialogTitle ?? "Plus d'emojis"),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: GridView.builder(
+              shrinkWrap: true,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 4,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+              ),
+              itemCount: remainingEmojis.length,
+              itemBuilder: (context, index) {
+                final emojiData = remainingEmojis[index];
+                final emoji = emojiData['emoji'] as String;
+                final isVipEmoji = emojiData['isVip'] == true;
+                final isSelected = _selectedEmoji == emoji;
+
+                return GestureDetector(
+                  onTap: () {
+                    if (isVipEmoji && !_isVip) {
+                      showVipPromotionPopup(context, 'Emojis Premium');
+                    } else {
+                      setState(() => _selectedEmoji = isSelected ? null : emoji);
+                      Navigator.pop(context);
+                    }
+                  },
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: isSelected ? Colors.blue.withOpacity(0.2) : Colors.transparent,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Text(
+                          emoji,
+                          style: TextStyle(
+                            fontSize: 28,
+                            // Effet visuel pour les emojis verrouillés
+                            color: isVipEmoji && !_isVip ? Colors.grey.withOpacity(0.5) : null,
                           ),
                         ),
                       ),
-                    );
-                  }).toList(),
+                      // Affichage du cadenas uniquement pour les VIP
+                      if (isVipEmoji && !_isVip)
+                        Positioned(
+                          right: 0,
+                          bottom: 0,
+                          child: Container(
+                            padding: const EdgeInsets.all(2),
+                            decoration: const BoxDecoration(
+                              color: Colors.black54, 
+                              shape: BoxShape.circle
+                            ),
+                            child: const Icon(Icons.lock, color: Colors.white, size: 10),
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              },
             ),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  setState(() => _selectedCardColor = null);
-                  Navigator.pop(context);
-                },
-                child: const Text("Suivre le paramètre global"),
-              ),
-            ],
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(AppLocalizations.of(context)?.closeBtn ?? 'Fermer'),
+            ),
+          ],
+        );
+      },
     );
   }
 
+    // Ajoutez cette méthode pour compter précisément le nombre de mots
+  int _countWords(String text) {
+    if (text.trim().isEmpty) return 0;
+    return text.trim().split(RegExp(r'\s+')).length;
+  }
+
+  // --- COMPOSANT DE BASE (FORCE UNE SEULE LIGNE DE 4 EMOJIS + "...") ---
+ 
   // --- MÉTHODES POUR LES FONCTIONNALITÉS ---
 
-  Future<void> _pickImages() async {
-    try {
-      final List<XFile> pickedFiles = await _picker.pickMultiImage(
-        imageQuality: 85,
-      );
-      if (pickedFiles.isNotEmpty) {
-        setState(() => _displayImages.addAll(pickedFiles));
-      }
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Erreur lors de la sélection d'images: $e")),
-      );
-    }
+  Future<void> _pickMedia() async {
+    showModalBottomSheet(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library, color: Colors.blue),
+              title: Text(AppLocalizations.of(context)?.addPhotosOption ?? 'Ajouter des photos'),
+              onTap: () async {
+                Navigator.pop(ctx);
+                try {
+                  final List<XFile> images = await _picker.pickMultiImage(imageQuality: 85);
+                  if (images.isNotEmpty) {
+                    setState(() {
+                      _displayMedia.addAll(images.map((f) => MediaItem(file: f, isVideo: false)));
+                    });
+                  }
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text("${AppLocalizations.of(context)?.photosSelectError ?? "Erreur sélection photos :"} $e")),
+                    );
+                  }
+                }
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.video_library, color: Colors.deepPurple),
+              title: Text(AppLocalizations.of(context)?.addVideoOption ?? 'Ajouter une vidéo (max 40 Mo, 60s max)'),
+              onTap: () async {
+                Navigator.pop(ctx);
+                try {
+                  final XFile? video = await _picker.pickVideo(
+                    source: ImageSource.gallery,
+                    maxDuration: const Duration(seconds: 60),
+                  );
+                  if (video != null) {
+                    final int fileSizeBytes = await video.length();
+                    if (fileSizeBytes > 40 * 1024 * 1024) {
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(AppLocalizations.of(context)?.videoTooLargeError ?? "La vidéo est trop volumineuse (max 40 Mo)."),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
+                      }
+                      return;
+                    }
+                    final duration = await getVideoDuration(video);
+                    if (duration != null && duration.inSeconds > 60) {
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text("${AppLocalizations.of(context)?.videoTooLongError ?? 'La vidéo dépasse la durée maximale autorisée de 60 secondes'} (${duration.inSeconds}s)."),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
+                      }
+                      return;
+                    }
+                    setState(() {
+                      _displayMedia.add(MediaItem(file: video, isVideo: true));
+                    });
+                  }
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text("${AppLocalizations.of(context)?.videoSelectError ?? "Erreur sélection vidéo :"} $e")),
+                    );
+                  }
+                }
+              },
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
-  void _removeImage(int index) {
-    setState(() => _displayImages.removeAt(index));
+  Future<void> _pickImages() => _pickMedia();
+
+  void _removeMedia(int index) {
+    setState(() => _displayMedia.removeAt(index));
   }
+
+  void _removeImage(int index) => _removeMedia(index);
 
   Future<void> _toggleListening() async {
-    var status = await Permission.microphone.request();
-    if (!status.isGranted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Permission microphone refusée")),
-      );
-      return;
-    }
-    if (_isListening) {
-      await _speech.stop();
-      setState(() => _isListening = false);
-      return;
-    }
-    bool available = await _speech.initialize(
-      onStatus:
-          (status) => setState(() => _isListening = status == 'listening'),
-      onError: (error) => setState(() => _isListening = false),
+  // 1. Vérifier le statut VIP
+  final subData = await getUserSubscriptionData();
+  final bool isVip = subData['isVip'] ?? false;
+
+  // 2. Demander la permission micro
+  var status = await Permission.microphone.request();
+  if (!status.isGranted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context)?.micPermissionDenied ?? "Permission microphone refusée")),
     );
-    if (available) {
-      setState(() => _isListening = true);
-      _speech.listen(
-        onResult: (result) {
-          if (result.finalResult) {
-            final selection = _controller.selection;
-            _controller.document.insert(
-              selection.baseOffset,
-              result.recognizedWords,
-            );
-            _controller.updateSelection(
-              TextSelection.collapsed(
-                offset: selection.baseOffset + result.recognizedWords.length,
-              ),
-              quill.ChangeSource.local,
-            );
-          }
+    return;
+  }
+
+  // 3. Initialiser SpeechToText
+  bool available = await _speech.initialize(
+    onStatus: (val) {
+      if (val == 'done' || val == 'notListening') {
+        if (mounted) setState(() => _isListening = false);
+      }
+    },
+    onError: (errorNotification) {
+      if (mounted) {
+        setState(() => _isListening = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${AppLocalizations.of(context)?.voiceSpeechError ?? "Erreur vocale :"} ${errorNotification.errorMsg}')),
+        );
+      }
+    },
+  );
+
+  if (!available) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context)?.speechNotAvailable ?? 'Reconnaissance vocale indisponible')),
+    );
+    return;
+  }
+
+  // --- MODE STANDARD (Non-VIP) ---
+  if (!isVip) {
+    if (_isListening) {
+      setState(() => _isListening = false);
+      await _speech.stop();
+      return;
+    }
+
+    setState(() => _isListening = true);
+    _speech.listen(
+      onResult: (result) {
+        if (!mounted) return;
+        final selection = _controller.selection;
+        final textToInsert = result.recognizedWords;
+        
+        if (textToInsert.isNotEmpty) {
+          final lengthToReplace = selection.end - selection.start;
+          _controller.document.replace(selection.start, lengthToReplace, textToInsert);
+          _controller.updateSelection(
+            TextSelection.collapsed(offset: selection.start + textToInsert.length),
+            quill.ChangeSource.local,
+          );
+        }
+      },
+      localeId: 'fr_FR',
+    );
+    return;
+  }
+
+  // --- MODE PREMIUM (VIP) ---
+  
+  // Si on est déjà en train d'écouter en mode VIP, on arrête tout et on traite
+  if (_isListening) {
+    setState(() => _isListening = false);
+    await _speech.stop();
+    
+    if (_vipAudioBuffer.isNotEmpty) {
+      final textToProcess = _vipAudioBuffer;
+      _vipAudioBuffer = ""; // Reset buffer
+      _processVipTextWithAI(textToProcess);
+    }
+    return;
+  }
+
+  // Démarrer l'écoute VIP sans popup bloquant
+  setState(() {
+    _isListening = true;
+    _vipAudioBuffer = "";
+  });
+
+  // Lancer l'écoute en arrière-plan
+  _speech.listen(
+    onResult: (result) {
+      if (!mounted) return;
+      // On accumule le texte dans le buffer VIP
+      if (result.finalResult) {
+         if (_vipAudioBuffer.isNotEmpty && !_vipAudioBuffer.endsWith(' ')) {
+           _vipAudioBuffer += " ";
+         }
+         _vipAudioBuffer += result.recognizedWords;
+      } else {
+        if (_vipAudioBuffer.isEmpty) {
+           _vipAudioBuffer = result.recognizedWords;
+        }
+      }
+    },
+    localeId: 'fr_FR',
+  );
+}
+
+// Méthode pour envoyer le texte à l'IA et l'insérer
+Future<void> _processVipTextWithAI(String rawText) async {
+  if (rawText.trim().isEmpty) return;
+
+  setState(() => _isVipProcessing = true);
+
+  try {
+    final correctedTextRaw = await AiService.generateCompletion(
+      maxTokens: 500,
+      messages: [
+        {
+          'role': 'system',
+          'content':
+              'Tu es un assistant éditorial expert. Ta tâche est de reformuler le texte fourni par l\'utilisateur pour le rendre fluide, naturel et grammaticalement correct. Corrige les hésitations, les répétitions et les bugs de syntaxe typiques de la dictée vocale. Ne change pas le sens. Réponds UNIQUEMENT avec le texte corrigé, sans commentaire.',
         },
-        localeId: 'fr_FR',
+        {
+          'role': 'user',
+          'content': rawText,
+        },
+      ],
+    );
+
+    String correctedText = correctedTextRaw.trim();
+    // Nettoyer les éventuels guillemets ou balises markdown si l'IA en met
+    correctedText = correctedText.replaceAll(RegExp(r'^"|"$'), '').trim();
+
+    // Insérer au niveau du curseur
+    if (mounted && correctedText.isNotEmpty) {
+      final selection = _controller.selection;
+      final lengthToReplace = selection.end - selection.start;
+      
+      _controller.document.replace(selection.start, lengthToReplace, correctedText);
+      
+      _controller.updateSelection(
+        TextSelection.collapsed(offset: selection.start + correctedText.length),
+        quill.ChangeSource.local,
+      );
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context)?.textEnhancedByAI ?? "Texte amélioré par l'IA ✨"), backgroundColor: Colors.green),
       );
     }
+  } catch (e) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("${AppLocalizations.of(context)?.textEnhanceError ?? "Erreur lors de l'amélioration IA :"} $e"), backgroundColor: Colors.red),
+      );
+    }
+  } finally {
+    if (mounted) setState(() => _isVipProcessing = false);
   }
+}
 
   Future<void> _analyserEtEnregistrer(bool avecNoteIA) async {
     final currentText = _controller.document.toPlainText().trim();
-    if (currentText.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Veuillez écrire quelque chose à analyser.'),
-        ),
-      );
-      return;
-    }
+    final int wordCount = _countWords(currentText);
 
-    if (currentText.length < _minTextLength) {
+    if (wordCount < 10) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            'Veuillez écrire au moins $_minTextLength caractères pour votre journée afin de procéder à l\'analyse IA.',
-          ),
+          content: Text(AppLocalizations.of(context)?.writeMin10WordsToAnalyze ?? 'Veuillez écrire au moins 10 mots pour analyser la journée.'),
+          backgroundColor: Colors.orange,
         ),
       );
       return;
     }
 
+    // 🛡️ ANTI-DOUBLE APPEL
+    if (_isAiCallInProgress) return;
+    _isAiCallInProgress = true;
     setState(() => _isLoading = true);
 
     try {
-      _motsCles = await _extraireMotsCles(currentText);
-      await _enregistrerElementsInteressants(currentText);
+      final prefs = await SharedPreferences.getInstance();
+      final iaPreference = prefs.getString('iaPreference') ?? 'ressenti';
+      final consigneNote = iaPreference == 'ressenti'
+          ? "Attribue une note de 0 à 100 basée sur le ressenti émotionnel."
+          : "Attribue une note de 0 à 100 basée sur la qualité de la journée.";
 
-      if (avecNoteIA) {
-        bool noteSuccess = await _obtenirNote(currentText);
-        if (!noteSuccess) {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text(
-                  'Impossible d\'obtenir la note IA, utilisant 50/100 par défaut.',
-                ),
-                backgroundColor: Colors.orange,
-              ),
-            );
-          }
-          setState(() {
-            _note = 50;
-            _manualNoteSelected = false;
-          });
-        }
-      } else {
-        setState(() {
-          _note = null;
-        });
+      final prompt = '''
+Tu es un assistant expert pour un journal intime personnel.
+Analyse ce texte de journée :
+"$currentText"
+
+Consignes :
+1. $consigneNote
+2. Extrais exactement 5 mots-clés représentatifs.
+3. Fais un résumé court et chaleureux en 2 phrases max pour en faire un souvenir.
+4. Extrais les passages biographiques marquants avec un thème large en un mot (famille, travail, amis, amour, santé, loisirs, etc.) et un sous-thème précis (ex: "Dispute avec un ami", "Succès au travail").
+
+RÉPONDS STRICTEMENT AU FORMAT JSON SUIVANT, SANS AUCUN TEXTE AUTOUR :
+{
+  "note": 75,
+  "mots_cles": ["mot1", "mot2", "mot3", "mot4", "mot5"],
+  "resume_souvenir": "Deux phrases courtes résumant le moment.",
+  "extraits": [
+    {
+      "theme": "travail",
+      "sous_theme": "Succès de la réunion",
+      "extrait": "phrase exacte tirée du texte"
+    }
+  ]
+}
+''';
+
+      final rawResponse = await AiService.generateCompletion(
+        actionType: 'analyse_complete_journee',
+        maxTokens: 800,
+        temperature: 0.3,
+        messages: [{'role': 'user', 'content': prompt}],
+      );
+
+      String cleanJson = rawResponse
+          .replaceAll(RegExp(r'^```(?:json)?\s*', multiLine: true), '')
+          .replaceAll(RegExp(r'\s*```$', multiLine: true), '')
+          .trim();
+
+      final match = RegExp(r'\{[\s\S]*\}').firstMatch(cleanJson);
+      if (match != null) {
+        cleanJson = match.group(0)!;
       }
 
+      final Map<String, dynamic> parsed = jsonDecode(cleanJson);
+
+      // 1. Récupération de la note
+      if (avecNoteIA && parsed['note'] != null) {
+        _note = (parsed['note'] as num).toInt().clamp(0, 100);
+        _manualNoteSelected = false;
+      } else if (!avecNoteIA) {
+        _note = null;
+      }
+
+      // 2. Récupération des mots-clés
+      if (parsed['mots_cles'] is List) {
+        _motsCles = List<String>.from(parsed['mots_cles']).take(5).toList();
+      }
+
+      // 3. Récupération du résumé souvenir
+      if (parsed['resume_souvenir'] is String) {
+        _cachedSouvenirSummary = parsed['resume_souvenir'];
+      }
+
+      // 4. Enregistrement direct des extraits biographiques (sans autre appel IA !)
+      final List extraits = parsed['extraits'] as List? ?? [];
+      if (extraits.isNotEmpty) {
+        await _dispatchExtraitsBiographiques(extraits, currentText);
+      }
+
+      // 5. Enregistrement final dans Firestore
       await _enregistrerJournee();
     } catch (e) {
+      debugPrint('[IA_UNIQUE] Erreur : $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              'Une erreur est survenue lors de l\'analyse ou l\'enregistrement : $e',
-            ),
+            content: Text('${AppLocalizations.of(context)?.analysisOrSaveError ?? "Erreur lors de l\'analyse ou l\'enregistrement :"} $e'),
             backgroundColor: Colors.red,
           ),
         );
       }
     } finally {
+      _isAiCallInProgress = false;
       if (mounted) {
         setState(() => _isLoading = false);
       }
@@ -473,7 +870,7 @@ class _JourneePageState extends State<JourneePage> {
     if (currentUser == null) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Vous devez être connecté')));
+      ).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)?.mustBeLoggedIn ?? 'Vous devez être connecté')));
       return;
     }
 
@@ -507,13 +904,14 @@ class _JourneePageState extends State<JourneePage> {
         _hiddenTextDetails.isNotEmpty ? maskedText : null;
     // Condition d'enregistrement générale
     if (textePrincipal.isEmpty &&
-        _displayImages.isEmpty &&
+        _displayMedia.isEmpty &&
         _selectedEmoji == null &&
         !_manualNoteSelected) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Veuillez écrire quelque chose, ajouter une image, un emoji ou une note manuelle.',
+            AppLocalizations.of(context)?.writeSomethingPrompt ??
+            'Veuillez écrire quelque chose, ajouter une image, une vidéo, un emoji ou une note manuelle.',
           ),
         ),
       );
@@ -523,27 +921,37 @@ class _JourneePageState extends State<JourneePage> {
     if (!_isLoading) setState(() => _isLoading = true);
 
     try {
-      List<String> uploadedImageUrls = [];
-      for (final item in _displayImages) {
-        if (item is XFile) {
-          final userId = currentUser.uid;
-          final fileExt = p.extension(item.name);
-          final fileName =
-              '$userId/uploads/${DateTime.now().millisecondsSinceEpoch}_${p.basename(item.name)}';
-          final fileBytes = await item.readAsBytes();
-          final ref = FirebaseStorage.instance
-              .ref()
-              .child('photos')
-              .child(fileName);
-          final uploadTask = ref.putData(
-            fileBytes,
-            SettableMetadata(contentType: 'image/${fileExt.substring(1)}'),
-          );
-          final snapshot = await uploadTask.whenComplete(() {});
-          final imageUrl = await snapshot.ref.getDownloadURL();
-          uploadedImageUrls.add(imageUrl);
-        } else if (item is String) {
-          uploadedImageUrls.add(item);
+      final userId = currentUser.uid;
+      List<String> uploadedPhotoUrls = [];
+      List<String> uploadedVideoUrls = [];
+
+      for (final media in _displayMedia) {
+        if (media.file != null) {
+          final file = media.file!;
+          final fileExt = p.extension(file.name);
+          final isVid = media.isVideo;
+          final folder = isVid ? 'videos' : 'photos';
+          final mimeType = isVid ? 'video/mp4' : 'image/${fileExt.replaceAll('.', '')}';
+
+          final fileName = '$userId/$folder/${DateTime.now().millisecondsSinceEpoch}_${p.basename(file.name)}';
+          final fileBytes = await file.readAsBytes();
+
+          final ref = FirebaseStorage.instance.ref().child(folder).child(fileName);
+          final uploadTask = ref.putData(fileBytes, SettableMetadata(contentType: mimeType));
+          final snapshot = await uploadTask;
+          final downloadUrl = await snapshot.ref.getDownloadURL();
+
+          if (isVid) {
+            uploadedVideoUrls.add(downloadUrl);
+          } else {
+            uploadedPhotoUrls.add(downloadUrl);
+          }
+        } else if (media.url != null) {
+          if (media.isVideo) {
+            uploadedVideoUrls.add(media.url!);
+          } else {
+            uploadedPhotoUrls.add(media.url!);
+          }
         }
       }
 
@@ -566,14 +974,17 @@ class _JourneePageState extends State<JourneePage> {
 
       int nouvelleQualiteDeVie =
           ((qualiteDeVieActuelle + noteFinale) / 2).round();
-      String noteToSave = '$noteFinale/100';
+
+      // SÉCURITÉ : Pour un post public avec du texte masqué, le document partagé 'journees' ne doit JAMAIS
+      // contenir le texte confidentiel en clair. Seule la version masquée avec * y est stockée.
+      final String? textToStore = (_estPublic && texte1Masked != null)
+          ? texte1Masked
+          : (textePrincipal.isNotEmpty ? textePrincipal : null);
 
       Map<String, dynamic> journeeData = {
-        'texte1':
-            textePrincipal.isNotEmpty
-                ? textePrincipal
-                : null, // Store if not empty
-        'texte1Masked': texte1Masked, // Version avec * pour les non-autorisés
+        'texte1': textToStore,
+        'texte1Masked': texte1Masked,
+        'hasMaskedText': _hiddenTextDetails.isNotEmpty,
         'hiddenTextDetails':
             _hiddenTextDetails.isNotEmpty
                 ? _hiddenTextDetails
@@ -600,9 +1011,10 @@ class _JourneePageState extends State<JourneePage> {
         'emoji': _selectedEmoji,
         'commentaire':
             null, // REMOVED: Commentaire n'est plus un champ distinct de la UI
-        'note': noteToSave,
+        'note': noteFinale,
         'motsCles': _motsCles,
-        'photoUrls': uploadedImageUrls,
+        'photoUrls': uploadedPhotoUrls,
+        'videoUrls': uploadedVideoUrls,
         'cardColor': _selectedCardColor,
         'hiddenTextFriends':
             _selectedFriendIds.isNotEmpty ? _selectedFriendIds : null,
@@ -634,6 +1046,29 @@ class _JourneePageState extends State<JourneePage> {
         journeeId = docRef.id;
       }
 
+      if (_hiddenTextDetails.isNotEmpty && journeeId != null) {
+        // Sauvegarde sécurisée du texte original complet STRICTEMENT dans le profil privé de l'auteur
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(userId)
+            .collection('private_journees')
+            .doc(journeeId)
+            .set({
+          'texteOriginal': textePrincipal,
+          'hiddenTextDetails': _hiddenTextDetails
+              .map(
+                (d) => {
+                  'text': d['text'],
+                  'friendIds': List<String>.from(
+                    d['friendIds'] as List? ?? [],
+                  ),
+                },
+              )
+              .toList(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      }
+
       if (_mentionedUserIds.isNotEmpty) {
         final currentUserDoc =
             await FirebaseFirestore.instance
@@ -648,25 +1083,18 @@ class _JourneePageState extends State<JourneePage> {
       }
 
       if (_postAsSouvenir) {
-        // Générer un résumé court (2-3 phrases max) en fonction de la préférence IA
-        String souvenirTexte = textePrincipal;
-        try {
-          final String? generated = await _generateSouvenirSummary(
-            textePrincipal,
-          );
-          if (generated != null && generated.trim().isNotEmpty) {
-            souvenirTexte = generated.trim();
-          }
-        } catch (e) {
-          print('Erreur génération résumé souvenir : $e');
-        }
+        // ✅ On utilise le résumé déjà calculé par l'appel unique, SANS réappeler l'IA !
+        final souvenirTexte = (_cachedSouvenirSummary != null && _cachedSouvenirSummary!.isNotEmpty)
+            ? _cachedSouvenirSummary!
+            : textePrincipal;
 
         await FirebaseFirestore.instance.collection('souvenirs').add({
           'userId': currentUser.uid,
           'journeeId': journeeId,
           'date': Timestamp.now(),
           'texte': souvenirTexte,
-          'photoUrls': uploadedImageUrls,
+          'photoUrls': uploadedPhotoUrls,
+          'videoUrls': uploadedVideoUrls,
           'emoji': _selectedEmoji,
           'commentaire': null, // Le commentaire n'est plus un champ distinct
           'qualite': SouvenirQualite.bonheur.toString(),
@@ -681,20 +1109,14 @@ class _JourneePageState extends State<JourneePage> {
           .doc(currentUser.uid)
           .update({'qualiteDeVieActuelle': nouvelleQualiteDeVie});
 
-      // Classify excerpts into biographical themes (fire-and-forget)
-      if (textePrincipal.isNotEmpty && journeeId != null) {
-        _classifierExtraitsParThemes(
-          textePrincipal,
-          journeeId,
-          widget.journeeToEdit?.date ?? DateTime.now(),
-        );
-      }
+      // Suppression de l'appel IA en cascade _classifierExtraitsParThemes :
+      // Déjà traité en amont sans surcoût par _dispatchExtraitsBiographiques !
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Journée enregistrée !'),
-            backgroundColor: Colors.green,
+          SnackBar(
+            content: Text(AppLocalizations.of(context)?.daySavedSuccess ?? 'Journée enregistrée !'),
+            backgroundColor: Colors.blue,
           ),
         );
         if (Navigator.canPop(context)) {
@@ -711,7 +1133,7 @@ class _JourneePageState extends State<JourneePage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Erreur lors de l\'enregistrement : $e'),
+            content: Text('${AppLocalizations.of(context)?.saveError ?? "Erreur lors de l\'enregistrement :"} $e'),
             backgroundColor: Colors.red,
           ),
         );
@@ -791,55 +1213,95 @@ class _JourneePageState extends State<JourneePage> {
     return result;
   }
 
+  Future<void> _dispatchExtraitsBiographiques(List extraits, String texteOriginal) async {
+    final currentUser = auth.FirebaseAuth.instance.currentUser;
+    if (currentUser == null) return;
+
+    final db = FirebaseFirestore.instance;
+    final dateEvent = widget.journeeToEdit?.date ?? DateTime.now();
+
+    for (final item in extraits) {
+      if (item is! Map) continue;
+      final theme = (item['theme']?.toString() ?? 'divers').trim();
+      final sousTheme = (item['sous_theme']?.toString() ?? 'général').trim();
+      final passage = (item['extrait']?.toString() ?? '').trim();
+
+      if (passage.isEmpty) continue;
+
+      final themeId = normaliserId(theme);
+      final sousThemeId = normaliserId(sousTheme);
+
+      // 1. Sauvegarde dans 'themes_biographiques' (pour l'Autobiographie)
+      final themeRef = db
+          .collection('users')
+          .doc(currentUser.uid)
+          .collection('themes_biographiques')
+          .doc(themeId);
+
+      await themeRef.set({'nom': theme, 'createdAt': Timestamp.now()}, SetOptions(merge: true));
+
+      final sousThemeRef = themeRef.collection('sous_themes').doc(sousThemeId);
+      await sousThemeRef.set({'nom': sousTheme, 'updatedAt': Timestamp.now()}, SetOptions(merge: true));
+
+      await sousThemeRef.collection('extraits').add({
+        'texte': passage,
+        'sourceType': 'journee',
+        'date': Timestamp.fromDate(dateEvent),
+      });
+
+      // 2. Sauvegarde dans 'categories_elements' (pour la Qualité de vie)
+      final catRef = db
+          .collection('users')
+          .doc(currentUser.uid)
+          .collection('categories_elements')
+          .doc(themeId);
+      await catRef.set({'nom': theme, 'createdAt': Timestamp.now()}, SetOptions(merge: true));
+
+      await catRef.collection('elements').add({
+        'texte': passage,
+        'explication': sousTheme,
+        'date': Timestamp.fromDate(dateEvent),
+        'isRepost': false,
+      });
+    }
+  }
+
   Future<void> _enregistrerElementsInteressants(String texte) async {
     auth.User? currentUser = auth.FirebaseAuth.instance.currentUser;
     if (currentUser == null) return;
 
     print('Début de l\'analyse pour catégorisation...');
 
-    const url = 'https://api.deepinfra.com/v1/openai/chat/completions';
     try {
-      final response = await http.post(
-        Uri.parse(url),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $DEEPSEEK_API_KEY',
-        },
-        body: jsonEncode({
-          'model': await resolveAiModel(),
-          'messages': [
-            {
-              'role': 'user',
-              'content':
-                  '''Analyse ce texte et extrais les éléments intéressants qui pourraient être expliqués dans une biographie.
-          Pour chaque élément, détermine une catégorie thématique générale (comme "amis", "travail", "famille", "loisirs", "santé", "voyage", "éducation", "événements").
-          Utilise uniquement des mots simples et des catégories générales.
-          Réponds STRICTEMENT au format JSON suivant, sans aucun texte supplémentaire, ni préambule, ni postface. Assure-toi que la liste 'elements' est toujours présente, même vide:
+      final elementsTextRaw = await AiService.generateCompletion(
+        maxTokens: 500,
+        messages: [
           {
-            "elements": [
-              {
-                "texte": "texte intéressant",
-                "explication": "explication de l'élément",
-                "categorie": "catégorie thématique"
-              }
-            ]
-          }
+            'role': 'user',
+            'content':
+                '''Analyse ce texte et extrais les éléments intéressants qui pourraient être expliqués dans une biographie.
+        Pour chaque élément, détermine une catégorie thématique générale (comme "amis", "travail", "famille", "loisirs", "santé", "voyage", "éducation", "événements").
+        Utilise uniquement des mots simples et des catégories générales.
+        Réponds STRICTEMENT au format JSON suivant, sans aucun texte supplémentaire, ni préambule, ni postface. Assure-toi que la liste 'elements' est toujours présente, même vide:
+        {
+          "elements": [
+            {
+              "texte": "texte intéressant",
+              "explication": "explication de l'élément",
+              "categorie": "catégorie thématique"
+            }
+          ]
+        }
 
-          Texte à analyser : $texte''',
-            },
-          ],
-          'max_tokens': 500,
-        }),
+        Texte à analyser : $texte''',
+          },
+        ],
       );
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(utf8.decode(response.bodyBytes));
-        String elementsText =
-            data['choices']?[0]['message']['content']?.toString() ?? '';
-        elementsText = elementsText.trim().replaceAll(
-          RegExp(r'^```json\s*|\s*```$'),
-          '',
-        );
+      String elementsText = elementsTextRaw.trim().replaceAll(
+        RegExp(r'^```json\s*|\s*```$'),
+        '',
+      );
 
         Map<String, dynamic>? parsedElements;
         try {
@@ -922,11 +1384,6 @@ class _JourneePageState extends State<JourneePage> {
           }
           print('$elementsTraites éléments intéressants ont été enregistrés.');
         }
-      } else {
-        print(
-          'Erreur API lors de l\'extraction des éléments : ${response.body}',
-        );
-      }
     } catch (e) {
       print(
         'Erreur globale lors de l\'enregistrement des éléments intéressants : $e',
@@ -950,51 +1407,32 @@ class _JourneePageState extends State<JourneePage> {
           'Reformule ce texte en un résumé très court (2 à 3 phrases maximum) en focalisant sur les événements et la qualité générale de la journée. Sois précis et concis.';
     }
 
-    const url = 'https://api.deepinfra.com/v1/openai/chat/completions';
     try {
-      final response = await http.post(
-        Uri.parse(url),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $DEEPSEEK_API_KEY',
-        },
-        body: jsonEncode({
-          'model': await resolveAiModel(),
-          'messages': [
-            {
-              'role': 'system',
-              'content':
-                  'Tu es un assistant qui résume du texte en français de manière claire et concise.',
-            },
-            {'role': 'user', 'content': '$instruction\n\nTexte : $texte'},
-          ],
-          'max_tokens': 150,
-          'temperature': 0.6,
-        }),
+      final content = await AiService.generateCompletion(
+        maxTokens: 150,
+        temperature: 0.6,
+        messages: [
+          {
+            'role': 'system',
+            'content':
+                'Tu es un assistant qui résume du texte en français de manière claire et concise.',
+          },
+          {'role': 'user', 'content': '$instruction\n\nTexte : $texte'},
+        ],
       );
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(utf8.decode(response.bodyBytes));
-        final content = data['choices']?[0]['message']?['content']?.toString();
-        if (content == null) return null;
-        String result = content.trim();
-        // Supprimer les éventuels délimiteurs de code
-        result = result.replaceAll(
-          RegExp(r'^```(?:json)?\s*|\s*```\s*\$', multiLine: false),
-          '',
-        );
-        // Forcer à 2-3 phrases max : couper après 3 points.
-        final sentences =
-            RegExp(
-              r'([^.!?]+[.!?])',
-            ).allMatches(result).map((m) => m.group(0)!.trim()).toList();
-        if (sentences.isEmpty) return result;
-        final limited = sentences.take(3).join(' ');
-        return limited;
-      } else {
-        print('Erreur API résumé souvenir: ${response.body}');
-        return null;
-      }
+      String result = content.trim();
+      result = result.replaceAll(
+        RegExp(r'^```(?:json)?\s*|\s*```\s*$', multiLine: false),
+        '',
+      );
+      final sentences =
+          RegExp(
+            r'([^.!?]+[.!?])',
+          ).allMatches(result).map((m) => m.group(0)!.trim()).toList();
+      if (sentences.isEmpty) return result;
+      final limited = sentences.take(3).join(' ');
+      return limited;
     } catch (e) {
       print('Exception génération résumé souvenir: $e');
       return null;
@@ -1012,27 +1450,20 @@ class _JourneePageState extends State<JourneePage> {
     debugPrint(
       '[THEME_CLASSIFY] ── Début classification journée $journeeId (${texte.length} chars) ──',
     );
-    const url = 'https://api.deepinfra.com/v1/openai/chat/completions';
     try {
-      final response = await http.post(
-        Uri.parse(url),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $DEEPSEEK_API_KEY',
-        },
-        body: jsonEncode({
-          'model': await resolveAiModel(),
-          'temperature': 0.1,
-          'messages': [
-            {
-              'role': 'system',
-              'content':
-                  'Tu es un assistant expert en analyse textuelle. Tu réponds UNIQUEMENT avec du JSON valide, sans aucun texte avant ou après le JSON. Ne fournis jamais d\'explication, de commentaire ou de texte en dehors de l\'objet JSON demandé.',
-            },
-            {
-              'role': 'user',
-              'content':
-                  '''Analyse ce texte de journal intime et découpe-le en segments sémantiques significatifs. Pour CHAQUE segment pertinent :
+      final rawContent = await AiService.generateCompletion(
+        maxTokens: 2000,
+        temperature: 0.1,
+        messages: [
+          {
+            'role': 'system',
+            'content':
+                'Tu es un assistant expert en analyse textuelle. Tu réponds UNIQUEMENT avec du JSON valide, sans aucun texte avant ou après le JSON. Ne fournis jamais d\'explication, de commentaire ou de texte en dehors de l\'objet JSON demandé.',
+          },
+          {
+            'role': 'user',
+            'content':
+                '''Analyse ce texte de journal intime et découpe-le en segments sémantiques significatifs. Pour CHAQUE segment pertinent :
 - Extrais le passage exact (une phrase ou groupe de phrases cohérentes).
 - Attribue un thème principal en UN seul mot (catégorie large : famille, travail, amour, santé, amis, loisirs, voyage, école, argent, spiritualité, enfance, nature, créativité, etc.).
 - Crée un sous-thème court et très descriptif de 3 à 7 mots (formule émotionnelle ou contextuelle précise, exemples : "Malheur à la maternelle", "Bonheur au nouveau travail", "Dispute avec un ami proche", "Peur de l\'avenir professionnel", "Fierté après une réussite scolaire", "Deuil d\'un proche aimé", "Nouveau départ dans une ville inconnue").
@@ -1043,19 +1474,11 @@ Réponds UNIQUEMENT avec ce JSON, sans aucun autre texte :
 {"extraits":[{"theme":"famille","sous_theme":"Dispute avec la mère ce matin","extrait":"passage exact tiré du texte"}]}
 
 Texte à analyser : $texte''',
-            },
-          ],
-          'max_tokens': 2000,
-        }),
+          },
+        ],
       );
-      debugPrint('[THEME_CLASSIFY] Réponse API: status=${response.statusCode}');
-      if (response.statusCode != 200) {
-        debugPrint('[THEME_CLASSIFY] ERREUR API: ${response.body}');
-        return;
-      }
-      final data = jsonDecode(utf8.decode(response.bodyBytes));
-      String raw =
-          (data['choices']?[0]['message']['content'] as String? ?? '').trim();
+
+      String raw = rawContent.trim();
       debugPrint(
         '[THEME_CLASSIFY] Réponse brute IA: ${raw.length > 200 ? raw.substring(0, 200) : raw}',
       );
@@ -1143,10 +1566,10 @@ Texte à analyser : $texte''',
           await doc.reference.update({
             'texte': mergedTexte,
             'lastAnalyzedAutobiographie':
-                FieldValue.delete(), // Mettre à null pour repasser en IA si besoin
+                FieldValue.delete(),
             'journeeId': journeeId,
             'sourceType':
-                'journee_et_souvenir', // On indique que ça peut être mixte
+                'journee_et_souvenir',
           });
         } else {
           await sousThemeRef.collection('extraits').add({
@@ -1167,44 +1590,27 @@ Texte à analyser : $texte''',
   }
 
   Future<List<String>> _extraireMotsCles(String texte) async {
-    const url = 'https://api.deepinfra.com/v1/openai/chat/completions';
     try {
-      final response = await http.post(
-        Uri.parse(url),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $DEEPSEEK_API_KEY',
-        },
-        body: jsonEncode({
-          'model': await resolveAiModel(),
-          'temperature': 0.1,
-          'response_format': {'type': 'json_object'},
-          'messages': [
-            {
-              'role': 'system',
-              'content':
-                  'Tu es un assistant qui répond UNIQUEMENT avec du JSON valide. Aucun texte avant ou après le JSON.',
-            },
-            {
-              'role': 'user',
-              'content':
-                  'Extrais 5 mots-clés importants de ce texte. Si tu en trouves plus, choisis les 5 plus importants. Réponds UNIQUEMENT avec ce JSON : {"mots_cles":["mot1","mot2","mot3","mot4","mot5"]}\n\nTexte : $texte',
-            },
-          ],
-          'max_tokens': 150,
-        }),
+      final contentRaw = await AiService.generateCompletion(
+        maxTokens: 150,
+        temperature: 0.1,
+        messages: [
+          {
+            'role': 'system',
+            'content':
+                'Tu es un assistant qui répond UNIQUEMENT avec du JSON valide. Aucun texte avant ou après le JSON.',
+          },
+          {
+            'role': 'user',
+            'content':
+                'Extrais 5 mots-clés importants de ce texte. Si tu en trouves plus, choisis les 5 plus importants. Réponds UNIQUEMENT avec ce JSON : {"mots_cles":["mot1","mot2","mot3","mot4","mot5"]}\n\nTexte : $texte',
+          },
+        ],
       );
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(utf8.decode(response.bodyBytes));
-        String content =
-            data['choices']?[0]['message']['content']?.toString() ?? '';
-
-        // Strip invisible unicode chars (zero-width space, BOM, etc.)
-        content =
-            content
-                .replaceAll(RegExp(r'[\u200B-\u200D\uFEFF\u00A0]'), '')
-                .trim();
+      String content = contentRaw
+          .replaceAll(RegExp(r'[\u200B-\u200D\uFEFF\u00A0]'), '')
+          .trim();
 
         if (content.isEmpty) {
           print('Contenu vide dans la réponse des mots-clés');
@@ -1239,13 +1645,8 @@ Texte à analyser : $texte''',
           print(
             'Erreur de parsing JSON pour mots-clés : $e, contenu : $content',
           );
-          // Fallback: extract top words directly from the original text
           return _extraireMotsClesLocalement(texte);
         }
-      } else {
-        print('Erreur API DeepSeek pour mots-clés : ${response.statusCode}');
-        return _extraireMotsClesLocalement(texte);
-      }
     } catch (e) {
       print('Erreur lors de l\'extraction des mots-clés : $e');
       return _extraireMotsClesLocalement(texte);
@@ -1357,10 +1758,10 @@ Texte à analyser : $texte''',
             appBar: AppBar(
               title: Text(
                 _isRepublishing
-                    ? 'Republier la journée'
+                    ? (AppLocalizations.of(context)?.repostDay ?? 'Republier la journée')
                     : (widget.journeeToEdit == null
-                        ? 'Nouvelle Journée'
-                        : 'Modifier la Journée'),
+                        ? (AppLocalizations.of(context)?.newDay ?? 'Nouvelle Journée')
+                        : (AppLocalizations.of(context)?.editDay ?? 'Modifier la Journée')),
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               backgroundColor:
@@ -1376,8 +1777,10 @@ Texte à analyser : $texte''',
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _buildEditorCard(isDarkMode),
-                    const SizedBox(height: 16),
-                    _buildImagePreviews(),
+                    _buildWordCounter(isDarkMode),
+                    _buildVipListeningOverlay(isDarkMode),
+                    const SizedBox(height: 12),
+                    _buildMediaPreviews(),
                     const SizedBox(height: 16),
                     _buildActionToolbar(isDarkMode),
                     const SizedBox(height: 16),
@@ -1393,6 +1796,100 @@ Texte à analyser : $texte''',
           ),
         );
       },
+    );
+  }
+
+  // Compteur de mots en direct sous l'éditeur
+  Widget _buildWordCounter(bool isDarkMode) {
+    final currentText = _controller.document.toPlainText().trim();
+    final wordCount = _countWords(currentText);
+    final hasEnough = wordCount >= 10;
+    final color = hasEnough
+        ? Colors.green
+        : (wordCount > 0 ? Colors.orange : (isDarkMode ? Colors.white38 : Colors.grey));
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          Icon(
+            hasEnough ? Icons.check_circle_outline : Icons.info_outline,
+            size: 14,
+            color: color,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            '$wordCount/10 mots requis',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Bandeau flottant inférieur pour la dictée vocale VIP
+  Widget _buildVipListeningOverlay(bool isDarkMode) {
+    if (!_isListening && !_isVipProcessing) return const SizedBox.shrink();
+
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: isDarkMode ? const Color(0xFF1E2638) : Colors.indigo.shade50,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.indigo.withOpacity(0.4)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.15),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          if (_isVipProcessing)
+            const SizedBox(
+              width: 24,
+              height: 24,
+              child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.indigo),
+            )
+          else
+            const Icon(Icons.mic, color: Colors.redAccent, size: 24),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              _isVipProcessing
+                  ? "Amélioration IA en cours..."
+                  : (AppLocalizations.of(context)?.dictationInProgress ??
+                      "Dictée en cours... Vous pouvez relire votre texte."),
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: isDarkMode ? Colors.white : Colors.indigo.shade900,
+              ),
+            ),
+          ),
+          if (!_isVipProcessing)
+            ElevatedButton(
+              onPressed: () {
+                _toggleListening();
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.indigo,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              child: Text(AppLocalizations.of(context)?.finishBtn ?? "Terminer", style: const TextStyle(fontSize: 12)),
+            ),
+        ],
+      ),
     );
   }
 
@@ -1420,7 +1917,7 @@ Texte à analyser : $texte''',
                   placeholder:
                       _isRepublishing
                           ? 'Texte original (non modifiable)'
-                          : 'Écrivez votre journée ici (minimum $_minTextLength caractères)...',
+                          : '${AppLocalizations.of(context)?.writeDayHerePlaceholder ?? "Écrivez votre journée ici..."} (${AppLocalizations.of(context)?.minWordsRequired ?? "minimum"} $_minTextLength)',
                 ),
               ),
             ),
@@ -1449,57 +1946,64 @@ Texte à analyser : $texte''',
     );
   }
 
-  Widget _buildImagePreviews() {
-    if (_displayImages.isEmpty) {
+  Widget _buildMediaPreviews() {
+    if (_displayMedia.isEmpty) {
       return const SizedBox.shrink();
     }
     return SizedBox(
-      height: 110,
+      height: 100,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
-        itemCount: _displayImages.length,
+        itemCount: _displayMedia.length,
         itemBuilder: (context, index) {
-          final item = _displayImages[index];
-          Widget imageWidget;
+          final item = _displayMedia[index];
+          Widget mediaContent;
 
-          if (item is XFile) {
-            if (kIsWeb) {
-              imageWidget = FutureBuilder<Uint8List>(
-                future: item.readAsBytes(),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.done &&
-                      snapshot.hasData) {
-                    return Image.memory(
-                      snapshot.data!,
-                      width: 110,
-                      height: 110,
-                      fit: BoxFit.cover,
-                    );
-                  }
-                  return const SizedBox(
-                    width: 110,
-                    height: 110,
-                    child: Center(child: CircularProgressIndicator()),
-                  );
-                },
-              );
-            } else {
-              imageWidget = Image.file(
-                File(item.path),
-                width: 110,
-                height: 110,
-                fit: BoxFit.cover,
-              );
-            }
-          } else if (item is String) {
-            imageWidget = Image.network(
-              item,
-              width: 110,
-              height: 110,
-              fit: BoxFit.cover,
+          if (item.isVideo) {
+            mediaContent = Stack(
+              alignment: Alignment.center,
+              children: [
+                Container(color: Colors.black87),
+                const Icon(Icons.play_circle_fill, color: Colors.white, size: 40),
+                const Positioned(
+                  bottom: 4,
+                  child: Text(
+                    "VIDÉO",
+                    style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
             );
           } else {
-            imageWidget = const SizedBox.shrink();
+            if (item.file != null) {
+              if (kIsWeb) {
+                mediaContent = FutureBuilder<Uint8List>(
+                  future: item.file!.readAsBytes(),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.done && snapshot.hasData) {
+                      return Image.memory(snapshot.data!, width: 100, height: 100, fit: BoxFit.cover);
+                    }
+                    return const SizedBox(width: 100, height: 100, child: Center(child: CircularProgressIndicator()));
+                  },
+                );
+              } else {
+                mediaContent = Image.file(
+                  File(item.file!.path),
+                  width: 100,
+                  height: 100,
+                  fit: BoxFit.cover,
+                );
+              }
+            } else if (item.url != null) {
+              mediaContent = Image.network(
+                item.url!,
+                width: 100,
+                height: 100,
+                fit: BoxFit.cover,
+              );
+            } else {
+              mediaContent = const SizedBox.shrink();
+            }
           }
 
           return Padding(
@@ -1509,10 +2013,15 @@ Texte à analyser : $texte''',
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12.0),
-                  child: imageWidget,
+                  child: Container(
+                    width: 100,
+                    height: 100,
+                    color: Colors.black12,
+                    child: mediaContent,
+                  ),
                 ),
                 GestureDetector(
-                  onTap: () => _removeImage(index),
+                  onTap: () => _removeMedia(index),
                   child: Container(
                     margin: const EdgeInsets.all(4),
                     decoration: const BoxDecoration(
@@ -1550,13 +2059,13 @@ Texte à analyser : $texte''',
                   _isListening
                       ? Colors.red
                       : (isDarkMode ? Colors.white70 : Colors.grey.shade700),
-              tooltip: 'Dictée vocale',
+              tooltip: AppLocalizations.of(context)?.tooltipVoiceDictation ?? 'Dictée vocale',
             ),
             IconButton(
-              onPressed: _pickImages,
-              icon: const Icon(Icons.add_photo_alternate_outlined),
-              color: Colors.green,
-              tooltip: 'Ajouter une photo',
+              onPressed: _pickMedia,
+              icon: const Icon(Icons.perm_media_outlined),
+              color: Colors.blue,
+              tooltip: AppLocalizations.of(context)?.tooltipAddPhotosVideos ?? 'Ajouter photos / vidéos',
             ),
             IconButton(
               onPressed:
@@ -1566,7 +2075,7 @@ Texte à analyser : $texte''',
                   _hasHiddenText
                       ? Colors.red.shade700
                       : (isDarkMode ? Colors.white70 : Colors.grey.shade700),
-              tooltip: 'Masquer du texte',
+              tooltip: AppLocalizations.of(context)?.tooltipHideText ?? 'Masquer du texte',
             ),
             IconButton(
               onPressed: _isRepublishing ? null : _showColorPickerDialog,
@@ -1575,7 +2084,7 @@ Texte à analyser : $texte''',
                   _selectedCardColor != null
                       ? Colors.blue
                       : (isDarkMode ? Colors.white70 : Colors.grey.shade700),
-              tooltip: 'Couleur de la publication',
+              tooltip: AppLocalizations.of(context)?.tooltipPostColor ?? 'Couleur de la publication',
             ),
             const Spacer(),
             Text(
@@ -1585,7 +2094,7 @@ Texte à analyser : $texte''',
             Switch(
               value: _estPublic,
               onChanged:
-                  _togglePublicState, // <-- ON UTILISE LA NOUVELLE FONCTION ICI
+                  _togglePublicState,
               activeColor: Colors.blue,
             ),
           ],
@@ -1602,48 +2111,55 @@ Texte à analyser : $texte''',
     await prefs.setBool('defaultVisibilityPublic', value);
   }
 
+  // --- COMPOSANT EMOJIS (FORCE UNE SEULE LIGNE : 4 EMOJIS + BOUTON ...) ---
   Widget _buildEmojiAndNoteCard(bool isDarkMode) {
+    final visibleEmojis = _emojis.take(4).toList();
+
     return Card(
       elevation: 2,
       color: isDarkMode ? const Color(0xFF1E1E1E) : Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 16.0),
         child: Column(
           children: [
-            // Section Emojis
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children:
-                  _emojis.map((emojiData) {
-                    final isSelected = _selectedEmoji == emojiData['emoji'];
-                    return GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          if (_selectedEmoji == emojiData['emoji']) {
-                            _selectedEmoji = null;
-                          } else {
-                            _selectedEmoji = emojiData['emoji'];
-                          }
-                        });
-                      },
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color:
-                              isSelected
-                                  ? Colors.blue.withOpacity(0.2)
-                                  : Colors.transparent,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Text(
-                          emojiData['emoji']!,
-                          style: TextStyle(fontSize: isSelected ? 34 : 30),
-                        ),
+              children: [
+                ...visibleEmojis.map((emojiData) {
+                  final emoji = emojiData['emoji'] as String;
+                  final isSelected = _selectedEmoji == emoji;
+
+                  return GestureDetector(
+                    onTap: () => setState(() => _selectedEmoji = isSelected ? null : emoji),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: isSelected ? Colors.blue.withOpacity(0.2) : Colors.transparent,
+                        shape: BoxShape.circle,
                       ),
-                    );
-                  }).toList(),
+                      child: Text(emoji, style: TextStyle(fontSize: isSelected ? 34 : 28)),
+                    ),
+                  );
+                }),
+                
+                // Bouton "..." : n'affiche que les emojis à partir du 5ème (index 4)
+                GestureDetector(
+                  onTap: _showAllEmojisPopup,
+                  child: Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: isDarkMode ? Colors.white10 : Colors.grey.shade200,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.more_horiz, 
+                      color: isDarkMode ? Colors.white70 : Colors.black54,
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             _buildNoteManualSection(isDarkMode),
@@ -1678,14 +2194,14 @@ Texte à analyser : $texte''',
                   inactiveColor: Colors.blue.withOpacity(0.3),
                 ),
               ),
-              const Icon(Icons.sentiment_satisfied, color: Colors.green),
+              const Icon(Icons.sentiment_satisfied, color: Colors.blue),
             ],
           ),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                'Note manuelle : ${_manualProgress.round()}/100',
+                '${AppLocalizations.of(context)?.manualNoteLabel ?? "Note manuelle :"} ${_manualProgress.round()}/100',
                 style: TextStyle(
                   fontSize: 12,
                   fontStyle: FontStyle.italic,
@@ -1701,9 +2217,9 @@ Texte à analyser : $texte''',
                     _manualProgress = 50.0;
                   });
                 },
-                child: const Text(
-                  'Annuler',
-                  style: TextStyle(color: Colors.red),
+                child: Text(
+                  AppLocalizations.of(context)?.cancelBtn ?? 'Annuler',
+                  style: const TextStyle(color: Colors.red),
                 ),
               ),
             ],
@@ -1715,8 +2231,8 @@ Texte à analyser : $texte''',
         icon: const Icon(Icons.edit_note, size: 20),
         label: Text(
           _manualNoteSelected
-              ? 'Note Manuelle: ${_manualProgress.round()}/100'
-              : "Note Manuelle",
+              ? '${AppLocalizations.of(context)?.manualNoteLabel ?? "Note Manuelle :"} ${_manualProgress.round()}/100'
+              : (AppLocalizations.of(context)?.manualNoteButton ?? "Note Manuelle"),
         ),
         onPressed: () {
           setState(() {
@@ -1734,12 +2250,11 @@ Texte à analyser : $texte''',
     }
   }
 
-  Widget _buildPostAsSouvenirSwitch(bool isDarkMode) {
-    final bool canPostAsSouvenir =
-        (_controller.document.toPlainText().trim().isNotEmpty ||
-            _displayImages.isNotEmpty ||
-            _selectedEmoji != null ||
-            _manualNoteSelected);
+    Widget _buildPostAsSouvenirSwitch(bool isDarkMode) {
+    final String currentText = _controller.document.toPlainText().trim();
+    final int wordCount = _countWords(currentText);
+
+    final bool hasRealContent = (wordCount >= 10) || _displayMedia.isNotEmpty;
 
     return Card(
       elevation: 2,
@@ -1748,9 +2263,9 @@ Texte à analyser : $texte''',
       child: SwitchListTile(
         title: Row(
           children: [
-            const Flexible(
+            Flexible(
               child: Text(
-                "Poster en tant que souvenir",
+                AppLocalizations.of(context)?.postAsSouvenir ?? "Poster en tant que souvenir",
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -1762,126 +2277,90 @@ Texte à analyser : $texte''',
           Icons.auto_stories_outlined,
           color: isDarkMode ? Colors.white70 : Colors.grey.shade700,
         ),
-        value: _postAsSouvenir && canPostAsSouvenir,
-        onChanged:
-            canPostAsSouvenir
-                ? (value) {
-                  if (value && !_isVip) {
-                    showVipPromotionPopup(
-                      context,
-                      "Poster en tant que souvenir",
-                    );
-                  } else {
-                    setState(() => _postAsSouvenir = value);
-                  }
+        value: _postAsSouvenir && hasRealContent,
+        onChanged: hasRealContent
+            ? (value) {
+                if (value && !_isVip) {
+                  showVipPromotionPopup(context, "Poster en tant que souvenir");
+                } else {
+                  setState(() => _postAsSouvenir = value);
                 }
-                : null,
-        subtitle:
-            !canPostAsSouvenir
-                ? const Text(
-                  "Écrivez, ajoutez une image, un emoji ou une note pour activer.",
-                  style: TextStyle(color: Colors.redAccent, fontSize: 12),
-                )
-                : Text(
-                  "Option réservée aux membres VIP.",
-                  style: TextStyle(
-                    color:
-                        isDarkMode
-                            ? Colors.amber.shade300
-                            : Colors.amber.shade900,
-                    fontSize: 12,
-                  ),
+              }
+            : null,
+        subtitle: !hasRealContent
+            ? Text(
+                AppLocalizations.of(context)?.min10WordsOrMediaToActivate ?? "Écrivez au moins 10 mots ou ajoutez un média pour activer.",
+                style: const TextStyle(color: Colors.redAccent, fontSize: 12),
+              )
+            : Text(
+                AppLocalizations.of(context)?.vipOnlyOption ?? "Option réservée aux membres VIP.",
+                style: TextStyle(
+                  color: isDarkMode ? Colors.amber.shade300 : Colors.amber.shade900,
+                  fontSize: 12,
                 ),
+              ),
         activeColor: Colors.amber.shade700,
       ),
     );
   }
 
-  Widget _buildSaveButtons() {
+    Widget _buildSaveButtons() {
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    final bool hasTextInEditor =
-        _controller.document.toPlainText().trim().isNotEmpty;
-    final bool hasEnoughTextForIA =
-        hasTextInEditor &&
-        _controller.document.toPlainText().trim().length >= _minTextLength;
-    final bool hasAnyContent =
-        hasTextInEditor ||
-        _displayImages.isNotEmpty ||
-        _selectedEmoji != null ||
-        _manualNoteSelected;
+    final String currentText = _controller.document.toPlainText().trim();
+    final int wordCount = _countWords(currentText);
+    
+    final bool hasEnoughWords = wordCount >= 10;
+    final bool hasMedia = _displayMedia.isNotEmpty;
+    final bool hasAnyContent = hasEnoughWords || hasMedia || _selectedEmoji != null || _manualNoteSelected;
 
-    // CAS 1 : Une note manuelle a été sélectionnée par l'utilisateur.
     if (_manualNoteSelected) {
       return ElevatedButton(
-        onPressed:
-            hasAnyContent
-                ? () {
-                  // Si le texte est suffisant pour l'IA, on lance l'analyse (mots-clés, etc.) mais sans générer de note IA.
-                  // La fonction _enregistrerJournee utilisera la note manuelle (_manualProgress).
-                  if (hasEnoughTextForIA) {
-                    _analyserEtEnregistrer(false);
-                  } else {
-                    // S'il n'y a pas assez de texte (ou aucun texte), on enregistre directement sans analyse IA.
-                    _enregistrerJournee();
-                  }
-                }
-                : null,
+        onPressed: hasEnoughWords
+            ? () {
+                _analyserEtEnregistrer(false);
+              }
+            : null,
         style: ElevatedButton.styleFrom(
           padding: const EdgeInsets.symmetric(vertical: 16),
-          backgroundColor: Colors.orange.shade700,
+          backgroundColor: hasEnoughWords ? Colors.orange.shade700 : Colors.grey.shade400,
           foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
-        child: const Text('Enregistrer sans note IA'),
+        child: Text(hasEnoughWords ? (AppLocalizations.of(context)?.saveWithoutAINote ?? 'Enregistrer sans note IA') : (AppLocalizations.of(context)?.min10WordsRequired ?? 'Min. 10 mots requis')),
       );
     }
-    // CAS 2 : Aucune note manuelle n'a été sélectionnée.
+    
     else {
-      // S'il y a assez de texte pour l'IA, on affiche le bouton par défaut qui analyse ET note avec l'IA.
-      if (hasEnoughTextForIA) {
+      if (hasEnoughWords) {
         return ElevatedButton(
           onPressed: () => _analyserEtEnregistrer(true),
           style: ElevatedButton.styleFrom(
             padding: const EdgeInsets.symmetric(vertical: 16),
-            backgroundColor: Colors.green.shade700,
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            textStyle: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          child: const Text('Analyser et noter avec IA'),
-        );
-      }
-      // S'il n'y a pas assez de texte (mais d'autres contenus), un simple bouton "Enregistrer" est affiché.
-      else {
-        return ElevatedButton(
-          onPressed: hasAnyContent ? _enregistrerJournee : null,
-          style: ElevatedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 16),
             backgroundColor: Colors.blue.shade700,
             foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            textStyle: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          child: Text(AppLocalizations.of(context)?.analyzeAndRateWithAI ?? 'Analyser et noter avec IA'),
+        );
+      } else {
+        return ElevatedButton(
+          onPressed: hasAnyContent && hasEnoughWords ? _enregistrerJournee : null,
+          style: ElevatedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            backgroundColor: hasEnoughWords ? Colors.blue.shade700 : Colors.grey.shade400,
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           child: Text(
-            hasTextInEditor
-                ? 'Enregistrer (texte trop court pour IA)'
-                : 'Enregistrer',
+            !hasEnoughWords
+                ? (AppLocalizations.of(context)?.writeAtLeast10WordsToSave ?? 'Écrivez au moins 10 mots pour enregistrer')
+                : (AppLocalizations.of(context)?.saveBtn ?? 'Enregistrer'),
           ),
         );
       }
@@ -1892,7 +2371,6 @@ Texte à analyser : $texte''',
     final hiddenDetail = _hiddenTextDetails[textIndex];
     final hiddenText = hiddenDetail['text'] as String? ?? '';
 
-    // Charger la liste complète des amis
     List<Map<String, dynamic>> friends =
         _allFriends.isNotEmpty ? _allFriends : await _getFriendsList();
     if (!mounted) return;
@@ -1919,7 +2397,7 @@ Texte à analyser : $texte''',
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    'Gérer le masquage',
+                    AppLocalizations.of(context)?.manageMasking ?? 'Gérer le masquage',
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -1952,7 +2430,7 @@ Texte à analyser : $texte''',
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Cacher ce texte à :',
+                      AppLocalizations.of(context)?.hideThisTextTo ?? 'Cacher ce texte à :',
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         color: isDarkMode ? Colors.white : Colors.black,
@@ -1961,7 +2439,7 @@ Texte à analyser : $texte''',
                     const SizedBox(height: 8),
                     if (friends.isEmpty)
                       Text(
-                        'Aucun ami trouvé.',
+                        AppLocalizations.of(context)?.noFriendsFound ?? 'Aucun ami trouvé.',
                         style: TextStyle(
                           color:
                               isDarkMode
@@ -2003,7 +2481,7 @@ Texte à analyser : $texte''',
               actions: [
                 TextButton.icon(
                   icon: const Icon(Icons.delete_outline, size: 18),
-                  label: const Text('Supprimer le masquage'),
+                  label: Text(AppLocalizations.of(context)?.deleteMasking ?? 'Supprimer le masquage'),
                   style: TextButton.styleFrom(foregroundColor: Colors.red),
                   onPressed: () {
                     _removeHiddenText(textIndex);
@@ -2012,7 +2490,7 @@ Texte à analyser : $texte''',
                 ),
                 TextButton(
                   child: Text(
-                    'Annuler',
+                    AppLocalizations.of(context)?.cancelBtn ?? 'Annuler',
                     style: TextStyle(
                       color: isDarkMode ? Colors.white70 : Colors.grey,
                     ),
@@ -2021,15 +2499,15 @@ Texte à analyser : $texte''',
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(backgroundColor: Colors.blue),
-                  child: const Text(
-                    'Confirmer',
-                    style: TextStyle(color: Colors.white),
+                  child: Text(
+                    AppLocalizations.of(context)?.confirmBtn ?? 'Confirmer',
+                    style: const TextStyle(color: Colors.white),
                   ),
                   onPressed: () {
                     if (tempFriendIds.isEmpty) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Sélectionnez au moins un ami'),
+                        SnackBar(
+                          content: Text(AppLocalizations.of(context)?.selectAtLeastOneFriend ?? 'Sélectionnez au moins un ami'),
                         ),
                       );
                       return;
@@ -2039,7 +2517,6 @@ Texte à analyser : $texte''',
                         'friendIds': List<String>.from(tempFriendIds),
                         'text': hiddenText,
                       };
-                      // Recalculer _selectedFriendIds
                       _selectedFriendIds.clear();
                       for (var detail in _hiddenTextDetails) {
                         for (final id in List<String>.from(
@@ -2140,7 +2617,6 @@ Texte à analyser : $texte''',
   void _handleControllerChanges() {
     final bool isQuillActive = _focusNode.hasFocus;
 
-    // Si le QuillEditor n'est pas actif, on cache les suggestions
     if (!isQuillActive) {
       _removeOverlay();
       return;
@@ -2149,7 +2625,6 @@ Texte à analyser : $texte''',
     final String plainText = _controller.document.toPlainText();
     final TextSelection selection = _controller.selection;
 
-    // Logique de clic sur du texte masqué
     if (_previousSelection != null &&
         plainText.length == _controller.document.toPlainText().length &&
         selection != _previousSelection &&
@@ -2157,7 +2632,6 @@ Texte à analyser : $texte''',
       final style = _controller.getSelectionStyle();
       if (style.containsKey('background') &&
           style.attributes['background']!.value == '#FFFF00') {
-        // Find which hidden text detail matches the selected range
         final int? index = _hiddenTextDetails.indexWhere((detail) {
           final String targetText = detail['text'];
           final int textStart = plainText.indexOf(
@@ -2175,7 +2649,6 @@ Texte à analyser : $texte''',
     }
     _previousSelection = selection;
 
-    // Logique de détection des mentions (uniquement pour l'éditeur Quill)
     if (selection.baseOffset > 0) {
       final textBeforeCursor = plainText.substring(0, selection.baseOffset);
       final lastAtIndex = textBeforeCursor.lastIndexOf('@');
@@ -2198,7 +2671,7 @@ Texte à analyser : $texte''',
                     )
                     .toList();
           });
-          _showOverlay(); // Affiche l'overlay pour l'éditeur Quill
+          _showOverlay();
         } else {
           _removeOverlay();
         }
@@ -2209,11 +2682,9 @@ Texte à analyser : $texte''',
       _removeOverlay();
     }
 
-    // Mise à jour de l'UI (si le texte principal est vide, les notes IA sont réinitialisées)
     final trimmedText = plainText.trim();
     if (mounted) {
       setState(() {
-        // _isCommentEnabled est retiré, donc pas de logique ici
         if (trimmedText.isEmpty && !_manualNoteSelected) {
           _note = null;
           _isEditingManualNote = false;
@@ -2255,8 +2726,9 @@ Texte à analyser : $texte''',
     final selection = _controller.selection;
     if (!selection.isValid || selection.isCollapsed) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
+            AppLocalizations.of(context)?.selectTextToHidePrompt ??
             'Veuillez sélectionner du texte à masquer dans l\'éditeur',
           ),
         ),
@@ -2272,7 +2744,7 @@ Texte à analyser : $texte''',
     if (selectedText.isEmpty) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('La sélection est vide')));
+      ).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)?.selectionIsEmpty ?? 'La sélection est vide')));
       return;
     }
 
@@ -2295,8 +2767,8 @@ Texte à analyser : $texte''',
                   isDarkMode ? const Color(0xFF1E1E1E) : Colors.white,
               title: Text(
                 existingDetail != null
-                    ? 'Modifier les amis'
-                    : 'Sélectionner les amis',
+                    ? (AppLocalizations.of(context)?.editFriends ?? 'Modifier les amis')
+                    : (AppLocalizations.of(context)?.selectFriends ?? 'Sélectionner les amis'),
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -2308,14 +2780,14 @@ Texte à analyser : $texte''',
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Texte masqué : "$selectedText"',
+                      '${AppLocalizations.of(context)?.hiddenTextLabel ?? "Texte masqué :"} "$selectedText"',
                       style: TextStyle(
                         color: isDarkMode ? Colors.white : Colors.black,
                       ),
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Cacher ce texte à :',
+                      AppLocalizations.of(context)?.hideThisTextTo ?? 'Cacher ce texte à :',
                       style: TextStyle(
                         fontWeight: FontWeight.w500,
                         color: isDarkMode ? Colors.white : Colors.black,
@@ -2325,7 +2797,7 @@ Texte à analyser : $texte''',
                     ...friends.isEmpty
                         ? [
                           Text(
-                            'Aucun ami trouvé.',
+                            AppLocalizations.of(context)?.noFriendsFound ?? 'Aucun ami trouvé.',
                             style: TextStyle(
                               color:
                                   isDarkMode
@@ -2373,22 +2845,23 @@ Texte à analyser : $texte''',
               ),
               actions: [
                 TextButton(
-                  child: const Text(
-                    'Annuler',
-                    style: TextStyle(color: Colors.red),
+                  child: Text(
+                    AppLocalizations.of(context)?.cancelBtn ?? 'Annuler',
+                    style: const TextStyle(color: Colors.red),
                   ),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
                 ElevatedButton(
-                  child: const Text(
-                    'Confirmer',
-                    style: TextStyle(color: Colors.white),
+                  child: Text(
+                    AppLocalizations.of(context)?.confirmBtn ?? 'Confirmer',
+                    style: const TextStyle(color: Colors.white),
                   ),
                   onPressed: () {
                     if (tempSelectedFriendIds.isEmpty) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
+                        SnackBar(
                           content: Text(
+                            AppLocalizations.of(context)?.pleaseSelectAtLeastOneFriend ??
                             'Veuillez sélectionner au moins un ami',
                           ),
                         ),
@@ -2399,7 +2872,6 @@ Texte à analyser : $texte''',
                     _controller.formatSelection(
                       quill.Attribute.fromKeyValue('background', '#FFFF00'),
                     );
-                    // Texte noir sur fond jaune pour être lisible
                     _controller.formatSelection(
                       quill.Attribute.fromKeyValue('color', '#000000'),
                     );
@@ -2527,78 +2999,6 @@ Texte à analyser : $texte''',
   void _removeOverlay() {
     _overlayEntry?.remove();
     _overlayEntry = null;
-  }
-
-  Future<bool> _obtenirNote(String currentText) async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    String iaPreference = prefs.getString('iaPreference') ?? 'ressenti';
-    String prompt =
-        iaPreference == 'ressenti'
-            ? 'Analyse ce texte et donne une note sur 100 basée sur le ressenti. Réponds uniquement avec un nombre entier suivi de "/100". Texte : $currentText'
-            : 'Analyse ce texte et donne une note sur 100 basée sur la qualité de la journée. Réponds uniquement avec un nombre entier suivi de "/100". Texte : $currentText';
-
-    const url = 'https://api.deepinfra.com/v1/openai/chat/completions';
-    try {
-      final response = await http.post(
-        Uri.parse(url),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $DEEPSEEK_API_KEY',
-        },
-        body: jsonEncode({
-          'model': await resolveAiModel(),
-          'messages': [
-            {'role': 'user', 'content': prompt},
-          ],
-          'max_tokens': 50,
-        }),
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(utf8.decode(response.bodyBytes));
-        final noteText =
-            data['choices'][0]['message']['content']?.toString() ?? '';
-        final standardMatch = RegExp(r'(\d+)/100').firstMatch(noteText);
-
-        int? parsedNote =
-            standardMatch != null
-                ? int.tryParse(standardMatch.group(1)!)
-                : int.tryParse(
-                  RegExp(r'(\d+)').firstMatch(noteText)?.group(1) ?? '',
-                );
-
-        if (parsedNote != null) {
-          setState(() {
-            _note = parsedNote.clamp(0, 100);
-            _manualNoteSelected = false;
-            _isEditingManualNote = false;
-          });
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Note IA obtenue : $_note/100'),
-              backgroundColor: Colors.green,
-            ),
-          );
-          return true;
-        } else {
-          throw Exception("Format de note non reconnu par l'IA");
-        }
-      } else {
-        throw Exception(
-          'Erreur API DeepSeek lors de l\'obtention de la note: ${response.statusCode}',
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Erreur d\'obtention de la note: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-      return false;
-    }
   }
 
   Future<String?> _getUsernameById(String userId) async {

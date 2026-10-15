@@ -1,0 +1,1501 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Czech (`cs`).
+class AppLocalizationsCs extends AppLocalizations {
+  AppLocalizationsCs([String locale = 'cs']) : super(locale);
+
+  @override
+  String get appTitle => 'Daytalia';
+
+  @override
+  String get myJournees => 'Moje Dny';
+
+  @override
+  String get mySouvenirs => 'Moje Vzpomínky';
+
+  @override
+  String get friends => 'Přátelé';
+
+  @override
+  String get world => 'Globální';
+
+  @override
+  String get vipTitle => 'Předplatné VIP';
+
+  @override
+  String get vipActive => 'Aktivní';
+
+  @override
+  String get settings => 'Nastavení';
+
+  @override
+  String get logout => 'Odhlásit se';
+
+  @override
+  String get language => 'Jazyk';
+
+  @override
+  String get manageNotifications => 'Správa oznámení';
+
+  @override
+  String get customizationThemeCards => 'Přizpůsobení motivů a karet';
+
+  @override
+  String get customizationAI => 'Přizpůsobení AI';
+
+  @override
+  String get privacyPolicy => 'Soukromí a Důvěrnost';
+
+  @override
+  String get termsOfService => 'Podmínky použití (EULA) a Nápověda';
+
+  @override
+  String get about => 'O aplikaci';
+
+  @override
+  String get aboutContent =>
+      'Daytalia: Váš osobní životní deník, obohacený o AI.';
+
+  @override
+  String get deleteAccount => 'Smazat můj účet';
+
+  @override
+  String get deleteAccountConfirmTitle => 'Smazat můj účet?';
+
+  @override
+  String get deleteAccountConfirmContent =>
+      'Tato akce je nevratná. Všechny vaše dny, vzpomínky, fotografie a autobiografie budou trvale smazány.';
+
+  @override
+  String get deletePermanently => 'Trvale smazat';
+
+  @override
+  String get cancel => 'Zrušit';
+
+  @override
+  String get save => 'Uložit';
+
+  @override
+  String get close => 'Zavřít';
+
+  @override
+  String get addBio => 'Přidat bio';
+
+  @override
+  String get enterBioHint => 'Zadejte své bio';
+
+  @override
+  String get likes => 'To se mi líbí';
+
+  @override
+  String get pinnedJournees => 'Moje připnuté dny';
+
+  @override
+  String get pinnedSouvenirs => 'Moje připnuté vzpomínky';
+
+  @override
+  String get customization => 'Přizpůsobení';
+
+  @override
+  String get appTheme => 'Motiv aplikace';
+
+  @override
+  String get themeLight => 'Světlý';
+
+  @override
+  String get themeDark => 'Tmavý';
+
+  @override
+  String get themeSystem => 'Systém';
+
+  @override
+  String get notifications => 'Oznámení';
+
+  @override
+  String get vipOptionTitle => 'Možnost VIP';
+
+  @override
+  String get vipOptionContent =>
+      'Tato možnost je vyhrazena pro členy VIP. Klepnutím na \'Stát se VIP\' se dozvíte více.';
+
+  @override
+  String get becomeVip => 'Stát se VIP';
+
+  @override
+  String get ok => 'OK';
+
+  @override
+  String get navHome => 'Domů';
+
+  @override
+  String get navAdd => 'Přidat';
+
+  @override
+  String get navMemories => 'Vzpomínky';
+
+  @override
+  String get premiumFeature => 'Prémiová funkce';
+
+  @override
+  String get later => 'Později';
+
+  @override
+  String get redirectingToSubscription =>
+      'Přesměrování na stránku předplatného...';
+
+  @override
+  String get floatingMode => 'Plovoucí režim';
+
+  @override
+  String get calmMode => 'Klidný režim';
+
+  @override
+  String get aiAdvice => 'Rady AI';
+
+  @override
+  String get generatingAdvice => 'Generování vašich rad...';
+
+  @override
+  String get noDetailsProvided => 'Nebyly poskytnuty žádné podrobnosti.';
+
+  @override
+  String get seeAiAdvice => 'Zobrazit rady AI';
+
+  @override
+  String get emptyJourneesMessage =>
+      'Žádný den k zobrazení. \nVytvořte jeden a začněte!';
+
+  @override
+  String get emptySouvenirsMessage => 'Zatím nemáte žádné vzpomínky.';
+
+  @override
+  String get noJourneesAvailable =>
+      'V tuto chvíli nejsou k dispozici žádné dny.';
+
+  @override
+  String get noDescription => 'Bez popisu';
+
+  @override
+  String get noText => 'Žádný text';
+
+  @override
+  String get noCommentsYet => 'Zatím žádné komentáře.';
+
+  @override
+  String get friendsJourneesTitle => 'Dny mých přátel';
+
+  @override
+  String get worldJourneesTitle => 'Globální dny';
+
+  @override
+  String get enableSharingToSeeWorld =>
+      'Povolte sdílení, abyste viděli dny z celého světa.';
+
+  @override
+  String get shareMyJournee => 'Sdílet můj den';
+
+  @override
+  String get journeeVisibleGlobal =>
+      'Váš den je nyní viditelný v globálním kanálu.';
+
+  @override
+  String get journeeNotVisibleGlobal =>
+      'Váš den již není viditelný v globálním kanálu.';
+
+  @override
+  String get postJourneeToSeeContent =>
+      'Zveřejněte svůj den a zobrazte plný obsah od ostatních uživatelů.';
+
+  @override
+  String get postJourneeFirst => 'Nejprve zveřejněte svůj den!';
+
+  @override
+  String get confirmJourneeFirst =>
+      'Nejprve potvrďte svůj den, abyste povolili vyhledávání podobných.';
+
+  @override
+  String get confirmMyJournee => 'Potvrdit můj den';
+
+  @override
+  String get souvenirsFilters => 'Filtry vzpomínek';
+
+  @override
+  String get journeesFilters => 'Filtry dnů';
+
+  @override
+  String get mostRecent => 'Nejnovější';
+
+  @override
+  String get leastRecent => 'Nejstarší';
+
+  @override
+  String get filterAll => 'Všechny';
+
+  @override
+  String get withComment => 'S komentářem';
+
+  @override
+  String get withoutComment => 'Bez komentáře';
+
+  @override
+  String get edit => 'Upravit';
+
+  @override
+  String get delete => 'Smazat';
+
+  @override
+  String get report => 'Nahlásit';
+
+  @override
+  String get reportContent => 'Nahlásit tento obsah';
+
+  @override
+  String get reportPost => 'Nahlásit tento příspěvek';
+
+  @override
+  String get republishJournee => 'Znovu zveřejnit tento den';
+
+  @override
+  String get react => 'Reagovat';
+
+  @override
+  String get reactions => 'Reakce';
+
+  @override
+  String get comment => 'Komentovat';
+
+  @override
+  String get comments => 'Komentáře';
+
+  @override
+  String get addCommentHint => 'Přidat komentář...';
+
+  @override
+  String get send => 'Odeslat';
+
+  @override
+  String get sendReport => 'Odeslat nahlášení';
+
+  @override
+  String get reportReasonPrompt =>
+      'Uveďte důvod nahlášení pro náš moderátorský tým:';
+
+  @override
+  String get reportReasonHint => 'Uveďte důvod (falešný profil, obtěžování...)';
+
+  @override
+  String get reportSentSuccess => 'Nahlášení předáno moderátorům. Děkujeme.';
+
+  @override
+  String get commentReportedSuccess => 'Komentář nahlášen moderátorům.';
+
+  @override
+  String get loadingQualityOfLife => 'Načítání vaší kvality života...';
+
+  @override
+  String get yourQualityOfLife => 'Vaše kvalita života';
+
+  @override
+  String get dataReliability => 'Spolehlivost dat: ';
+
+  @override
+  String get quality => 'Kvalita';
+
+  @override
+  String get qolVeryLowDesc =>
+      'Vaše kvalita života je v současné době velmi nízká. Pečujte o sebe a vyhledejte podporu.';
+
+  @override
+  String get qolLowDesc =>
+      'Vaši kvalitu života lze zlepšit. Soustřeďte se na pozitivní aktivity a pohodu.';
+
+  @override
+  String get qolMediumDesc =>
+      'Vaše kvalita života je průměrná. V každodenním životě existují příležitosti ke zlepšení.';
+
+  @override
+  String get qolGoodDesc =>
+      'Vaše kvalita života je dobrá! Udržujte si i nadále pozitivní rovnováhu.';
+
+  @override
+  String get qolExcellentDesc =>
+      'Vaše kvalita života je vynikající! Pěstujte i nadále návyky, které vám přinášejí štěstí.';
+
+  @override
+  String get searchingSimilarJournees => 'Hledání podobných dnů...';
+
+  @override
+  String get noSimilarJourneesFound => 'Nebyly nalezeny žádné podobné dny.';
+
+  @override
+  String get yourSimilarJournees => 'Vaše podobné dny';
+
+  @override
+  String get similarJourneesFound => 'Nalezené podobné dny:';
+
+  @override
+  String get similarJournees => 'Podobné dny';
+
+  @override
+  String get todayJournee => 'Dnešní den';
+
+  @override
+  String get searchSimilarJournees => 'Hledat podobné dny';
+
+  @override
+  String get associatedSouvenirs => 'Související vzpomínky:';
+
+  @override
+  String get journeeDeletedSuccess => 'Den byl úspěšně smazán';
+
+  @override
+  String get souvenirDeletedSuccess => 'Vzpomínka byla úspěšně smazána';
+
+  @override
+  String get alreadyModifiedSouvenirToday =>
+      'Tuto vzpomínku jste již dnes upravili.';
+
+  @override
+  String get alreadyModifiedJourneeToday => 'Tento den jste již dnes upravili.';
+
+  @override
+  String get mustBeLoggedIn => 'Musíte být přihlášeni';
+
+  @override
+  String get notLoggedIn => 'Nejste přihlášeni.';
+
+  @override
+  String get haventPostedJourneeToday =>
+      'Dnes jste ještě nezveřejnili žádný den.';
+
+  @override
+  String get invalidJourneeError => 'Chyba: Neplatný den';
+
+  @override
+  String get unableToLoadData => 'Data se nepodařilo načíst.';
+
+  @override
+  String get loadingError => 'Chyba načítání.';
+
+  @override
+  String get error => 'Chyba';
+
+  @override
+  String get errorPrefix => 'Chyba: ';
+
+  @override
+  String get deleteError => 'Chyba při mazání: ';
+
+  @override
+  String get sendError => 'Chyba při odesílání: ';
+
+  @override
+  String get fromUser => 'Od ';
+
+  @override
+  String get repostedFrom => 'Znovu zveřejněno od ';
+
+  @override
+  String get ratingPrefix => 'Hodnocení: ';
+
+  @override
+  String get souvenirOfDay => 'Vzpomínka na můj den';
+
+  @override
+  String get vipFeature => 'Funkce VIP';
+
+  @override
+  String get onboardingDiscoverTitle => 'Objevte Daytalia';
+
+  @override
+  String get onboardingSkip => 'Přeskočit';
+
+  @override
+  String get onboardingSubtitle =>
+      'Několik obrazovek pro pochopení hlavních funkcí.';
+
+  @override
+  String get onboardingStep1Title => 'Vítejte v Daytalia';
+
+  @override
+  String get onboardingStep1Desc =>
+      'Váš prostor pro zápis dnů, uchování vzpomínek a sledování vašeho vývoje v čase.';
+
+  @override
+  String get onboardingStep2Title => 'Vyprávějte o svých dnech';
+
+  @override
+  String get onboardingStep2Desc =>
+      'Zapište své zážitky v editoru. Můžete přidat text, fotografie, hodnocení a dokonce i živou verzi.';
+
+  @override
+  String get onboardingStep3Title => 'Uspořádejte si vzpomínky';
+
+  @override
+  String get onboardingStep3Desc =>
+      'Proměňte své nejlepší momenty ve vzpomínky, připínejte je a snadno hledejte ve Vzpomínkách.';
+
+  @override
+  String get onboardingStep4Title => 'Pište svou autobiografii automaticky';
+
+  @override
+  String get onboardingStep4Desc =>
+      'Daytalia může automaticky přeměnit vaše dny, vzpomínky a poznámky v autobiografii a vytvořit ucelený příběh vašeho života.';
+
+  @override
+  String get onboardingStep5Title => 'Přidejte přátele a sdílejte';
+
+  @override
+  String get onboardingStep5Desc =>
+      'Můžete přidávat přátele, sdílet své dny i vzpomínky a nastavit si viditelnost podle vlastních preferencí.';
+
+  @override
+  String get onboardingStep6Title => 'Přizpůsobte si aplikaci';
+
+  @override
+  String get onboardingStep6Desc =>
+      'V nastavení můžete změnit motiv, karty, AI a kdykoliv tento návod spustit znovu.';
+
+  @override
+  String get onboardingConnectPhone => 'Přihlásit se pomocí čísla';
+
+  @override
+  String get onboardingRecoverPhone => 'Obnovit účet pomocí čísla';
+
+  @override
+  String get onboardingBtnBack => 'Zpět';
+
+  @override
+  String get onboardingBtnStart => 'Začít';
+
+  @override
+  String get onboardingBtnNext => 'Další';
+
+  @override
+  String get onboardingHintStep1 =>
+      'Můžete se sem později vrátit z nastavení, pokud si chcete obrazovky projít znovu.';
+
+  @override
+  String get onboardingHintStep2 =>
+      'Zkuste začít jednoduchým dnem: jedna věta pro začátek úplně stačí.';
+
+  @override
+  String get onboardingHintStep3 =>
+      'Vzpomínky slouží k uchování důležitých momentů a jejich snadnému nalezení.';
+
+  @override
+  String get onboardingHintStep4 =>
+      'Automatická autobiografie vychází z vašich zápisů a skládá z nich ucelený, delší životní příběh.';
+
+  @override
+  String get onboardingHintStep5 =>
+      'Přidejte přátele a sdílejte s nimi to, co sami chcete, se stoprocentní kontrolou nad svým soukromím.';
+
+  @override
+  String get onboardingHintStep6 =>
+      'V nastavení můžete také restartovat průvodce nebo požádat o restart po provedení změn.';
+
+  @override
+  String get authChooseBirthdate => 'Zvolte datum narození';
+
+  @override
+  String get authInvalidPhoneFormat =>
+      'Telefonní číslo musí být v mezinárodním formátu, např. +33612345678.';
+
+  @override
+  String get authErrorPrefix => 'Chyba:';
+
+  @override
+  String get authOtpInvalidOrExpired => 'Neplatný nebo expirovaný OTP kód.';
+
+  @override
+  String get authEnterPhonePrompt => 'Zadejte své telefonní číslo.';
+
+  @override
+  String get authEnterOldPhonePrompt => 'Zadejte své staré číslo.';
+
+  @override
+  String get authNoAccountFoundOldPhone =>
+      'S tímto starým číslem nebyl nalezen žádný účet.';
+
+  @override
+  String get authErrorOccurred => 'Došlo k chybě.';
+
+  @override
+  String get authLoginFailedPrefix => 'Přihlášení se nezdařilo:';
+
+  @override
+  String get authMustAcceptTerms =>
+      'Musíte přijmout Podmínky použití (EULA) a Zásady ochrany osobních údajů.';
+
+  @override
+  String get authProfileCreationError => 'Chyba při vytváření profilu.';
+
+  @override
+  String get authCompleteRequiredFields => 'Vyplňte všechna povinná pole.';
+
+  @override
+  String get authAccountToRecoverNotFound => 'Účet pro obnovení nebyl nalezen.';
+
+  @override
+  String get authRecoveryRequestSent =>
+      'Žádost odeslána. Váš účet bude odemčen po ověření ve Firebase.';
+
+  @override
+  String get authRecoveryErrorPrefix => 'Chyba při odesílání žádosti:';
+
+  @override
+  String get authRecoveryEmailSubject => 'Žádost o obnovení účtu Daytalia';
+
+  @override
+  String get authUsernameTaken => 'Toto uživatelské jméno je již obsazené';
+
+  @override
+  String get authEnterPhoneTitle => 'Pro pokračování zadejte své číslo';
+
+  @override
+  String get authEnterPhoneSubtitle =>
+      'Získejte kód pro přihlášení nebo zahájení registrace účtu.';
+
+  @override
+  String get authPhoneNumberLabel => 'Telefonní číslo';
+
+  @override
+  String get authContinueBtn => 'Pokračovat';
+
+  @override
+  String get authRecoverAccountBtn => 'Obnovit můj účet';
+
+  @override
+  String get authTermsNotice =>
+      'Pokračováním potvrzujete, že je vám více než 13 let a souhlasíte s Podmínkami použití (EULA) a Zásadami ochrany osobních údajů.';
+
+  @override
+  String get authEnterOldNumberTitle => 'Zadejte číslo spojené s vaším účtem';
+
+  @override
+  String get authEnterNewNumberTitle => 'Zadejte své nové číslo';
+
+  @override
+  String get authOldNumberSubtitle =>
+      'Identifikujeme účet spojený s tímto číslem.';
+
+  @override
+  String get authNewNumberSubtitle => 'Na vaše nové číslo pošleme kód.';
+
+  @override
+  String get authSendCodeBtn => 'Odeslat kód';
+
+  @override
+  String get authOtpSentTo => 'Zadejte kód odeslaný na';
+
+  @override
+  String get authVerificationCodeLabel => 'Ověřovací kód';
+
+  @override
+  String get authVerifyBtn => 'Ověřit';
+
+  @override
+  String get authFinalizeRecoveryTitle => 'Dokončete obnovení účtu';
+
+  @override
+  String get authFinalizeRecoverySubtitle =>
+      'Nové číslo bylo ověřeno. Vyplňte údaje pro odeslání žádosti o odemknutí.';
+
+  @override
+  String get authFullNameLabel => 'Jméno a příjmení';
+
+  @override
+  String get authFullNameRequired => 'Zadejte své jméno a příjmení';
+
+  @override
+  String get authBirthDateLabel => 'Datum narození';
+
+  @override
+  String get authBirthDateRequired => 'Zvolte datum svého narození';
+
+  @override
+  String get authUsernameLabel => 'Uživatelské jméno';
+
+  @override
+  String get authUsernameRequired => 'Zadejte uživatelské jméno';
+
+  @override
+  String get authUsernameMinLength =>
+      'Uživatelské jméno musí mít alespoň 3 znaky';
+
+  @override
+  String get authUsernameInvalidFormat =>
+      'Neplatný formát (písmena, číslice, _)';
+
+  @override
+  String get authRecoveryEmailNotice =>
+      'Vaše žádost bude odeslána na corentinparrel2@gmail.com a uložena do Firebase ke schválení.';
+
+  @override
+  String get authSendRecoveryRequestBtn => 'Odeslat mou žádost';
+
+  @override
+  String get authFinalizeSignupTitle => 'Dokončete registraci';
+
+  @override
+  String get authFinalizeSignupSubtitle =>
+      'Vytvořte si profil a přizpůsobte si svůj prostor v Daytalia.';
+
+  @override
+  String get authFirstNameLabel => 'Jméno';
+
+  @override
+  String get authLastNameLabel => 'Příjmení';
+
+  @override
+  String get authRequiredField => 'Povinné';
+
+  @override
+  String get authCurrentQualityOfLife => 'Vaše současná kvalita života:';
+
+  @override
+  String get authAcceptPrefix => 'Přijímám ';
+
+  @override
+  String get authTermsEula => 'Podmínky použití (EULA)';
+
+  @override
+  String get authAndThe => ' a ';
+
+  @override
+  String get authPrivacyPolicyLink => 'Zásady ochrany osobních údajů';
+
+  @override
+  String get authFinishSignupBtn => 'Dokončit registraci';
+
+  @override
+  String get postColorDialogTitle => 'Barva tohoto příspěvku';
+
+  @override
+  String get postColorFollowGlobal => 'Sledovat globální nastavení';
+
+  @override
+  String get moreEmojisDialogTitle => 'Více emoji';
+
+  @override
+  String get closeBtn => 'Zavřít';
+
+  @override
+  String get addPhotosOption => 'Přidat fotografie';
+
+  @override
+  String get photosSelectError => 'Chyba výběru fotografií:';
+
+  @override
+  String get addVideoOption => 'Přidat video (max 40 MB, max 60 s)';
+
+  @override
+  String get videoTooLargeError => 'Video je příliš velké (max 40 MB).';
+
+  @override
+  String get videoTooLongError =>
+      'Video přesahuje maximální povolenou délku 60 sekund';
+
+  @override
+  String get videoSelectError => 'Chyba výběru videa:';
+
+  @override
+  String get micPermissionDenied => 'Přístup k mikrofonu byl zamítnut';
+
+  @override
+  String get voiceSpeechError => 'Chyba hlasového vstupu:';
+
+  @override
+  String get speechNotAvailable => 'Rozpoznávání řeči není k dispozici';
+
+  @override
+  String get textEnhancedByAI => 'Text vylepšen pomocí AI ✨';
+
+  @override
+  String get textEnhanceError => 'Chyba při vylepšování pomocí AI:';
+
+  @override
+  String get writeMin10WordsToAnalyze =>
+      'Pro analýzu dne napište alespoň 10 slov.';
+
+  @override
+  String get analysisOrSaveError => 'Chyba při analýze nebo ukládání:';
+
+  @override
+  String get writeSomethingPrompt =>
+      'Napište něco, přidejte obrázek, video, emoji nebo ruční hodnocení.';
+
+  @override
+  String get daySavedSuccess => 'Den byl uložen!';
+
+  @override
+  String get saveError => 'Chyba při ukládání:';
+
+  @override
+  String get finishBtn => 'Dokončit';
+
+  @override
+  String get tooltipVoiceDictation => 'Hlasové diktování';
+
+  @override
+  String get tooltipAddPhotosVideos => 'Přidat fotografie / videa';
+
+  @override
+  String get tooltipHideText => 'Skrýt text';
+
+  @override
+  String get tooltipPostColor => 'Barva příspěvku';
+
+  @override
+  String get manualNoteLabel => 'Ruční hodnocení:';
+
+  @override
+  String get cancelBtn => 'Zrušit';
+
+  @override
+  String get manualNoteButton => 'Ruční hodnocení';
+
+  @override
+  String get postAsSouvenir => 'Zveřejnit jako vzpomínku';
+
+  @override
+  String get min10WordsOrMediaToActivate =>
+      'Pro aktivaci napište alespoň 10 slov nebo přidejte médium.';
+
+  @override
+  String get vipOnlyOption => 'Možnost vyhrazena pro VIP členy.';
+
+  @override
+  String get saveWithoutAINote => 'Uložit bez AI hodnocení';
+
+  @override
+  String get min10WordsRequired => 'Vyžadováno min. 10 slov';
+
+  @override
+  String get analyzeAndRateWithAI => 'Analyzovat a ohodnotit s AI';
+
+  @override
+  String get writeAtLeast10WordsToSave => 'Pro uložení napište alespoň 10 slov';
+
+  @override
+  String get saveBtn => 'Uložit';
+
+  @override
+  String get hideThisTextTo => 'Skrýt tento text před:';
+
+  @override
+  String get noFriendsFound => 'Nenalezeni žádní přátelé.';
+
+  @override
+  String get deleteMasking => 'Odebrat skrytí';
+
+  @override
+  String get confirmBtn => 'Potvrdit';
+
+  @override
+  String get selectAtLeastOneFriend => 'Vyberte alespoň jednoho přítele';
+
+  @override
+  String get selectTextToHidePrompt =>
+      'Vyberte prosím v editoru text ke skrytí';
+
+  @override
+  String get selectionIsEmpty => 'Výběr je prázdný';
+
+  @override
+  String get editFriends => 'Upravit přátele';
+
+  @override
+  String get selectFriends => 'Vybrat přátele';
+
+  @override
+  String get hiddenTextLabel => 'Skrytý text:';
+
+  @override
+  String get dailyLimitReachedTitle => 'Dosažen denní limit';
+
+  @override
+  String get dailyLimitReachedSouvenirDesc =>
+      'Analýza této vzpomínky nebude do vaší autobiografie zahrnuta.';
+
+  @override
+  String get learnMoreBtn => 'Zjistit více';
+
+  @override
+  String get becomeVipBtn => 'Stát se VIP';
+
+  @override
+  String get souvenirAnalysisDialogTitle => 'Analýza vzpomínek';
+
+  @override
+  String get souvenirAnalysisDialogContent =>
+      'Každý den naše AI analyzuje vaši první vzpomínku pro obohacení autobiografie.\n\nČlenové VIP mají analýzu VŠECH svých vzpomínek bez denního limitu.';
+
+  @override
+  String get understoodBtn => 'Rozumím';
+
+  @override
+  String get imageSelectionError => 'Chyba při výběru obrázků:';
+
+  @override
+  String get youAreNotConnected => 'Nejste přihlášeni.';
+
+  @override
+  String get interestingElementsExtracted =>
+      'Zajímavé prvky pro dnešek byly extrahovány!';
+
+  @override
+  String get dailyLimitExtractionVipPrompt =>
+      'Dosažen denní limit pro extrakci prvků. Staňte se VIP pro neomezený přístup!';
+
+  @override
+  String get souvenirSavedSuccess => 'Vzpomínka uložena!';
+
+  @override
+  String get whatHappenedLabel => 'Co se stalo?';
+
+  @override
+  String get describePreciousMomentHint =>
+      'Popište tento vzácný okamžik (napište @ pro označení)...';
+
+  @override
+  String get dateLabel => 'Datum';
+
+  @override
+  String get qualityLabel => 'Kvalita';
+
+  @override
+  String get intensityLabel => 'Intenzita';
+
+  @override
+  String get savingProgress => 'Ukládání...';
+
+  @override
+  String get saveSouvenirBtn => 'Uložit vzpomínku';
+
+  @override
+  String get qualiteNostalgie => 'Nostalgie';
+
+  @override
+  String get qualiteJamaisOublie => 'Nikdy nezapomenuto';
+
+  @override
+  String get qualiteBonheur => 'Štěstí';
+
+  @override
+  String get souvenirPhotosLabel => 'Fotografie vzpomínky';
+
+  @override
+  String get noPhotoAdded => 'Nebyla přidána žádná fotografie.';
+
+  @override
+  String get colorStandard => 'Standardní';
+
+  @override
+  String get colorPremium => 'Premium';
+
+  @override
+  String get vipBadge => '(VIP)';
+
+  @override
+  String get publicLabel => 'Veřejné';
+
+  @override
+  String get privateLabel => 'Soukromé';
+
+  @override
+  String get dictationInProgress => 'Hlasové diktování probíhá...';
+
+  @override
+  String get videoBadge => 'VIDEO';
+
+  @override
+  String get dayLiveTitle => 'Živý den';
+
+  @override
+  String get editDayTitle => 'Upravit den';
+
+  @override
+  String get pleaseWriteSomething => 'Napište prosím něco';
+
+  @override
+  String get daySavedSuccessfully => 'Den byl úspěšně uložen';
+
+  @override
+  String get pleaseSelectAtLeastOneFriend => 'Vyberte alespoň jednoho přítele';
+
+  @override
+  String get timeCapsuleTitle => 'Časová kapsle';
+
+  @override
+  String get timeCapsuleSignInPrompt =>
+      'Přihlaste se, abyste zapečetili kapsli.';
+
+  @override
+  String get timeCapsuleEmptyMessagePrompt =>
+      'Napište zprávu svému budoucímu já.';
+
+  @override
+  String get timeCapsuleSealedSuccess => 'Kapsle byla úspěšně zapečetěna!';
+
+  @override
+  String get timeCapsuleSealError => 'Chyba při pečetění:';
+
+  @override
+  String get timeCapsuleCardDescription =>
+      'Napište zprávu nebo vzpomínku pro své budoucí já. Zůstane tajná a zapečetěná až do zvoleného data.';
+
+  @override
+  String get timeCapsuleMessageLabel => 'Vaše zpráva do budoucnosti';
+
+  @override
+  String get timeCapsuleHint =>
+      'Co chceš říct svému budoucímu já? Tvé naděje, pochybnosti, radosti...';
+
+  @override
+  String get timeCapsuleOpeningDate => 'Datum otevření';
+
+  @override
+  String get timeCapsuleSealBtn => 'Zapečetit kapsli';
+
+  @override
+  String get friendsManagementTitle => 'Správa přátel';
+
+  @override
+  String get tabSearch => 'Hledat';
+
+  @override
+  String get tabRequests => 'Žádosti';
+
+  @override
+  String get tabFriends => 'Přátelé';
+
+  @override
+  String get searchByUsernameHint => 'Hledat podle uživatelského jména';
+
+  @override
+  String get foundInContactsTitle => 'Nalezeno v kontaktech';
+
+  @override
+  String get peopleYouMayKnowTitle => 'Lidé, které možná znáte';
+
+  @override
+  String get inviteFriendsTitle => 'Pozvat přátele';
+
+  @override
+  String get noSuggestionsPrompt =>
+      'V tuto chvíli žádné návrhy. Zkuste vyhledat přítele!';
+
+  @override
+  String get contactsPermissionPrompt =>
+      'Povolte přístup ke kontaktům, abyste snáze našli své přátele.';
+
+  @override
+  String get openSettingsBtn => 'Otevřít nastavení';
+
+  @override
+  String get isOnDaytaliaLabel => 'je na Daytalia';
+
+  @override
+  String get unnamedContactLabel => 'Bezejmenný kontakt';
+
+  @override
+  String get unknownNumberLabel => 'Neznámé číslo';
+
+  @override
+  String get inviteBtn => 'Pozvat';
+
+  @override
+  String get addFriendBtn => 'Přidat';
+
+  @override
+  String get noFriendRequestsLabel => 'Žádné žádosti o přátelství';
+
+  @override
+  String get noFriendsYetLabel => 'Zatím nemáte žádné přátele';
+
+  @override
+  String get deleteFriendDialogTitle => 'Odebrat přítele';
+
+  @override
+  String get deleteFriendConfirmMessage =>
+      'Opravdu chcete odebrat tohoto přítele?';
+
+  @override
+  String get deleteFriendTooltip => 'Odebrat tohoto přítele';
+
+  @override
+  String get friendRequestAlreadySent =>
+      'Žádost o přátelství již byla odeslána';
+
+  @override
+  String get userAlreadySentRequest => 'Tento uživatel vám již žádost poslal.';
+
+  @override
+  String get alreadyFriendsMessage => 'Už jste přátelé';
+
+  @override
+  String get friendRequestSentMessage => 'Žádost o přátelství odeslána';
+
+  @override
+  String get friendRequestSendError =>
+      'Chyba při odesílání žádosti o přátelství:';
+
+  @override
+  String get friendAddedMessage => 'Přítel přidán';
+
+  @override
+  String get requestDeclinedMessage => 'Žádost zamítnuta';
+
+  @override
+  String get friendRemovedSuccess => 'Přítel odebrán z přátel.';
+
+  @override
+  String get friendDeleteError => 'Chyba při mazání:';
+
+  @override
+  String get cannotOpenSmsApp => 'Nelze otevřít aplikaci SMS.';
+
+  @override
+  String get inviteErrorOccurred => 'Při odesílání pozvánky došlo k chybě.';
+
+  @override
+  String get dailyLikeLimitReached => 'Denní limit 5 lajků byl vyčerpán.';
+
+  @override
+  String get likesBlockedSpam => 'Lajky zablokovány z důvodu spamu.';
+
+  @override
+  String get spamWarningMessage =>
+      'Upozornění na spam. Klikněte prosím na srdce.';
+
+  @override
+  String get peopleWhoLikedProfile => 'Lidé, kterým se tento profil líbil';
+
+  @override
+  String get noOneLikedYet => 'Tento profil zatím nikdo nelajknul.';
+
+  @override
+  String get qualityOfLifeLabel => 'Kvalita života';
+
+  @override
+  String get loyaltyModeLabel => 'Režim věrnosti';
+
+  @override
+  String get autobiographyIsPrivate =>
+      'Autobiografie tohoto uživatele je soukromá.';
+
+  @override
+  String get hideAutobiographyBtn => 'Skrýt autobiografii';
+
+  @override
+  String get viewAutobiographyBtn => 'Zobrazit autobiografii';
+
+  @override
+  String get autobiographyNoChapters =>
+      'Tato autobiografie zatím nemá žádné kapitoly.';
+
+  @override
+  String get chapterTitle => 'Kapitola';
+
+  @override
+  String get todayJourneeTitle => 'Dnešní den';
+
+  @override
+  String get noJourneePublishedToday => 'Dnes nebyl publikován žádný den.';
+
+  @override
+  String get reportUserMenu => 'Nahlásit';
+
+  @override
+  String get removeFriendMenu => 'Odebrat přítele';
+
+  @override
+  String get blockUserMenu => 'Zablokovat';
+
+  @override
+  String get reportUserDialogTitle => 'Nahlásit uživatele';
+
+  @override
+  String get reportedToModeration => 'Profil byl nahlášen moderátorům.';
+
+  @override
+  String get blockUserDialogTitle => 'Zablokovat tohoto uživatele?';
+
+  @override
+  String get blockUserDialogContent =>
+      'Už neuvidíte příspěvky tohoto uživatele a nebude moci nijak interagovat s vaším profilem.';
+
+  @override
+  String get userBlockedMessage => 'Tento uživatel byl zablokován.';
+
+  @override
+  String get removeFriendDialogTitle => 'Odebrat tohoto přítele?';
+
+  @override
+  String get removeFriendDialogContent =>
+      'Tento uživatel již nebude na vašem seznamu přátel.';
+
+  @override
+  String get friendRemovedMessage => 'Přítel odebrán z vašich přátel.';
+
+  @override
+  String get selectItemToPin => 'Vyberte položku k připnutí';
+
+  @override
+  String get nothingToPinForDate => 'Pro toto datum není co připnout.';
+
+  @override
+  String get analyzeMonthWithIa => 'Měsíční analýza AI';
+
+  @override
+  String get aiAnalysisInProgress => 'Probíhá analýza AI...';
+
+  @override
+  String get noDataToAnalyzeMonth =>
+      'Pro tento měsíc nejsou k dispozici žádná data k analýze.';
+
+  @override
+  String get memoriesForDate => 'Vzpomínky ze dne';
+
+  @override
+  String get noMemoriesForDate => 'Pro toto datum nejsou žádné vzpomínky';
+
+  @override
+  String get similarJourneesTitle => 'Podobné dny';
+
+  @override
+  String get searchSimilarJourneesBtn => 'Hledat podobné dny';
+
+  @override
+  String get updateSimilarJourneesBtn => 'Aktualizovat';
+
+  @override
+  String get alreadyModifiedTodayMessage =>
+      'Tuto položku jste dnes již upravili.';
+
+  @override
+  String get memoryDeletedSuccess => 'Vzpomínka úspěšně smazána';
+
+  @override
+  String get myAutobiographyTitle => 'Moje autobiografie';
+
+  @override
+  String get exportAutobiographyTooltip => 'Exportovat (PDF / Word)';
+
+  @override
+  String get viewChaptersTooltip => 'Zobrazit kapitoly';
+
+  @override
+  String get viewThemesTooltip => 'Zobrazit témata';
+
+  @override
+  String get visibilityLabel => 'Viditelnost:';
+
+  @override
+  String get themeTreeEmptyTitle => 'Žádná biografická témata';
+
+  @override
+  String get themeTreeEmptySubtitle =>
+      'Zapisujte své dny, aby AI automaticky vytvořila váš strom témat.';
+
+  @override
+  String get editManuallyTooltip => 'Upravit ručně';
+
+  @override
+  String get saveChapterTooltip => 'Uložit';
+
+  @override
+  String get readFullScreenTooltip => 'Číst na celé obrazovce';
+
+  @override
+  String get readingModeTitle => 'Režim čtení';
+
+  @override
+  String get exportAutobiographyTitle => 'Exportovat mou autobiografii';
+
+  @override
+  String get exportPdfOption => 'Formát PDF (Tisk / Kniha)';
+
+  @override
+  String get exportDocxOption => 'Formát Microsoft Word (.docx)';
+
+  @override
+  String get noChaptersToExport => 'Žádné napsané kapitoly k exportu.';
+
+  @override
+  String get allThemesRadio => 'Všechna témata';
+
+  @override
+  String get allThemesSubtitle => 'Využívá všechny příběhy';
+
+  @override
+  String get specificThemesRadio => 'Konkrétní témata';
+
+  @override
+  String get specificThemesSubtitle =>
+      'Zaškrtněte témata, která chcete zahrnout';
+
+  @override
+  String get customInstructionRadio => 'Volný / vlastní pokyn';
+
+  @override
+  String get customInstructionSubtitle => 'Inteligentní výběr pomocí AI';
+
+  @override
+  String get customInstructionHint => 'Např. Zaměř se na má studentská léta...';
+
+  @override
+  String get rewriteSelectionBtn => 'Přepsat výběr';
+
+  @override
+  String get completeChapterBtn => 'Doplnit';
+
+  @override
+  String get generateChapterBtn => 'Generovat';
+
+  @override
+  String get regenerateChapterBtn => 'Regenerovat';
+
+  @override
+  String get chapterGeneratedSuccess => 'Kapitola byla úspěšně sepsána!';
+
+  @override
+  String get insertImageAtCursor => 'Vložit obrázek na pozici kurzoru';
+
+  @override
+  String get noPhotosFoundInPosts =>
+      'Ve vašich příspěvcích nebyly nalezeny žádné fotografie.';
+
+  @override
+  String get noResultsFound => 'Žádné výsledky';
+
+  @override
+  String get modifyBtn => 'Upravit';
+
+  @override
+  String get deleteBtn => 'Smazat';
+
+  @override
+  String get publicPost => 'Veřejné';
+
+  @override
+  String get privatePost => 'Soukromé';
+
+  @override
+  String get myCountry => 'Moje země';
+
+  @override
+  String get allCountries => 'Všechny země';
+
+  @override
+  String get disableFilter => 'Vypnout filtr';
+
+  @override
+  String get recommendationsTitle => 'Doporučení';
+
+  @override
+  String get loyaltyOn => 'Věrnost Zapnuta';
+
+  @override
+  String get loyaltyOff => 'Věrnost Vypnuta';
+
+  @override
+  String get aiOn => 'AI Zapnuta';
+
+  @override
+  String get aiOff => 'AI Vypnuta';
+
+  @override
+  String get availableInDays => 'K dispozici za několik dní';
+
+  @override
+  String get updateAnalysis => 'Aktualizovat analýzu';
+
+  @override
+  String get allElementsAnalyzed =>
+      'Všechny položky tohoto měsíce již byly analyzovány.';
+
+  @override
+  String get timeOrder => 'Časové pořadí';
+
+  @override
+  String get typeAndEmotion => 'Typ a emoce';
+
+  @override
+  String get statusAndRating => 'Stav a hodnocení';
+
+  @override
+  String get allFilter => 'Vše';
+
+  @override
+  String get ratingAbove80 => 'Hodnocení ≥ 80%';
+
+  @override
+  String get rating50to80 => 'Hodnocení 50-79%';
+
+  @override
+  String get withEmoji => 'S emoji';
+
+  @override
+  String get anonymousUser => 'Anonymní';
+
+  @override
+  String get meUser => 'Já';
+
+  @override
+  String get onboardingTutorialMenu => 'Uvítací tutoriál';
+
+  @override
+  String get feelingFilter => 'Pocit';
+
+  @override
+  String get dayQualityFilter => 'Kvalita dne';
+
+  @override
+  String get relookAppHere => 'Přizpůsobte si aplikaci zde';
+
+  @override
+  String get notifFriendsPosts => 'Příspěvky přátel';
+
+  @override
+  String get notifFriendRequests => 'Žádosti o přátelství';
+
+  @override
+  String get notifCommentsOnPosts => 'Komentáře k mým příspěvkům';
+
+  @override
+  String get notifMentionsTags => 'Zmínky a označení';
+
+  @override
+  String get notifDailyReminders => 'Denní připomínky';
+
+  @override
+  String get publicProfileBackground => 'Pozadí veřejného profilu';
+
+  @override
+  String get enableBlurOnCards => 'Povolit rozostření na kartách';
+
+  @override
+  String get cardDesign => 'Vzhled karet';
+
+  @override
+  String get cardColorLabel => 'Barva karet';
+
+  @override
+  String get forceGlobalColors => 'Vynutit globální barvy';
+
+  @override
+  String get animationSpeed => 'Rychlost animací';
+
+  @override
+  String get cardSize => 'Velikost karet';
+
+  @override
+  String get blueDefault => 'Modrá (výchozí)';
+
+  @override
+  String get upgradeToVip => 'Přejít na Daytalia VIP';
+
+  @override
+  String get sevenDaysFreeTrial => '7 dní zdarma, poté 1,99 €/měsíc';
+
+  @override
+  String get vipPriceDescription =>
+      '1,99 €/měsíc • Bez závazků • Kdykoli lze zrušit';
+
+  @override
+  String get vipBenefitsIncluded => 'Všechny výhody v ceně';
+
+  @override
+  String get photoUpdated => 'Fotografie aktualizována';
+
+  @override
+  String get bioUpdated => 'Životopis aktualizován';
+
+  @override
+  String get pinnedItemsUpdated => 'Připnuté položky aktualizovány';
+
+  @override
+  String get newDay => 'Nový den';
+
+  @override
+  String get editDay => 'Upravit den';
+
+  @override
+  String get repostDay => 'Znovu publikovat den';
+
+  @override
+  String get manageMasking => 'Spravovat skrytí';
+
+  @override
+  String get writeDayHerePlaceholder => 'Napište o svém dni zde...';
+
+  @override
+  String get writeToConfirm => 'Zadejte pro potvrzení';
+
+  @override
+  String get minWordsRequired => 'Požadován minimální počet slov';
+
+  @override
+  String get chapterAiDialogTitle => 'Generování kapitoly pomocí AI';
+
+  @override
+  String get cooldownInProgress => 'Probíhá čekací doba';
+
+  @override
+  String get cooldownExplanation => 'Před novým generováním chvíli počkejte.';
+
+  @override
+  String get diffDeleted => 'Smazáno';
+
+  @override
+  String get diffAdded => 'Přidáno';
+
+  @override
+  String get diffAccept => 'Přijmout';
+
+  @override
+  String get diffReject => 'Odmítnout';
+
+  @override
+  String get diffAcceptedSuccess => 'Úpravy byly úspěšně aplikovány!';
+
+  @override
+  String get pinnedDaysTitle => 'Připnuté dny';
+
+  @override
+  String get pinnedMemoriesTitle => 'Připnuté vzpomínky';
+
+  @override
+  String get friendsStat => 'Přátelé';
+
+  @override
+  String get mutualFriendsStat => 'Společní přátelé';
+
+  @override
+  String get whatDoYouWantToAdd => 'Co si přejete přidat?';
+
+  @override
+  String get tellMyDay => 'Vyprávět o mém dni';
+
+  @override
+  String get tellAMemory => 'Vyprávět vzpomínku';
+
+  @override
+  String get liveDay => 'Živý den';
+
+  @override
+  String get timeCapsuleAddOption => 'Časová kapsle';
+
+  @override
+  String get accountPendingValidation => 'Účet čeká na ověření';
+
+  @override
+  String get checkValidation => 'Zkontrolovat ověření';
+}

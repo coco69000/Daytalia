@@ -1,0 +1,208 @@
+=== lib/journee_page.dart ===
+133: _speech = stt.SpeechToText();
+297: final fullText = _controller.document.toPlainText();
+303: _controller.formatText(
+308: _controller.formatText(
+332: showDialog(
+335: title: const Text('Couleur de cette publication'),
+399: child: const Text("Suivre le paramètre global"),
+411: showDialog(
+417: title: const Text('Plus d\'emojis'),
+452: child: Text(
+484: child: const Text('Fermer'),
+503: showModalBottomSheet(
+510: title: const Text('Ajouter des photos'),
+522: ScaffoldMessenger.of(context).showSnackBar(
+523: SnackBar(content: Text("Erreur sélection photos: $e")),
+531: title: const Text('Ajouter une vidéo (max 40 Mo, 60s max)'),
+543: ScaffoldMessenger.of(context).showSnackBar(
+544: const SnackBar(
+545: content: Text("La vidéo est trop volumineuse (max 40 Mo)."),
+555: ScaffoldMessenger.of(context).showSnackBar(
+556: SnackBar(
+557: content: Text("La vidéo dépasse la durée maximale autorisée de 60 secondes (${duration.inSeconds}s)."),
+570: ScaffoldMessenger.of(context).showSnackBar(
+571: SnackBar(content: Text("Erreur sélection vidéo: $e")),
+599: ScaffoldMessenger.of(context).showSnackBar(
+600: const SnackBar(content: Text("Permission microphone refusée")),
+615: ScaffoldMessenger.of(context).showSnackBar(
+616: SnackBar(content: Text('Erreur vocale: ${errorNotification.errorMsg}')),
+623: ScaffoldMessenger.of(context).showSnackBar(
+624: const SnackBar(content: Text('Reconnaissance vocale indisponible')),
+737: ScaffoldMessenger.of(context).showSnackBar(
+738: const SnackBar(content: Text("Texte amélioré par l'IA ✨"), backgroundColor: Colors.green),
+743: ScaffoldMessenger.of(context).showSnackBar(
+744: SnackBar(content: Text("Erreur lors de l'amélioration IA : $e"), backgroundColor: Colors.red),
+753: final currentText = _controller.document.toPlainText().trim();
+757: ScaffoldMessenger.of(context).showSnackBar(
+758: const SnackBar(
+759: content: Text('Veuillez écrire au moins 10 mots pour analyser la journée.'),
+852: ScaffoldMessenger.of(context).showSnackBar(
+853: SnackBar(
+854: content: Text('Erreur lors de l\'analyse ou l\'enregistrement : $e'),
+872: ).showSnackBar(const SnackBar(content: Text('Vous devez être connecté')));
+876: final textePrincipal = _controller.document.toPlainText().trim();
+909: ScaffoldMessenger.of(context).showSnackBar(
+910: const SnackBar(
+911: content: Text(
+1114: ScaffoldMessenger.of(context).showSnackBar(
+1115: const SnackBar(
+1116: content: Text('Journée enregistrée !'),
+1132: ScaffoldMessenger.of(context).showSnackBar(
+1133: SnackBar(
+1134: content: Text('Erreur lors de l\'enregistrement : $e'),
+1757: title: Text(
+1802: final currentText = _controller.document.toPlainText().trim();
+1820: Text(
+1864: child: Text(
+1884: child: const Text("Terminer", style: TextStyle(fontSize: 12)),
+1965: child: Text(
+2057: tooltip: 'Dictée vocale',
+2063: tooltip: 'Ajouter photos / vidéos',
+2073: tooltip: 'Masquer du texte',
+2082: tooltip: 'Couleur de la publication',
+2085: Text(
+2137: child: Text(emoji, style: TextStyle(fontSize: isSelected ? 34 : 28)),
+2198: Text(
+2215: child: const Text(
+2227: label: Text(
+2249: final String currentText = _controller.document.toPlainText().trim();
+2262: child: Text(
+2286: ? const Text(
+2290: : Text(
+2307: final String currentText = _controller.document.toPlainText().trim();
+2328: child: Text(hasEnoughWords ? 'Enregistrer sans note IA' : 'Min. 10 mots requis'),
+2343: child: const Text('Analyser et noter avec IA'),
+2355: child: Text(
+2377: showDialog(
+2394: Text(
+2418: child: Text(
+2427: Text(
+2436: Text(
+2451: title: Text(
+2479: label: const Text('Supprimer le masquage'),
+2482: _removeHiddenText(textIndex);
+2487: child: Text(
+2497: child: const Text(
+2503: ScaffoldMessenger.of(context).showSnackBar(
+2504: const SnackBar(
+2505: content: Text('Sélectionnez au moins un ami'),
+2537: void _removeHiddenText(int index) {
+2552: final documentText = _controller.document.toPlainText();
+2560: _controller.formatText(
+2620: final String plainText = _controller.document.toPlainText();
+2624: plainText.length == _controller.document.toPlainText().length &&
+2694: final text = _controller.document.toPlainText();
+2723: ScaffoldMessenger.of(context).showSnackBar(
+2724: const SnackBar(
+2725: content: Text(
+2733: final selectedText = _controller.document.toPlainText().substring(
+2741: ).showSnackBar(const SnackBar(content: Text('La sélection est vide')));
+2753: showDialog(
+2762: title: Text(
+2776: Text(
+2783: Text(
+2793: Text(
+2805: title: Text(
+2813: ? Text(
+2842: child: const Text(
+2849: child: const Text(
+2855: ScaffoldMessenger.of(context).showSnackBar(
+2856: const SnackBar(
+2857: content: Text(
+2948: child: Text(
+2957: title: Text(
+2965: ? Text(
+
+=== lib/souvenir_page.dart ===
+72: showDialog(
+75: title: const Text('Couleur de cette publication'),
+113: child: const Text("Suivre le paramètre global"),
+200: Text(
+207: Text(
+217: child: Text("En savoir plus", style: TextStyle(color: Colors.amber.shade900)),
+228: child: const Text("Devenir VIP"),
+240: showDialog(
+243: title: const Text("Analyse des souvenirs"),
+244: content: const Text(
+251: child: const Text("Compris"),
+369: title: Text(
+421: ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Erreur lors de la sélection d'images: $e")));
+453: ScaffoldMessenger.of(context).showSnackBar(
+454: const SnackBar(content: Text("Vous n'êtes pas connecté.")),
+524: ScaffoldMessenger.of(context).showSnackBar(
+525: const SnackBar(content: Text('Éléments intéressants extraits pour aujourd\'hui !')),
+531: ScaffoldMessenger.of(context).showSnackBar(
+532: SnackBar(
+533: content: const Text('Limite quotidienne atteinte pour l\'extraction d\'éléments. Devenez VIP pour un accès illimité !'),
+552: ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Souvenir sauvegardé !'), backgroundColor: Colors.green));
+564: ScaffoldMessenger.of(context).showSnackBar(
+565: SnackBar(
+566: content: Text('Erreur lors de la sauvegarde : $e'),
+895: title: Text(
+922: labelText: "Que s'est-il passé ?",
+924: hintText: "Décrivez ce moment précieux (tapez @ pour mentionner)...",
+963: const Text('Date', style: TextStyle(fontSize: 13)),
+965: Text(
+980: const Text('Qualité', style: TextStyle(fontSize: 13)),
+994: child: Text(_getQualiteLabel(qualite)),
+1006: const Text('Intensité', style: TextStyle(fontSize: 13)),
+1023: Text(
+1048: label: Text(_isLoading ? 'Sauvegarde...' : 'Sauvegarder le Souvenir'),
+1083: tooltip: 'Couleur de la publication',
+1086: Text(
+1111: const Text(
+1118: child: Text(
+1191: label: const Text("Ajouter des photos"),
+
+=== lib/JourneeEnDirectPage_page.dart ===
+51: _speech = stt.SpeechToText();
+118: showDialog(
+121: title: const Text('Couleur de cette publication'),
+128: const Text('Standard', style: TextStyle(fontWeight: FontWeight.bold)),
+160: const Text('Premium', style: TextStyle(fontWeight: FontWeight.bold)),
+164: const Text(' (VIP)', style: TextStyle(fontSize: 12, color: Colors.grey)),
+223: child: const Text("Suivre le paramètre global"),
+231: showModalBottomSheet(
+238: title: const Text('Ajouter des photos'),
+250: ScaffoldMessenger.of(context).showSnackBar(
+251: SnackBar(content: Text("Erreur sélection photos: $e")),
+259: title: const Text('Ajouter une vidéo (max 40 Mo, 60s max)'),
+271: ScaffoldMessenger.of(context).showSnackBar(
+272: const SnackBar(
+273: content: Text("La vidéo est trop volumineuse (max 40 Mo)."),
+283: ScaffoldMessenger.of(context).showSnackBar(
+284: SnackBar(
+285: content: Text("La vidéo dépasse la durée maximale autorisée de 60 secondes (${duration.inSeconds}s)."),
+298: ScaffoldMessenger.of(context).showSnackBar(
+299: SnackBar(content: Text("Erreur sélection vidéo: $e")),
+325: ScaffoldMessenger.of(context).showSnackBar(
+326: const SnackBar(content: Text("Permission microphone refusée")),
+341: ScaffoldMessenger.of(context).showSnackBar(
+342: SnackBar(content: Text('Erreur vocale: ${errorNotification.errorMsg}')),
+349: ScaffoldMessenger.of(context).showSnackBar(
+350: const SnackBar(content: Text('Reconnaissance vocale indisponible')),
+433: ScaffoldMessenger.of(context).showSnackBar(
+434: const SnackBar(
+435: content: Text("Texte amélioré par l'IA ✨"),
+443: ScaffoldMessenger.of(context).showSnackBar(
+444: SnackBar(content: Text("Erreur lors de l'amélioration IA : $e"), backgroundColor: Colors.red),
+455: ScaffoldMessenger.of(context).showSnackBar(
+456: const SnackBar(content: Text('Vous devez être connecté')),
+461: final texte = _controller.document.toPlainText().trim();
+464: ScaffoldMessenger.of(context).showSnackBar(
+465: const SnackBar(content: Text('Veuillez écrire quelque chose')),
+542: ScaffoldMessenger.of(context).showSnackBar(
+543: const SnackBar(content: Text('Journée enregistrée avec succès'), backgroundColor: Colors.green),
+546: ScaffoldMessenger.of(context).showSnackBar(
+547: SnackBar(content: Text('Erreur lors de l\'enregistrement : $e'), backgroundColor: Colors.red),
+562: title: Text(widget.journeeToEdit == null ? 'Journée en direct' : 'Modifier la journée'),
+600: tooltip: 'Ajouter photos / vidéos',
+607: tooltip: 'Dictée vocale',
+613: tooltip: 'Couleur de la publication',
+619: Text(_estPublic ? 'Public' : 'Privé'),
+643: child: Text(
+650: child: const Text("Terminer", style: TextStyle(fontWeight: FontWeight.bold)),
+666: : const Text('Enregistrer'),
+695: child: Text(
+

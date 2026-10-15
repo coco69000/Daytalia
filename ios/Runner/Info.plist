@@ -1,100 +1,100 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
-<dict>
-    <key>CFBundleDevelopmentRegion</key>
-    <string>$(DEVELOPMENT_LANGUAGE)</string>
-    <key>CFBundleDisplayName</key>
-    <string>Daytalia</string>
-    <key>CFBundleExecutable</key>
-    <string>$(EXECUTABLE_NAME)</string>
-    <key>CFBundleIdentifier</key>
-    <string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
-    <key>CFBundleInfoDictionaryVersion</key>
-    <string>6.0</string>
-    <key>CFBundleName</key>
-    <string>Daytalia</string>
-    <key>CFBundlePackageType</key>
-    <string>APPL</string>
-    <key>CFBundleShortVersionString</key>
-    <string>$(FLUTTER_BUILD_NAME)</string>
-    <key>CFBundleSignature</key>
-    <string>????</string>
-    <key>CFBundleVersion</key>
-    <string>$(FLUTTER_BUILD_NUMBER)</string>
-    <key>LSRequiresIPhoneOS</key>
-    <true/>
-    <key>UILaunchStoryboardName</key>
-    <string>LaunchScreen</string>
-    <key>UIMainStoryboardFile</key>
-    <string>Main</string>
-    <key>UISupportedInterfaceOrientations</key>
-    <array>
-        <string>UIInterfaceOrientationPortrait</string>
-        <string>UIInterfaceOrientationLandscapeLeft</string>
-        <string>UIInterfaceOrientationLandscapeRight</string>
-    </array>
-    <key>UISupportedInterfaceOrientations~ipad</key>
-    <array>
-        <string>UIInterfaceOrientationPortrait</string>
-        <string>UIInterfaceOrientationPortraitUpsideDown</string>
-        <string>UIInterfaceOrientationLandscapeLeft</string>
-        <string>UIInterfaceOrientationLandscapeRight</string>
-    </array>
-    <key>CADisableMinimumFrameDurationOnPhone</key>
-    <true/>
-    <key>UIApplicationSupportsIndirectInputEvents</key>
-    <true/>
-
-    <key>CFBundleURLTypes</key>
-    <array>
-        <dict>
-            <key>CFBundleTypeRole</key>
-            <string>Editor</string>
-            <key>CFBundleURLSchemes</key>
-            <array>
-                <string>com.googleusercontent.apps.962379547213-b8dbf25560f33fbe2b5204</string>
-            </array>
-        </dict>
-        <dict>
-            <key>CFBundleTypeRole</key>
-            <string>Editor</string>
-            <key>CFBundleURLSchemes</key>
-            <array>
-                <string>app-1-962379547213-ios-b8dbf25560f33fbe2b5204</string>
-            </array>
-        </dict>
-    </array>
-
-    <key>NSCameraUsageDescription</key>
-    <string>Cette app a besoin d'accéder à la caméra pour prendre des photos.</string>
-    <key>NSPhotoLibraryUsageDescription</key>
-    <string>Cette app a besoin d'accéder à la photothèque pour choisir des images.</string>
-    <key>NSPhotoLibraryAddUsageDescription</key>
-    <string>Cette app a besoin d'accéder à la photothèque pour enregistrer des images.</string>
-
-    <key>NSContactsUsageDescription</key>
-    <string>Daytalia nécessite l'accès à vos contacts pour fonctionner correctement et vous permettre d'ajouter vos amis.</string>
-
-    <key>NSMicrophoneUsageDescription</key>
-    <string>Cette app a besoin d'accéder au micro pour la reconnaissance vocale.</string>
-    <key>NSSpeechRecognitionUsageDescription</key>
-    <string>Cette app a besoin d'accéder à la reconnaissance vocale pour dicter du texte.</string>
-    
-    <key>NSUserTrackingUsageDescription</key>
-    <string>Cette app utilise le suivi pour améliorer la diffusion de certaines notifications.</string>
-
-    <key>NSLocationWhenInUseUsageDescription</key>
-    <string>Daytalia utilise votre position pour vous proposer des contenus locaux pertinents.</string>
-    <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-    <string>L'accès à votre position est nécessaire pour les fonctionnalités de suivi en direct.</string>
-
-    <key>UIBackgroundModes</key>
-    <array>
-        <string>remote-notification</string>
-    </array>
-
-    <key>UIStatusBarHidden</key>
-    <false/>
-</dict>
+	<dict>
+		<key>CFBundleDevelopmentRegion</key>
+		<string>$(DEVELOPMENT_LANGUAGE)</string>
+		<key>CFBundleDisplayName</key>
+		<string>Daytalia</string>
+		<key>CFBundleExecutable</key>
+		<string>$(EXECUTABLE_NAME)</string>
+		<key>CFBundleIdentifier</key>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+		<key>CFBundleInfoDictionaryVersion</key>
+		<string>6.0</string>
+		<key>CFBundleName</key>
+		<string>Daytalia</string>
+		<key>CFBundlePackageType</key>
+		<string>APPL</string>
+		<key>CFBundleShortVersionString</key>
+		<string>$(FLUTTER_BUILD_NAME)</string>
+		<key>CFBundleSignature</key>
+		<string>????</string>
+		<key>CFBundleVersion</key>
+		<string>$(FLUTTER_BUILD_NUMBER)</string>
+		<key>LSRequiresIPhoneOS</key>
+		<true/>
+		<key>UILaunchStoryboardName</key>
+		<string>LaunchScreen</string>
+		<key>UIMainStoryboardFile</key>
+		<string>Main</string>
+		<key>UISupportedInterfaceOrientations</key>
+		<array>
+			<string>UIInterfaceOrientationPortrait</string>
+			<string>UIInterfaceOrientationLandscapeLeft</string>
+			<string>UIInterfaceOrientationLandscapeRight</string>
+		</array>
+		<key>UISupportedInterfaceOrientations~ipad</key>
+		<array>
+			<string>UIInterfaceOrientationPortrait</string>
+			<string>UIInterfaceOrientationPortraitUpsideDown</string>
+			<string>UIInterfaceOrientationLandscapeLeft</string>
+			<string>UIInterfaceOrientationLandscapeRight</string>
+		</array>
+		<key>CADisableMinimumFrameDurationOnPhone</key>
+		<true/>
+		<key>UIApplicationSupportsIndirectInputEvents</key>
+		<true/>
+		<key>CFBundleURLTypes</key>
+		<array>
+			<dict>
+				<key>CFBundleTypeRole</key>
+				<string>Editor</string>
+				<key>CFBundleURLSchemes</key>
+				<array>
+					<string>com.googleusercontent.apps.962379547213-b8dbf25560f33fbe2b5204</string>
+				</array>
+			</dict>
+			<dict>
+				<key>CFBundleTypeRole</key>
+				<string>Editor</string>
+				<key>CFBundleURLSchemes</key>
+				<array>
+					<string>app-1-962379547213-ios-b8dbf25560f33fbe2b5204</string>
+				</array>
+			</dict>
+		</array>
+		<key>NSCameraUsageDescription</key>
+		<string>Daytalia utilise votre appareil photo pour vous permettre d'illustrer vos journées et vos souvenirs.</string>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>Daytalia a besoin d'accéder à vos photos pour vous permettre d'illustrer vos journées et vos souvenirs.</string>
+		<key>NSPhotoLibraryAddUsageDescription</key>
+		<string>Daytalia a besoin d'accéder à votre photothèque pour enregistrer vos souvenirs et créations.</string>
+		<key>NSContactsUsageDescription</key>
+		<string>Daytalia consulte vos contacts uniquement pour vous permettre de retrouver vos proches déjà présents sur l'application.</string>
+		<key>NSMicrophoneUsageDescription</key>
+		<string>Daytalia utilise votre micro pour vous permettre de dicter vos récits de journée vocalement.</string>
+		<key>NSSpeechRecognitionUsageDescription</key>
+		<string>Daytalia utilise la reconnaissance vocale pour transformer vos paroles en texte dans votre journal.</string>
+		<key>NSUserTrackingUsageDescription</key>
+		<string>Cette app utilise le suivi pour améliorer la diffusion de certaines notifications.</string>
+		<key>NSLocationWhenInUseUsageDescription</key>
+		<string>Daytalia utilise votre position pour vous proposer des contenus locaux pertinents.</string>
+		<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+		<string>L'accès à votre position est nécessaire pour les fonctionnalités de suivi en direct.</string>
+		<key>UIBackgroundModes</key>
+		<array>
+			<string>remote-notification</string>
+		</array>
+		<key>UIStatusBarHidden</key>
+		<false/>
+		<key>LSApplicationQueriesSchemes</key>
+		<array>
+			<string>https</string>
+			<string>http</string>
+			<string>mailto</string>
+			<string>sms</string>
+			<string>tel</string>
+		</array>
+	</dict>
 </plist>

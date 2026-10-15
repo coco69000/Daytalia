@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'l10n/app_localizations.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_quill/flutter_quill.dart' as quill;
@@ -13,7 +14,13 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:image_picker/image_picker.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:path/path.dart' as p;
+import 'package:http/http.dart' as http;
+import 'dart:convert'; // Contient jsonEncode, jsonDecode et utf8
 
+// AJOUTÉS : Imports pour les fonctions VIP et le modèle IA
+import 'home_page.dart' show showVipPromotionPopup, getUserSubscriptionData;
+import 'ai_model_selector.dart'; // Contient resolveAiModel
+import 'services/ai_service.dart';
 
 class JourneeEnDirectPage extends StatefulWidget {
   final JourneeModel? journeeToEdit;
@@ -33,14 +40,18 @@ class _JourneeEnDirectPageState extends State<JourneeEnDirectPage> {
   late stt.SpeechToText _speech;
   bool _isListening = false;
   String? _selectedCardColor; // null = Suit le paramètre global
-  // AJOUTÉ : Variables d'état pour la gestion des images
+  // AJOUTÉ : Variables d'état pour la gestion des images et vidéos
   final ImagePicker _picker = ImagePicker();
-  List<dynamic> _displayImages = []; // Peut contenir des XFile (nouvelles) ou des String (URLs existantes)
+  List<MediaItem> _displayMedia = [];
+  bool _isVip = false;
+  String _vipAudioBuffer = "";
 
   @override
   void initState() {
     super.initState();
     _speech = stt.SpeechToText();
+        _checkVipStatus(); // <--- AJOUTEZ CET APPEL
+
     if (widget.journeeToEdit != null) {
       String texte = widget.journeeToEdit!.texte1 ?? '';
       if (!texte.endsWith('\n')) {
@@ -50,9 +61,10 @@ class _JourneeEnDirectPageState extends State<JourneeEnDirectPage> {
         {'insert': texte}
       ]);
       if (widget.journeeToEdit!.photoUrls.isNotEmpty) {
-        setState(() {
-          _displayImages.addAll(widget.journeeToEdit!.photoUrls);
-        });
+        _displayMedia.addAll(widget.journeeToEdit!.photoUrls.map((u) => MediaItem(url: u, isVideo: false)));
+      }
+      if (widget.journeeToEdit!.videoUrls.isNotEmpty) {
+        _displayMedia.addAll(widget.journeeToEdit!.videoUrls.map((u) => MediaItem(url: u, isVideo: true)));
       }
       _selectedCardColor = widget.journeeToEdit!.cardColor;
       _estPublic = widget.journeeToEdit!.estPublic; // on récupère l'état existant pour l'édition
@@ -60,6 +72,16 @@ class _JourneeEnDirectPageState extends State<JourneeEnDirectPage> {
       _loadDefaultPublicState(); // ou la config sauvegardée pour du neuf
     }
   }
+
+  Future<void> _checkVipStatus() async {
+    final subData = await getUserSubscriptionData();
+    if (mounted) {
+      setState(() {
+        _isVip = subData['isVip'] ?? false;
+      });
+    }
+  }
+
 Future<void> _loadDefaultPublicState() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     if (mounted) {
@@ -76,35 +98,122 @@ Future<void> _loadDefaultPublicState() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setBool('defaultVisibilityPublic', value);
   }
+
   // METHODE DE SELECTION DE COULEUR
 void _showColorPickerDialog() {
-  final colors = {
-    'bleu': Colors.blue, 'vert': Colors.green, 'rouge': Colors.red,
-    'orange': Colors.orange, 'jaune': Colors.yellow, 'violet': Colors.purple, 'rose': Colors.pink, 'blanc': Colors.grey.shade300
+  // Définition des couleurs standard et premium
+  final standardColors = {
+    'bleu': Colors.blue,
+    'vert': Colors.green,
+    'rouge': Colors.red,
+  };
+
+  final premiumColors = {
+    'orange': Colors.orange,
+    'jaune': Colors.yellow,
+    'violet': Colors.purple,
+    'rose': Colors.pink,
+    'blanc': Colors.grey.shade300,
   };
 
   showDialog(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('Couleur de cette publication'),
-      content: Wrap(
-        spacing: 12, runSpacing: 12,
-        children: colors.keys.map((String key) {
-          return GestureDetector(
-            onTap: () {
-              setState(() => _selectedCardColor = key);
-              Navigator.pop(context);
-            },
-            child: Container(
-              width: 40, height: 40,
-              decoration: BoxDecoration(
-                color: colors[key],
-                shape: BoxShape.circle,
-                border: Border.all(color: _selectedCardColor == key ? Colors.black : Colors.transparent, width: 3),
-              ),
+      title: Text(AppLocalizations.of(context)?.postColorDialogTitle ?? 'Couleur de cette publication'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Section Standard
+            Text(AppLocalizations.of(context)?.colorStandard ?? 'Standard', style: const TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: standardColors.keys.map((String key) {
+                return GestureDetector(
+                  onTap: () {
+                    setState(() => _selectedCardColor = key);
+                    Navigator.pop(context);
+                  },
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: standardColors[key],
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: _selectedCardColor == key ? Colors.black : Colors.transparent,
+                        width: 3,
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
             ),
-          );
-        }).toList(),
+            
+            const SizedBox(height: 16),
+            
+            // Section Premium
+            Row(
+              children: [
+                Text(AppLocalizations.of(context)?.colorPremium ?? 'Premium', style: const TextStyle(fontWeight: FontWeight.bold)),
+                if (!_isVip) ...[
+                  const SizedBox(width: 5),
+                  Icon(Icons.star, size: 16, color: Colors.amber.shade700),
+                  Text(AppLocalizations.of(context)?.vipBadge ?? ' (VIP)', style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                ]
+              ],
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: premiumColors.keys.map((String key) {
+                final isLocked = !_isVip;
+                return GestureDetector(
+                  onTap: () {
+                    if (isLocked) {
+                      // Afficher popup VIP si verrouillé
+                      showVipPromotionPopup(context, 'Couleurs Premium');
+                    } else {
+                      setState(() => _selectedCardColor = key);
+                      Navigator.pop(context);
+                    }
+                  },
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: premiumColors[key],
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: _selectedCardColor == key ? Colors.black : Colors.transparent,
+                            width: 3,
+                          ),
+                        ),
+                      ),
+                      if (isLocked)
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(0.3),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.lock, color: Colors.white, size: 18),
+                        ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
+        ),
       ),
       actions: [
         TextButton(
@@ -112,102 +221,241 @@ void _showColorPickerDialog() {
             setState(() => _selectedCardColor = null); // Reset au global
             Navigator.pop(context);
           },
-          child: const Text("Suivre le paramètre global"),
+          child: Text(AppLocalizations.of(context)?.postColorFollowGlobal ?? "Suivre le paramètre global"),
         )
       ],
     ),
   );
 }
 
-  // AJOUTÉ : Logique pour sélectionner des images depuis la galerie
-  Future<void> _pickImages() async {
-    try {
-      final List<XFile> pickedFiles = await _picker.pickMultiImage(imageQuality: 85);
-      if (pickedFiles.isNotEmpty) {
-        setState(() => _displayImages.addAll(pickedFiles));
+  Future<void> _pickMedia() async {
+    showModalBottomSheet(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library, color: Colors.blue),
+              title: Text(AppLocalizations.of(context)?.addPhotosOption ?? 'Ajouter des photos'),
+              onTap: () async {
+                Navigator.pop(ctx);
+                try {
+                  final List<XFile> images = await _picker.pickMultiImage(imageQuality: 85);
+                  if (images.isNotEmpty) {
+                    setState(() {
+                      _displayMedia.addAll(images.map((f) => MediaItem(file: f, isVideo: false)));
+                    });
+                  }
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text("${AppLocalizations.of(context)?.photosSelectError ?? "Erreur sélection photos :"} $e")),
+                    );
+                  }
+                }
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.video_library, color: Colors.deepPurple),
+              title: Text(AppLocalizations.of(context)?.addVideoOption ?? 'Ajouter une vidéo (max 40 Mo, 60s max)'),
+              onTap: () async {
+                Navigator.pop(ctx);
+                try {
+                  final XFile? video = await _picker.pickVideo(
+                    source: ImageSource.gallery,
+                    maxDuration: const Duration(seconds: 60),
+                  );
+                  if (video != null) {
+                    final int fileSizeBytes = await video.length();
+                    if (fileSizeBytes > 40 * 1024 * 1024) {
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(AppLocalizations.of(context)?.videoTooLargeError ?? "La vidéo est trop volumineuse (max 40 Mo)."),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
+                      }
+                      return;
+                    }
+                    final duration = await getVideoDuration(video);
+                    if (duration != null && duration.inSeconds > 60) {
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text("${AppLocalizations.of(context)?.videoTooLongError ?? 'La vidéo dépasse la durée maximale autorisée de 60 secondes'} (${duration.inSeconds}s)."),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
+                      }
+                      return;
+                    }
+                    setState(() {
+                      _displayMedia.add(MediaItem(file: video, isVideo: true));
+                    });
+                  }
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text("${AppLocalizations.of(context)?.videoSelectError ?? "Erreur sélection vidéo :"} $e")),
+                    );
+                  }
+                }
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _removeMedia(int index) {
+    setState(() => _displayMedia.removeAt(index));
+  }
+
+  // Dans JourneeEnDirectPage_page.dart
+
+void _toggleListening() async {
+  // 1. Vérifier le statut VIP
+  final subData = await getUserSubscriptionData();
+  final bool isVip = subData['isVip'] ?? false;
+
+  // 2. Demander la permission micro
+  var status = await Permission.microphone.request();
+  if (!status.isGranted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context)?.micPermissionDenied ?? "Permission microphone refusée")),
+    );
+    return;
+  }
+
+  // 3. Initialiser SpeechToText
+  bool available = await _speech.initialize(
+    onStatus: (val) {
+      if (val == 'done' || val == 'notListening') {
+        if (mounted) setState(() => _isListening = false);
       }
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Erreur lors de la sélection d'images: $e")));
-    }
-  }
-
-  // AJOUTÉ : Logique pour retirer une image de la sélection
-  void _removeImage(int index) {
-    setState(() => _displayImages.removeAt(index));
-  }
-// dans la classe _JourneeEnDirectPageState
-
-  void _toggleListening() async {
-    var status = await Permission.microphone.request();
-
-    if (status.isGranted) {
-      bool available = await _speech.initialize(
-        onStatus: (status) {
-          if ((status == 'done' || status == 'notListening') && mounted) {
-            setState(() {
-              _isListening = false;
-            });
-          }
-        },
-        onError: (errorNotification) {
-          if (mounted) {
-            setState(() {
-              _isListening = false;
-            });
-          }
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Erreur: ${errorNotification.errorMsg}')),
-          );
-        },
-      );
-
-      if (available) {
-        if (!_isListening) {
-          setState(() => _isListening = true);
-          _speech.listen(
-            onResult: (result) {
-              // --- DÉBUT DE LA CORRECTION ---
-              final selection = _controller.selection;
-              final textToInsert = result.recognizedWords;
-
-              // CORRECTION ICI : Remplacer .length par le calcul correct
-              final lengthToReplace = selection.end - selection.start;
-
-              // Utiliser .replace() avec les 3 arguments corrects
-              _controller.document.replace(selection.start, lengthToReplace, textToInsert);
-
-              // Mettre à jour la position du curseur
-              _controller.updateSelection(
-                TextSelection.collapsed(
-                  offset: selection.start + textToInsert.length,
-                ),
-                quill.ChangeSource.local,
-              );
-              // --- FIN DE LA CORRECTION ---
-            },
-            localeId: 'fr_FR',
-          );
-        } else {
-          setState(() => _isListening = false);
-          _speech.stop();
-        }
-      } else {
+    },
+    onError: (errorNotification) {
+      if (mounted) {
+        final errPrefix = AppLocalizations.of(context)?.voiceSpeechError ?? 'Erreur vocale :';
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('La reconnaissance vocale n\'est pas disponible sur cet appareil')),
+          SnackBar(content: Text('$errPrefix ${errorNotification.errorMsg}')),
         );
       }
-    } else {
+    },
+  );
+
+  if (!available) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context)?.speechNotAvailable ?? 'Reconnaissance vocale indisponible')),
+    );
+    return;
+  }
+
+  // Si on est déjà en train d'écouter
+  if (_isListening) {
+    setState(() => _isListening = false);
+    await _speech.stop();
+    if (isVip && _vipAudioBuffer.isNotEmpty) {
+      final textToProcess = _vipAudioBuffer;
+      _vipAudioBuffer = "";
+      _processVipTextWithAI(textToProcess);
+    }
+    return;
+  }
+
+  // Démarrage de l'écoute sans popup bloquant
+  setState(() {
+    _isListening = true;
+    _vipAudioBuffer = "";
+  });
+
+  _speech.listen(
+    onResult: (result) {
+      if (!mounted) return;
+      if (isVip) {
+        if (result.finalResult) {
+          if (_vipAudioBuffer.isNotEmpty && !_vipAudioBuffer.endsWith(' ')) {
+            _vipAudioBuffer += " ";
+          }
+          _vipAudioBuffer += result.recognizedWords;
+        } else if (_vipAudioBuffer.isEmpty) {
+          _vipAudioBuffer = result.recognizedWords;
+        }
+      } else {
+        final selection = _controller.selection;
+        final textToInsert = result.recognizedWords;
+        if (textToInsert.isNotEmpty) {
+          final lengthToReplace = selection.end - selection.start;
+          _controller.document.replace(selection.start, lengthToReplace, textToInsert);
+          _controller.updateSelection(
+            TextSelection.collapsed(offset: selection.start + textToInsert.length),
+            quill.ChangeSource.local,
+          );
+        }
+      }
+    },
+    localeId: 'fr_FR',
+  );
+}
+
+// 2. Traitement IA avec notification d'état au lieu d'une boîte de dialogue modale
+Future<void> _processVipTextWithAI(String rawText) async {
+  if (rawText.trim().isEmpty) return;
+
+  setState(() => _isLoading = true);
+
+  try {
+    final correctedTextRaw = await AiService.generateCompletion(
+      maxTokens: 500,
+      messages: [
+        {
+          'role': 'system',
+          'content':
+              'Tu es un assistant éditorial expert. Reformule le texte dicté pour le rendre fluide, naturel et grammaticalement correct. Ne change pas le sens. Réponds UNIQUEMENT avec le texte corrigé.',
+        },
+        {'role': 'user', 'content': rawText},
+      ],
+    );
+
+    String correctedText = correctedTextRaw.trim().replaceAll(RegExp(r'^"|"$'), '').trim();
+
+    if (mounted && correctedText.isNotEmpty) {
+      final selection = _controller.selection;
+      final lengthToReplace = selection.end - selection.start;
+
+      _controller.document.replace(selection.start, lengthToReplace, correctedText);
+      _controller.updateSelection(
+        TextSelection.collapsed(offset: selection.start + correctedText.length),
+        quill.ChangeSource.local,
+      );
+
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Permission d\'accès au microphone refusée')),
+        const SnackBar(
+          content: Text("Texte amélioré par l'IA ✨"),
+          backgroundColor: Colors.green,
+          duration: Duration(seconds: 2),
+        ),
       );
     }
+  } catch (e) {
+    if (mounted) {
+      final errPrefix = AppLocalizations.of(context)?.textEnhanceError ?? "Erreur lors de l'amélioration IA :";
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$errPrefix $e'), backgroundColor: Colors.red),
+      );
+    }
+  } finally {
+    if (mounted) setState(() => _isLoading = false);
   }
+}
 
   Future<void> _enregistrerJournee() async {
     User? currentUser  = FirebaseAuth.instance.currentUser ;
     if (currentUser  == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Vous devez être connecté')),
+        SnackBar(content: Text(AppLocalizations.of(context)?.mustBeLoggedIn ?? 'Vous devez être connecté')),
       );
       return;
     }
@@ -216,7 +464,7 @@ void _showColorPickerDialog() {
 
     if (texte.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Veuillez écrire quelque chose')),
+        SnackBar(content: Text(AppLocalizations.of(context)?.pleaseWriteSomething ?? 'Veuillez écrire quelque chose')),
       );
       return;
     }
@@ -224,25 +472,39 @@ void _showColorPickerDialog() {
     setState(() => _isLoading = true);
 
     try {
-      // AJOUTÉ : Logique d'upload des images
-      List<String> uploadedImageUrls = [];
-      for (final item in _displayImages) {
-        if (item is XFile) { // Si c'est un nouveau fichier image
-          final userId = currentUser.uid;
-          final fileExt = p.extension(item.name);
-          final fileName = '$userId/uploads/${DateTime.now().millisecondsSinceEpoch}_${p.basename(item.name)}';
-          final fileBytes = await item.readAsBytes();
+      final userId = currentUser.uid;
+      List<String> uploadedPhotoUrls = [];
+      List<String> uploadedVideoUrls = [];
 
-          final ref = FirebaseStorage.instance.ref().child('photos').child(fileName);
-          final uploadTask = ref.putData(fileBytes, SettableMetadata(contentType: 'image/${fileExt.substring(1)}'));
-          final snapshot = await uploadTask.whenComplete(() {});
-          final imageUrl = await snapshot.ref.getDownloadURL();
-          uploadedImageUrls.add(imageUrl);
-        } else if (item is String) { // Si c'est une URL existante
-          uploadedImageUrls.add(item);
+      for (final media in _displayMedia) {
+        if (media.file != null) {
+          final file = media.file!;
+          final fileExt = p.extension(file.name);
+          final isVid = media.isVideo;
+          final folder = isVid ? 'videos' : 'photos';
+          final mimeType = isVid ? 'video/mp4' : 'image/${fileExt.replaceAll('.', '')}';
+
+          final fileName = '$userId/$folder/${DateTime.now().millisecondsSinceEpoch}_${p.basename(file.name)}';
+          final fileBytes = await file.readAsBytes();
+
+          final ref = FirebaseStorage.instance.ref().child(folder).child(fileName);
+          final uploadTask = ref.putData(fileBytes, SettableMetadata(contentType: mimeType));
+          final snapshot = await uploadTask;
+          final downloadUrl = await snapshot.ref.getDownloadURL();
+
+          if (isVid) {
+            uploadedVideoUrls.add(downloadUrl);
+          } else {
+            uploadedPhotoUrls.add(downloadUrl);
+          }
+        } else if (media.url != null) {
+          if (media.isVideo) {
+            uploadedVideoUrls.add(media.url!);
+          } else {
+            uploadedPhotoUrls.add(media.url!);
+          }
         }
       }
-      // FIN DE L'AJOUT DE LOGIQUE D'UPLOAD
 
       final journeeData = {
         'texte1': texte,
@@ -255,8 +517,8 @@ void _showColorPickerDialog() {
         // 👆 FIN DE LA CORRECTION 👆
 
         'userId': currentUser.uid,
-        'photoUrls': uploadedImageUrls, // AJOUTÉ : Sauvegarde des URLs dans Firestore
-        // Les autres champs comme 'note', 'emoji' etc. sont nuls car c'est une "journée en direct"
+        'photoUrls': uploadedPhotoUrls,
+        'videoUrls': uploadedVideoUrls,
         'note': null,
         'emoji': null,
         'commentaire': null,
@@ -280,11 +542,12 @@ void _showColorPickerDialog() {
 
       // On peut garder le SnackBar si on le souhaite, mais le pop est plus important
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Journée enregistrée avec succès'), backgroundColor: Colors.green),
+        SnackBar(content: Text(AppLocalizations.of(context)?.daySavedSuccessfully ?? 'Journée enregistrée avec succès'), backgroundColor: Colors.green),
       );
     } catch (e) {
+      final errPrefix = AppLocalizations.of(context)?.saveError ?? "Erreur lors de l'enregistrement :";
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erreur lors de l\'enregistrement : $e'), backgroundColor: Colors.red),
+        SnackBar(content: Text('$errPrefix $e'), backgroundColor: Colors.red),
       );
     } finally {
       if(mounted) setState(() => _isLoading = false);
@@ -293,35 +556,42 @@ void _showColorPickerDialog() {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
+      backgroundColor: isDark ? Colors.black : Colors.white,
       appBar: AppBar(
-        title: Text(widget.journeeToEdit == null ? 'Journée en direct' : 'Modifier la journée'),
+        backgroundColor: isDark ? Colors.black : null,
+        title: Text(widget.journeeToEdit == null ? (AppLocalizations.of(context)?.dayLiveTitle ?? 'Journée en direct') : (AppLocalizations.of(context)?.editDayTitle ?? 'Modifier la journée')),
         elevation: 1,
       ),
-      body: Padding(
+      body: Container(
+        color: isDark ? Colors.black : Colors.white,
         padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
             Expanded(
               child: Container(
                 decoration: BoxDecoration(
-                  border: Border.all(color: Colors.grey.shade300),
-                  borderRadius: BorderRadius.circular(8),
+                  color: isDark ? const Color(0xFF121212) : Colors.white,
+                  border: Border.all(color: isDark ? Colors.grey.shade800 : Colors.grey.shade300),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: quill.QuillEditor.basic(
                   controller: _controller,
                   focusNode: _focusNode,
                   config: quill.QuillEditorConfig(
                       padding: const EdgeInsets.all(12),
-                      placeholder: 'Écrivez votre journée ici...',
+                      placeholder: AppLocalizations.of(context)?.writeDayHerePlaceholder ??
+                          'Écrivez votre journée ici...',
                       scrollable: true
                   ),
                 ),
               ),
             ),
             const SizedBox(height: 16),
-            // AJOUTÉ : Widget pour afficher les images sélectionnées
-            _buildImagePreviews(),
+            // Widget pour afficher les médias sélectionnés (photos et vidéos)
+            _buildMediaPreviews(),
             const SizedBox(height: 8),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -329,28 +599,28 @@ void _showColorPickerDialog() {
                 Row(
                   children: [
                     IconButton(
-                      icon: const Icon(Icons.add_photo_alternate_outlined),
-                      onPressed: _pickImages,
-                      tooltip: 'Ajouter une photo',
+                      icon: const Icon(Icons.perm_media_outlined),
+                      onPressed: _pickMedia,
+                      tooltip: AppLocalizations.of(context)?.tooltipAddPhotosVideos ?? 'Ajouter photos / vidéos',
                       color: Colors.green,
                     ),
                     IconButton(
                       onPressed: _toggleListening,
                       icon: Icon(_isListening ? Icons.mic : Icons.mic_none),
                       color: _isListening ? Colors.red : Theme.of(context).iconTheme.color,
-                      tooltip: 'Dictée vocale',
+                      tooltip: AppLocalizations.of(context)?.tooltipVoiceDictation ?? 'Dictée vocale',
                     ),
                     IconButton(
                       onPressed: _showColorPickerDialog,
                       icon: const Icon(Icons.palette),
                       color: _selectedCardColor != null ? Colors.blueAccent : (Theme.of(context).brightness == Brightness.dark ? Colors.white70 : Colors.grey.shade700),
-                      tooltip: 'Couleur de la publication',
+                      tooltip: AppLocalizations.of(context)?.tooltipPostColor ?? 'Couleur de la publication',
                     ),
                   ],
                 ),
                 Row(
                   children: [
-                    Text(_estPublic ? 'Public' : 'Privé'),
+                    Text(_estPublic ? (AppLocalizations.of(context)?.publicLabel ?? 'Public') : (AppLocalizations.of(context)?.privateLabel ?? 'Privé')),
                     Switch(
                       value: _estPublic,
                       onChanged: _togglePublicState,
@@ -360,6 +630,32 @@ void _showColorPickerDialog() {
                 ),
               ],
             ),
+            if (_isListening)
+              Container(
+                margin: const EdgeInsets.symmetric(vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1E1E2E) : Colors.indigo.shade50,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: isDark ? Colors.indigo.shade900 : Colors.indigo.shade200),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.mic, color: Colors.redAccent, size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        AppLocalizations.of(context)?.dictationInProgress ?? "Dictée en cours... Vous pouvez relire votre texte ci-dessus.",
+                        style: TextStyle(fontSize: 12, color: isDark ? Colors.indigo.shade200 : Colors.indigo),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: _toggleListening,
+                      child: Text(AppLocalizations.of(context)?.finishBtn ?? "Terminer", style: const TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                  ],
+                ),
+              ),
             const SizedBox(height: 20),
             ElevatedButton(
               onPressed: _isLoading ? null : _enregistrerJournee,
@@ -371,7 +667,7 @@ void _showColorPickerDialog() {
               ),
               child: _isLoading
                   ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 3,))
-                  : const Text('Enregistrer'),
+                  : Text(AppLocalizations.of(context)?.saveBtn ?? 'Enregistrer'),
             ),
           ],
         ),
@@ -379,30 +675,46 @@ void _showColorPickerDialog() {
     );
   }
 
-  // AJOUTÉ : Widget pour construire la prévisualisation des images
-  Widget _buildImagePreviews() {
-    if (_displayImages.isEmpty) {
-      return const SizedBox.shrink(); // Ne rien afficher si pas d'images
+  Widget _buildMediaPreviews() {
+    if (_displayMedia.isEmpty) {
+      return const SizedBox.shrink();
     }
     return SizedBox(
       height: 100,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
-        itemCount: _displayImages.length,
+        itemCount: _displayMedia.length,
         itemBuilder: (context, index) {
-          final item = _displayImages[index];
-          Widget imageWidget;
+          final item = _displayMedia[index];
+          Widget mediaWidget;
 
-          if (item is XFile) {
-            if (kIsWeb) {
-              imageWidget = Image.network(item.path, width: 100, height: 100, fit: BoxFit.cover);
-            } else {
-              imageWidget = Image.file(File(item.path), width: 100, height: 100, fit: BoxFit.cover);
-            }
-          } else if (item is String) {
-            imageWidget = Image.network(item, width: 100, height: 100, fit: BoxFit.cover);
+          if (item.isVideo) {
+            mediaWidget = Stack(
+              alignment: Alignment.center,
+              children: [
+                Container(color: Colors.black87),
+                const Icon(Icons.play_circle_fill, color: Colors.white, size: 40),
+                Positioned(
+                  bottom: 4,
+                  child: Text(
+                    AppLocalizations.of(context)?.videoBadge ?? "VIDÉO",
+                    style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            );
           } else {
-            imageWidget = const SizedBox.shrink();
+            if (item.file != null) {
+              if (kIsWeb) {
+                mediaWidget = Image.network(item.file!.path, width: 100, height: 100, fit: BoxFit.cover);
+              } else {
+                mediaWidget = Image.file(File(item.file!.path), width: 100, height: 100, fit: BoxFit.cover);
+              }
+            } else if (item.url != null) {
+              mediaWidget = Image.network(item.url!, width: 100, height: 100, fit: BoxFit.cover);
+            } else {
+              mediaWidget = const SizedBox.shrink();
+            }
           }
 
           return Padding(
@@ -410,9 +722,17 @@ void _showColorPickerDialog() {
             child: Stack(
               alignment: Alignment.topRight,
               children: [
-                ClipRRect(borderRadius: BorderRadius.circular(12.0), child: imageWidget),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12.0),
+                  child: Container(
+                    width: 100,
+                    height: 100,
+                    color: Colors.black12,
+                    child: mediaWidget,
+                  ),
+                ),
                 GestureDetector(
-                  onTap: () => _removeImage(index),
+                  onTap: () => _removeMedia(index),
                   child: Container(
                     margin: const EdgeInsets.all(4),
                     decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),

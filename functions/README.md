@@ -1,10 +1,13 @@
 # Cloud Functions Daytalia
 
-Ce sous-projet contient les notifications serveur pour :
+Ce sous-projet contient les fonctions serveur sécurisées pour Daytalia :
 
-- Memories (ce jour-là)
-- Post populaire chez les amis
-- Recommandations d'amis
+- **File d'attente de notifications (`processNotificationQueue`)** : Envoi des push OneSignal via Firestore sans exposer la clé REST au client.
+- **Proxy IA sécurisé (`generateAiCompletion`)** : Traitement des complétions d'IA (DeepSeek / Gemini) avec vérification de l'authentification, du statut VIP et gestion sécurisée de la clé d'API.
+- **Tâches planifiées (Cron quotidien)** :
+  - Memories (ce jour-là)
+  - Post populaire chez les amis
+  - Recommandations d'amis
 
 ## Installation
 
@@ -13,12 +16,15 @@ cd functions
 npm install
 ```
 
-## Variables OneSignal
+## Configuration des Secrets Firebase
 
-Configurer deux secrets Firebase :
+Configurer les secrets via la CLI Firebase (ou la console Google Cloud Secret Manager) :
 
-- `ONESIGNAL_APP_ID`
-- `ONESIGNAL_REST_API_KEY`
+```bash
+firebase functions:secrets:set ONESIGNAL_APP_ID
+firebase functions:secrets:set ONESIGNAL_REST_API_KEY
+firebase functions:secrets:set DEEPSEEK_API_KEY
+```
 
 ## Build
 
@@ -31,3 +37,4 @@ npm run build
 ```bash
 npm run deploy
 ```
+

@@ -1,0 +1,1506 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Icelandic (`is`).
+class AppLocalizationsIs extends AppLocalizations {
+  AppLocalizationsIs([String locale = 'is']) : super(locale);
+
+  @override
+  String get appTitle => 'Daytalia';
+
+  @override
+  String get myJournees => 'Dagar Mínir';
+
+  @override
+  String get mySouvenirs => 'Minningar Mínar';
+
+  @override
+  String get friends => 'Vinir';
+
+  @override
+  String get world => 'Alþjóðlegt';
+
+  @override
+  String get vipTitle => 'VIP áskrift';
+
+  @override
+  String get vipActive => 'Virkt';
+
+  @override
+  String get settings => 'Stillingar';
+
+  @override
+  String get logout => 'Skrá út';
+
+  @override
+  String get language => 'Tungumál';
+
+  @override
+  String get manageNotifications => 'Stjórna tilkynningum';
+
+  @override
+  String get customizationThemeCards => 'Sérsníða þemu og spjöld';
+
+  @override
+  String get customizationAI => 'Sérsníða gervigreind';
+
+  @override
+  String get privacyPolicy => 'Friðhelgi og Trúnaður';
+
+  @override
+  String get termsOfService => 'Þjónustuskilmálar (EULA) og Hjálp';
+
+  @override
+  String get about => 'Um';
+
+  @override
+  String get aboutContent =>
+      'Daytalia: Persónuleg lífsdagbók þín, endurbætt með gervigreind.';
+
+  @override
+  String get deleteAccount => 'Eyða reikningnum mínum';
+
+  @override
+  String get deleteAccountConfirmTitle => 'Eyða reikningnum?';
+
+  @override
+  String get deleteAccountConfirmContent =>
+      'Þessi aðgerð er óafturkræf. Öllum dögum, minningum, myndum og sjálfsævisögu þinni verður eytt varanlega.';
+
+  @override
+  String get deletePermanently => 'Eyða varanlega';
+
+  @override
+  String get cancel => 'Hætta við';
+
+  @override
+  String get save => 'Vista';
+
+  @override
+  String get close => 'Loka';
+
+  @override
+  String get addBio => 'Bæta við ævisögu';
+
+  @override
+  String get enterBioHint => 'Sláðu inn ævisögu þína';
+
+  @override
+  String get likes => 'Líkar við';
+
+  @override
+  String get pinnedJournees => 'Festu dagarnir mínir';
+
+  @override
+  String get pinnedSouvenirs => 'Festu minningarnar mínar';
+
+  @override
+  String get customization => 'Sérsníða';
+
+  @override
+  String get appTheme => 'Þema forrits';
+
+  @override
+  String get themeLight => 'Ljóst';
+
+  @override
+  String get themeDark => 'Dökkt';
+
+  @override
+  String get themeSystem => 'Kerfi';
+
+  @override
+  String get notifications => 'Tilkynningar';
+
+  @override
+  String get vipOptionTitle => 'VIP valkostur';
+
+  @override
+  String get vipOptionContent =>
+      'Þessi valkostur er aðeins fyrir VIP meðlimi. Ýttu á \'Gerast VIP\' til að vita meira.';
+
+  @override
+  String get becomeVip => 'Gerast VIP';
+
+  @override
+  String get ok => 'Í lagi';
+
+  @override
+  String get navHome => 'Heim';
+
+  @override
+  String get navAdd => 'Bæta við';
+
+  @override
+  String get navMemories => 'Minningar';
+
+  @override
+  String get premiumFeature => 'Premium eiginleiki';
+
+  @override
+  String get later => 'Seinna';
+
+  @override
+  String get redirectingToSubscription => 'Beint á áskriftarsíðu...';
+
+  @override
+  String get floatingMode => 'Flotandi hamur';
+
+  @override
+  String get calmMode => 'Rólegur hamur';
+
+  @override
+  String get aiAdvice => 'Ráðgjöf gervigreindar';
+
+  @override
+  String get generatingAdvice => 'Býr til ráðleggingar þínar...';
+
+  @override
+  String get noDetailsProvided => 'Engar upplýsingar veittar.';
+
+  @override
+  String get seeAiAdvice => 'Skoða ráð gervigreindar';
+
+  @override
+  String get emptyJourneesMessage =>
+      'Enginn dagur til að sýna. \nBúðu til einn til að byrja!';
+
+  @override
+  String get emptySouvenirsMessage => 'Þú hefur engar minningar eins og er.';
+
+  @override
+  String get noJourneesAvailable => 'Engir dagar tiltækir eins og er.';
+
+  @override
+  String get noDescription => 'Engin lýsing';
+
+  @override
+  String get noText => 'Enginn texti';
+
+  @override
+  String get noCommentsYet => 'Engar athugasemdir ennþá.';
+
+  @override
+  String get friendsJourneesTitle => 'Dagar vina minna';
+
+  @override
+  String get worldJourneesTitle => 'Heimsdagar';
+
+  @override
+  String get enableSharingToSeeWorld =>
+      'Virkjaðu deilingu til að sjá daga alls staðar að úr heiminum.';
+
+  @override
+  String get shareMyJournee => 'Deila deginum mínum';
+
+  @override
+  String get journeeVisibleGlobal =>
+      'Dagurinn þinn er nú sýnilegur í heimsstraumnum.';
+
+  @override
+  String get journeeNotVisibleGlobal =>
+      'Dagurinn þinn er ekki lengur sýnilegur í heimsstraumnum.';
+
+  @override
+  String get postJourneeToSeeContent =>
+      'Sendu inn daginn þinn til að sjá allt efni frá öðrum notendum.';
+
+  @override
+  String get postJourneeFirst => 'Birtu daginn þinn fyrst!';
+
+  @override
+  String get confirmJourneeFirst =>
+      'Staðfestu daginn þinn fyrst til að leita að svipuðum.';
+
+  @override
+  String get confirmMyJournee => 'Staðfesta daginn minn';
+
+  @override
+  String get souvenirsFilters => 'Minningasíur';
+
+  @override
+  String get journeesFilters => 'Dagasíur';
+
+  @override
+  String get mostRecent => 'Nýjast';
+
+  @override
+  String get leastRecent => 'Elst';
+
+  @override
+  String get filterAll => 'Allt';
+
+  @override
+  String get withComment => 'Með athugasemd';
+
+  @override
+  String get withoutComment => 'Án athugasemdar';
+
+  @override
+  String get edit => 'Breyta';
+
+  @override
+  String get delete => 'Eyða';
+
+  @override
+  String get report => 'Tilkynna';
+
+  @override
+  String get reportContent => 'Tilkynna þetta efni';
+
+  @override
+  String get reportPost => 'Tilkynna þessa færslu';
+
+  @override
+  String get republishJournee => 'Endurbirta þennan dag';
+
+  @override
+  String get react => 'Bregðast við';
+
+  @override
+  String get reactions => 'Viðbrögð';
+
+  @override
+  String get comment => 'Gera athugasemd';
+
+  @override
+  String get comments => 'Athugasemdir';
+
+  @override
+  String get addCommentHint => 'Bæta við athugasemd...';
+
+  @override
+  String get send => 'Senda';
+
+  @override
+  String get sendReport => 'Senda tilkynningu';
+
+  @override
+  String get reportReasonPrompt =>
+      'Tilgreindu ástæðu tilkynningarinnar fyrir umsjónarteymið okkar:';
+
+  @override
+  String get reportReasonHint =>
+      'Tilgreindu ástæðu (falskur prófíll, áreitni...)';
+
+  @override
+  String get reportSentSuccess => 'Tilkynning send til skoðunar. Takk fyrir.';
+
+  @override
+  String get commentReportedSuccess => 'Athugasemd tilkynnt til skoðunar.';
+
+  @override
+  String get loadingQualityOfLife => 'Hleður lífsgæðum þínum...';
+
+  @override
+  String get yourQualityOfLife => 'Lífsgæði þín';
+
+  @override
+  String get dataReliability => 'Áreiðanleiki gagna: ';
+
+  @override
+  String get quality => 'Gæði';
+
+  @override
+  String get qolVeryLowDesc =>
+      'Lífsgæði þín eru mjög lág sem stendur. Hugsaðu vel um þig og leitaðu stuðnings.';
+
+  @override
+  String get qolLowDesc =>
+      'Hægt er að bæta lífsgæði þín. Einbeittu þér að jákvæðum hlutum og vellíðan.';
+
+  @override
+  String get qolMediumDesc =>
+      'Lífsgæði þín eru í meðallagi. Tækifæri eru til úrbóta í daglegu lífi.';
+
+  @override
+  String get qolGoodDesc =>
+      'Lífsgæði þín eru góð! Haltu áfram að viðhalda jákvæðu jafnvægi.';
+
+  @override
+  String get qolExcellentDesc =>
+      'Lífsgæði þín eru frábær! Ræktaðu áfram vanana sem veita þér hamingju.';
+
+  @override
+  String get searchingSimilarJournees => 'Leitar að svipuðum dögum...';
+
+  @override
+  String get noSimilarJourneesFound => 'Engir svipaðir dagar fundust.';
+
+  @override
+  String get yourSimilarJournees => 'Svipaðir dagar þínir';
+
+  @override
+  String get similarJourneesFound => 'Svipaðir dagar fundust:';
+
+  @override
+  String get similarJournees => 'Svipaðir dagar';
+
+  @override
+  String get todayJournee => 'Dagurinn í dag';
+
+  @override
+  String get searchSimilarJournees => 'Leita að svipuðum dögum';
+
+  @override
+  String get associatedSouvenirs => 'Tengdar minningar:';
+
+  @override
+  String get journeeDeletedSuccess => 'Degi eytt';
+
+  @override
+  String get souvenirDeletedSuccess => 'Minningu eytt';
+
+  @override
+  String get alreadyModifiedSouvenirToday =>
+      'Þú hefur þegar breytt þessari minningu í dag.';
+
+  @override
+  String get alreadyModifiedJourneeToday =>
+      'Þú hefur þegar breytt þessum degi í dag.';
+
+  @override
+  String get mustBeLoggedIn => 'Þú verður að vera skráð(ur) inn';
+
+  @override
+  String get notLoggedIn => 'Þú ert ekki skráð(ur) inn.';
+
+  @override
+  String get haventPostedJourneeToday =>
+      'Þú hefur ekki sent inn dag í dag ennþá.';
+
+  @override
+  String get invalidJourneeError => 'Villa: Ógildur dagur';
+
+  @override
+  String get unableToLoadData => 'Ekki tókst að hlaða gögnum.';
+
+  @override
+  String get loadingError => 'Hleðsluvilla.';
+
+  @override
+  String get error => 'Villa';
+
+  @override
+  String get errorPrefix => 'Villa: ';
+
+  @override
+  String get deleteError => 'Villa við eyðingu: ';
+
+  @override
+  String get sendError => 'Villa við sendingu: ';
+
+  @override
+  String get fromUser => 'Frá ';
+
+  @override
+  String get repostedFrom => 'Endurbirt frá ';
+
+  @override
+  String get ratingPrefix => 'Einkunn: ';
+
+  @override
+  String get souvenirOfDay => 'Minning frá deginum mínum';
+
+  @override
+  String get vipFeature => 'VIP eiginleiki';
+
+  @override
+  String get onboardingDiscoverTitle => 'Uppgötvaðu Daytalia';
+
+  @override
+  String get onboardingSkip => 'Sleppa';
+
+  @override
+  String get onboardingSubtitle =>
+      'Nokkrir skjáir til að skilja helstu eiginleika.';
+
+  @override
+  String get onboardingStep1Title => 'Velkomin í Daytalia';
+
+  @override
+  String get onboardingStep1Desc =>
+      'Þitt rými til að skrifa um dagana þína, varðveita minningar og fylgjast með þróun þinni með tímanum.';
+
+  @override
+  String get onboardingStep2Title => 'Segðu frá dögunum þínum';
+
+  @override
+  String get onboardingStep2Desc =>
+      'Skráðu upplifanir þínar í ritlinum. Þú getur bætt við texta, myndum, einkunn og jafnvel beinni útgáfu.';
+
+  @override
+  String get onboardingStep3Title => 'Skipuleggðu minningar þínar';
+
+  @override
+  String get onboardingStep3Desc =>
+      'Breyttu hápunktunum þínum í minningar, festu þær og finndu þær auðveldlega í Minningum.';
+
+  @override
+  String get onboardingStep4Title => 'Skrifaðu sjálfsævisögu þína sjálfkrafa';
+
+  @override
+  String get onboardingStep4Desc =>
+      'Daytalia getur sjálfkrafa breytt dögum, minningum og glósum í sjálfsævisögu fyrir heildstæða lífssögu.';
+
+  @override
+  String get onboardingStep5Title => 'Bættu við vinum og deildu';
+
+  @override
+  String get onboardingStep5Desc =>
+      'Þú getur bætt við vinum, deilt dögum og minningum og valið hvað er sýnilegt eftir þínum óskum.';
+
+  @override
+  String get onboardingStep6Title => 'Sérsníddu forritið';
+
+  @override
+  String get onboardingStep6Desc =>
+      'Í stillingum geturðu breytt þema, spjöldum, gervigreind og endurræst þessa kynningu hvenær sem er.';
+
+  @override
+  String get onboardingConnectPhone => 'Skrá inn með símanúmeri';
+
+  @override
+  String get onboardingRecoverPhone => 'Endurheimta reikning með númeri';
+
+  @override
+  String get onboardingBtnBack => 'Til baka';
+
+  @override
+  String get onboardingBtnStart => 'Byrja';
+
+  @override
+  String get onboardingBtnNext => 'Áfram';
+
+  @override
+  String get onboardingHintStep1 =>
+      'Þú getur komið aftur hingað síðar úr stillingum ef þú vilt skoða skjáina aftur.';
+
+  @override
+  String get onboardingHintStep2 =>
+      'Prófaðu að byrja á einföldum degi: ein setning er nóg til að byrja.';
+
+  @override
+  String get onboardingHintStep3 =>
+      'Minningar hjálpa til við að varðveita mikilvæg augnablik og finna þau auðveldlega.';
+
+  @override
+  String get onboardingHintStep4 =>
+      'Sjálfvirka sjálfsævisagan byggir á skrifum þínum til að búa til lengri og heildstæðari frásögn.';
+
+  @override
+  String get onboardingHintStep5 =>
+      'Bættu við vinum til að deila því sem þú vilt sýna, með fullri stjórn á persónuvernd þinni.';
+
+  @override
+  String get onboardingHintStep6 =>
+      'Stillingar eru einnig notaðar til að endurræsa kynninguna eða biðja um endurræsingu eftir breytingar.';
+
+  @override
+  String get authChooseBirthdate => 'Veldu fæðingardag';
+
+  @override
+  String get authInvalidPhoneFormat =>
+      'Símanúmerið verður að vera á alþjóðlegu sniði, t.d. +33612345678.';
+
+  @override
+  String get authErrorPrefix => 'Villa:';
+
+  @override
+  String get authOtpInvalidOrExpired => 'Ógildur eða útrunninn OTP-kóði.';
+
+  @override
+  String get authEnterPhonePrompt => 'Vinsamlegast sláðu inn símanúmerið þitt.';
+
+  @override
+  String get authEnterOldPhonePrompt =>
+      'Vinsamlegast sláðu inn gamla númerið þitt.';
+
+  @override
+  String get authNoAccountFoundOldPhone =>
+      'Enginn reikningur fannst með þessu gamla númeri.';
+
+  @override
+  String get authErrorOccurred => 'Villa kom upp.';
+
+  @override
+  String get authLoginFailedPrefix => 'Innskráning mistókst:';
+
+  @override
+  String get authMustAcceptTerms =>
+      'Þú verður að samþykkja notkunarskilmálana (EULA) og persónuverndarstefnuna.';
+
+  @override
+  String get authProfileCreationError => 'Villa kom upp við að búa til prófíl.';
+
+  @override
+  String get authCompleteRequiredFields => 'Fylltu út alla skyldureiti.';
+
+  @override
+  String get authAccountToRecoverNotFound =>
+      'Reikningur til endurheimtar fannst ekki.';
+
+  @override
+  String get authRecoveryRequestSent =>
+      'Beiðni send. Reikningurinn þinn verður opnaður eftir staðfestingu í Firebase.';
+
+  @override
+  String get authRecoveryErrorPrefix => 'Villa kom upp við að senda beiðni:';
+
+  @override
+  String get authRecoveryEmailSubject =>
+      'Daytalia beiðni um endurheimt reiknings';
+
+  @override
+  String get authUsernameTaken => 'Þetta notandanafn er þegar tekið';
+
+  @override
+  String get authEnterPhoneTitle => 'Sláðu inn númerið þitt til að halda áfram';
+
+  @override
+  String get authEnterPhoneSubtitle =>
+      'Fáðu kóða til að skrá þig inn eða byrja að búa til aðgang.';
+
+  @override
+  String get authPhoneNumberLabel => 'Símanúmer';
+
+  @override
+  String get authContinueBtn => 'Halda áfram';
+
+  @override
+  String get authRecoverAccountBtn => 'Endurheimta aðganginn minn';
+
+  @override
+  String get authTermsNotice =>
+      'Með því að halda áfram staðfestir þú að þú sért eldri en 13 ára og samþykkir notkunarskilmála okkar (EULA) og persónuverndarstefnu.';
+
+  @override
+  String get authEnterOldNumberTitle =>
+      'Sláðu inn númerið sem tengist aðganginum þínum';
+
+  @override
+  String get authEnterNewNumberTitle => 'Sláðu inn nýja númerið þitt';
+
+  @override
+  String get authOldNumberSubtitle =>
+      'Við munum bera kennsl á aðganginn sem tengist þessu númeri.';
+
+  @override
+  String get authNewNumberSubtitle =>
+      'Við munum senda kóða á nýja númerið þitt.';
+
+  @override
+  String get authSendCodeBtn => 'Senda kóða';
+
+  @override
+  String get authOtpSentTo => 'Sláðu inn kóðann sem sendur var á';
+
+  @override
+  String get authVerificationCodeLabel => 'Staðfestingarkóði';
+
+  @override
+  String get authVerifyBtn => 'Staðfesta';
+
+  @override
+  String get authFinalizeRecoveryTitle => 'Ljúktu við endurheimt aðgangsins';
+
+  @override
+  String get authFinalizeRecoverySubtitle =>
+      'Nýja númerið hefur verið staðfest. Fylltu út upplýsingarnar til að senda beiðni um aflæsingu.';
+
+  @override
+  String get authFullNameLabel => 'Fullt nafn';
+
+  @override
+  String get authFullNameRequired => 'Vinsamlegast sláðu inn fullt nafn';
+
+  @override
+  String get authBirthDateLabel => 'Fæðingardagur';
+
+  @override
+  String get authBirthDateRequired => 'Vinsamlegast veldu fæðingardag';
+
+  @override
+  String get authUsernameLabel => 'Notandanafn';
+
+  @override
+  String get authUsernameRequired => 'Vinsamlegast sláðu inn notandanafn';
+
+  @override
+  String get authUsernameMinLength =>
+      'Notandanafn verður að vera að minnsta kosti 3 stafir';
+
+  @override
+  String get authUsernameInvalidFormat => 'Ógilt snið (stafir, tölur, _)';
+
+  @override
+  String get authRecoveryEmailNotice =>
+      'Beiðnin þín verður send á corentinparrel2@gmail.com og vistuð í Firebase í bið eftir staðfestingu.';
+
+  @override
+  String get authSendRecoveryRequestBtn => 'Senda beiðnina mína';
+
+  @override
+  String get authFinalizeSignupTitle => 'Ljúktu við skráninguna þína';
+
+  @override
+  String get authFinalizeSignupSubtitle =>
+      'Búðu til prófílinn þinn til að sérsníða Daytalia rýmið þitt.';
+
+  @override
+  String get authFirstNameLabel => 'Fornafn';
+
+  @override
+  String get authLastNameLabel => 'Eftirnafn';
+
+  @override
+  String get authRequiredField => 'Áskilið';
+
+  @override
+  String get authCurrentQualityOfLife => 'Núverandi lífsgæði þín:';
+
+  @override
+  String get authAcceptPrefix => 'Ég samþykki ';
+
+  @override
+  String get authTermsEula => 'Notkunarskilmálana (EULA)';
+
+  @override
+  String get authAndThe => ' og ';
+
+  @override
+  String get authPrivacyPolicyLink => 'Persónuverndarstefnuna';
+
+  @override
+  String get authFinishSignupBtn => 'Ljúka skráningu';
+
+  @override
+  String get postColorDialogTitle => 'Litur á þessari færslu';
+
+  @override
+  String get postColorFollowGlobal => 'Fylgja heildarstillingu';
+
+  @override
+  String get moreEmojisDialogTitle => 'Fleiri tjáningartákn';
+
+  @override
+  String get closeBtn => 'Loka';
+
+  @override
+  String get addPhotosOption => 'Bæta við myndum';
+
+  @override
+  String get photosSelectError => 'Villa við myndaval:';
+
+  @override
+  String get addVideoOption => 'Bæta við myndbandi (hám. 40 MB, hám. 60 sek)';
+
+  @override
+  String get videoTooLargeError => 'Myndbandið er of stórt (hám. 40 MB).';
+
+  @override
+  String get videoTooLongError =>
+      'Myndbandið er lengra en leyfileg hámarkslengd 60 sekúndur';
+
+  @override
+  String get videoSelectError => 'Villa við myndbandsval:';
+
+  @override
+  String get micPermissionDenied => 'Aðgangur að hljóðnema bannaður';
+
+  @override
+  String get voiceSpeechError => 'Raddarvilla:';
+
+  @override
+  String get speechNotAvailable => 'Raddgreining ekki tiltæk';
+
+  @override
+  String get textEnhancedByAI => 'Texti bættur með gervigreind ✨';
+
+  @override
+  String get textEnhanceError => 'Villa við gervigreindarbætingu:';
+
+  @override
+  String get writeMin10WordsToAnalyze =>
+      'Vinsamlegast skrifaðu að minnsta kosti 10 orð til að greina daginn.';
+
+  @override
+  String get analysisOrSaveError => 'Villa við greiningu eða vistun:';
+
+  @override
+  String get writeSomethingPrompt =>
+      'Vinsamlegast skrifaðu eitthvað, bættu við mynd, myndbandi, tjáningartákni eða handvirkri einkunn.';
+
+  @override
+  String get daySavedSuccess => 'Dagur vistaður!';
+
+  @override
+  String get saveError => 'Villa við vistun:';
+
+  @override
+  String get finishBtn => 'Ljúka';
+
+  @override
+  String get tooltipVoiceDictation => 'Raddinnsláttur';
+
+  @override
+  String get tooltipAddPhotosVideos => 'Bæta við myndum / myndböndum';
+
+  @override
+  String get tooltipHideText => 'Fela texta';
+
+  @override
+  String get tooltipPostColor => 'Litur færslu';
+
+  @override
+  String get manualNoteLabel => 'Handvirk einkunn:';
+
+  @override
+  String get cancelBtn => 'Hætta við';
+
+  @override
+  String get manualNoteButton => 'Handvirk einkunn';
+
+  @override
+  String get postAsSouvenir => 'Birta sem minningu';
+
+  @override
+  String get min10WordsOrMediaToActivate =>
+      'Skrifaðu að minnsta kosti 10 orð eða bættu við efni til að virkja.';
+
+  @override
+  String get vipOnlyOption => 'Valkostur aðeins fyrir VIP meðlimi.';
+
+  @override
+  String get saveWithoutAINote => 'Vista án einkunnar gervigreindar';
+
+  @override
+  String get min10WordsRequired => 'Að lágmarki 10 orð krafist';
+
+  @override
+  String get analyzeAndRateWithAI => 'Greina og gefa einkunn með gervigreind';
+
+  @override
+  String get writeAtLeast10WordsToSave =>
+      'Skrifaðu að minnsta kosti 10 orð til að vista';
+
+  @override
+  String get saveBtn => 'Vista';
+
+  @override
+  String get hideThisTextTo => 'Fela þennan texta fyrir:';
+
+  @override
+  String get noFriendsFound => 'Engir vinir fundust.';
+
+  @override
+  String get deleteMasking => 'Fjarlægja felingu';
+
+  @override
+  String get confirmBtn => 'Staðfesta';
+
+  @override
+  String get selectAtLeastOneFriend => 'Veldu að minnsta kosti einn vin';
+
+  @override
+  String get selectTextToHidePrompt =>
+      'Vinsamlegast veldu texta í ritlinum til að fela';
+
+  @override
+  String get selectionIsEmpty => 'Valið er tómt';
+
+  @override
+  String get editFriends => 'Breyta vinum';
+
+  @override
+  String get selectFriends => 'Velja vini';
+
+  @override
+  String get hiddenTextLabel => 'Falinn texti:';
+
+  @override
+  String get dailyLimitReachedTitle => 'Daglegum mörkum náð';
+
+  @override
+  String get dailyLimitReachedSouvenirDesc =>
+      'Greining á þessari minningu verður ekki tekin með í sjálfsævisögu þína.';
+
+  @override
+  String get learnMoreBtn => 'Fræðast meira';
+
+  @override
+  String get becomeVipBtn => 'Gerast VIP';
+
+  @override
+  String get souvenirAnalysisDialogTitle => 'Greining minninga';
+
+  @override
+  String get souvenirAnalysisDialogContent =>
+      'Á hverjum degi er fyrsta minning þín greind af gervigreind til að auðga sjálfsævisögu þína.\n\nVIP meðlimir njóta greiningar á ÖLLUM minningum án daglegra takmarkana.';
+
+  @override
+  String get understoodBtn => 'Skilið';
+
+  @override
+  String get imageSelectionError => 'Villa við myndaval:';
+
+  @override
+  String get youAreNotConnected => 'Þú ert ekki skráð(ur) inn.';
+
+  @override
+  String get interestingElementsExtracted =>
+      'Áhugaverðir þættir dregnir út fyrir daginn í dag!';
+
+  @override
+  String get dailyLimitExtractionVipPrompt =>
+      'Daglegum mörkum náð fyrir útdrátt þátta. Gerstu VIP fyrir ótakmarkaðan aðgang!';
+
+  @override
+  String get souvenirSavedSuccess => 'Minning vistuð!';
+
+  @override
+  String get whatHappenedLabel => 'Hvað gerðist?';
+
+  @override
+  String get describePreciousMomentHint =>
+      'Lýstu þessari dýrmætu stund (sláðu inn @ til að minnast á)...';
+
+  @override
+  String get dateLabel => 'Dagsetning';
+
+  @override
+  String get qualityLabel => 'Gæði';
+
+  @override
+  String get intensityLabel => 'Ákafi';
+
+  @override
+  String get savingProgress => 'Vistar...';
+
+  @override
+  String get saveSouvenirBtn => 'Vista minningu';
+
+  @override
+  String get qualiteNostalgie => 'Fortíðarþrá';
+
+  @override
+  String get qualiteJamaisOublie => 'Gleymist aldrei';
+
+  @override
+  String get qualiteBonheur => 'Hamingja';
+
+  @override
+  String get souvenirPhotosLabel => 'Myndir minningarinnar';
+
+  @override
+  String get noPhotoAdded => 'Engri mynd bætt við.';
+
+  @override
+  String get colorStandard => 'Staðall';
+
+  @override
+  String get colorPremium => 'Premium';
+
+  @override
+  String get vipBadge => '(VIP)';
+
+  @override
+  String get publicLabel => 'Opinbert';
+
+  @override
+  String get privateLabel => 'Einka';
+
+  @override
+  String get dictationInProgress => 'Raddiktan í gangi...';
+
+  @override
+  String get videoBadge => 'MYNDBAND';
+
+  @override
+  String get dayLiveTitle => 'Beinn dagur';
+
+  @override
+  String get editDayTitle => 'Breyta degi';
+
+  @override
+  String get pleaseWriteSomething => 'Vinsamlegast skrifaðu eitthvað';
+
+  @override
+  String get daySavedSuccessfully => 'Dagur vistaður';
+
+  @override
+  String get pleaseSelectAtLeastOneFriend =>
+      'Vinsamlegast veldu að minnsta kosti einn vin';
+
+  @override
+  String get timeCapsuleTitle => 'Tímahylki';
+
+  @override
+  String get timeCapsuleSignInPrompt =>
+      'Vinsamlegast skráðu þig inn til að innsigla hylki.';
+
+  @override
+  String get timeCapsuleEmptyMessagePrompt =>
+      'Skrifaðu skilaboð til framtíðar sjálfs þíns.';
+
+  @override
+  String get timeCapsuleSealedSuccess => 'Hylki innsiglað með góðum árangri!';
+
+  @override
+  String get timeCapsuleSealError => 'Villa við innsiglun:';
+
+  @override
+  String get timeCapsuleCardDescription =>
+      'Skrifaðu skilaboð eða minningu fyrir framtíðar sjálfið þitt. Það verður leyndarmál og innsiglað til valinnar dagsetningar.';
+
+  @override
+  String get timeCapsuleMessageLabel => 'Skilaboð þín til framtíðarinnar';
+
+  @override
+  String get timeCapsuleHint =>
+      'Hvað viltu segja framtíðar sjálfi þínu? Vonir þínar, efasemdir, gleði...';
+
+  @override
+  String get timeCapsuleOpeningDate => 'Opnunardagsetning';
+
+  @override
+  String get timeCapsuleSealBtn => 'Innsigla hylki';
+
+  @override
+  String get friendsManagementTitle => 'Vinastjórnun';
+
+  @override
+  String get tabSearch => 'Leita';
+
+  @override
+  String get tabRequests => 'Beiðnir';
+
+  @override
+  String get tabFriends => 'Vinir';
+
+  @override
+  String get searchByUsernameHint => 'Leita eftir notendanafni';
+
+  @override
+  String get foundInContactsTitle => 'Fannst í tengiliðum þínum';
+
+  @override
+  String get peopleYouMayKnowTitle => 'Fólk sem þú gætir þekkt';
+
+  @override
+  String get inviteFriendsTitle => 'Bjóða vinum';
+
+  @override
+  String get noSuggestionsPrompt =>
+      'Engar tillögur eins og er. Prófaðu að leita að vini!';
+
+  @override
+  String get contactsPermissionPrompt =>
+      'Leyfðu aðgang að tengiliðum til að finna vini auðveldara.';
+
+  @override
+  String get openSettingsBtn => 'Opna stillingar';
+
+  @override
+  String get isOnDaytaliaLabel => 'er á Daytalia';
+
+  @override
+  String get unnamedContactLabel => 'Nafnlaus tengiliður';
+
+  @override
+  String get unknownNumberLabel => 'Óþekkt númer';
+
+  @override
+  String get inviteBtn => 'Bjóða';
+
+  @override
+  String get addFriendBtn => 'Bæta við';
+
+  @override
+  String get noFriendRequestsLabel => 'Engar vinabeiðnir';
+
+  @override
+  String get noFriendsYetLabel => 'Þú átt enga vini ennþá';
+
+  @override
+  String get deleteFriendDialogTitle => 'Fjarlægja vin';
+
+  @override
+  String get deleteFriendConfirmMessage =>
+      'Ertu viss um að þú viljir fjarlægja þennan vin?';
+
+  @override
+  String get deleteFriendTooltip => 'Fjarlægja þennan vin';
+
+  @override
+  String get friendRequestAlreadySent => 'Vinabeiðni hefur þegar verið send';
+
+  @override
+  String get userAlreadySentRequest =>
+      'Þessi notandi hefur þegar sent þér beiðni.';
+
+  @override
+  String get alreadyFriendsMessage => 'Þið eruð nú þegar vinir';
+
+  @override
+  String get friendRequestSentMessage => 'Vinabeiðni send';
+
+  @override
+  String get friendRequestSendError => 'Villa við að senda vinabeiðni:';
+
+  @override
+  String get friendAddedMessage => 'Vin bætt við';
+
+  @override
+  String get requestDeclinedMessage => 'Beiðni hafnað';
+
+  @override
+  String get friendRemovedSuccess => 'Vinur fjarlægður af vinalistanum.';
+
+  @override
+  String get friendDeleteError => 'Villa við eyðingu:';
+
+  @override
+  String get cannotOpenSmsApp => 'Ekki tókst að opna SMS-forritið.';
+
+  @override
+  String get inviteErrorOccurred => 'Villa kom upp við að bjóða.';
+
+  @override
+  String get dailyLikeLimitReached => 'Dagsmörkum um 5 lík hefur verið náð.';
+
+  @override
+  String get likesBlockedSpam => 'Líkar lokað vegna ruslpósts.';
+
+  @override
+  String get spamWarningMessage =>
+      'Ruslpóstsviðvörun. Vinsamlegast smelltu á hjartað.';
+
+  @override
+  String get peopleWhoLikedProfile => 'Fólk sem líkaði við þennan prófíl';
+
+  @override
+  String get noOneLikedYet => 'Enginn hefur líkað við þennan prófíl enn.';
+
+  @override
+  String get qualityOfLifeLabel => 'Lífsgæði';
+
+  @override
+  String get loyaltyModeLabel => 'Tryggðarhamur';
+
+  @override
+  String get autobiographyIsPrivate => 'Sjálfsævisaga þessa notanda er lokuð.';
+
+  @override
+  String get hideAutobiographyBtn => 'Fela sjálfsævisögu';
+
+  @override
+  String get viewAutobiographyBtn => 'Skoða sjálfsævisögu';
+
+  @override
+  String get autobiographyNoChapters =>
+      'Þessi sjálfsævisaga hefur enga kafla ennþá.';
+
+  @override
+  String get chapterTitle => 'Kafli';
+
+  @override
+  String get todayJourneeTitle => 'Dagurinn í dag';
+
+  @override
+  String get noJourneePublishedToday => 'Enginn dagur birtur í dag.';
+
+  @override
+  String get reportUserMenu => 'Tilkynna';
+
+  @override
+  String get removeFriendMenu => 'Fjarlægja vin';
+
+  @override
+  String get blockUserMenu => 'Loka á';
+
+  @override
+  String get reportUserDialogTitle => 'Tilkynna notanda';
+
+  @override
+  String get reportedToModeration => 'Prófíll tilkynntur til stjórnenda.';
+
+  @override
+  String get blockUserDialogTitle => 'Loka á þennan notanda?';
+
+  @override
+  String get blockUserDialogContent =>
+      'Þú munt ekki lengur sjá færslur frá þessum notanda og hann mun ekki geta átt samskipti við prófílinn þinn.';
+
+  @override
+  String get userBlockedMessage => 'Búið er að loka á þennan notanda.';
+
+  @override
+  String get removeFriendDialogTitle => 'Fjarlægja þennan vin?';
+
+  @override
+  String get removeFriendDialogContent =>
+      'Þessi notandi verður ekki lengur á vinalistanum þínum.';
+
+  @override
+  String get friendRemovedMessage => 'Vinur fjarlægður.';
+
+  @override
+  String get selectItemToPin => 'Veldu atriði til að festa';
+
+  @override
+  String get nothingToPinForDate =>
+      'Ekkert er til að festa fyrir þessa dagsetningu.';
+
+  @override
+  String get analyzeMonthWithIa => 'Mánaðarleg gervigreindargreining';
+
+  @override
+  String get aiAnalysisInProgress => 'Gervigreindargreining í gangi...';
+
+  @override
+  String get noDataToAnalyzeMonth =>
+      'Engin gögn til að greina fyrir þennan mánuð.';
+
+  @override
+  String get memoriesForDate => 'Minningar frá';
+
+  @override
+  String get noMemoriesForDate => 'Engar minningar fyrir þessa dagsetningu';
+
+  @override
+  String get similarJourneesTitle => 'Svipaðir dagar';
+
+  @override
+  String get searchSimilarJourneesBtn => 'Leita að svipuðum dögum';
+
+  @override
+  String get updateSimilarJourneesBtn => 'Uppfæra';
+
+  @override
+  String get alreadyModifiedTodayMessage =>
+      'Þú hefur þegar breytt þessu atriði í dag.';
+
+  @override
+  String get memoryDeletedSuccess => 'Minningu eytt með góðum árangri';
+
+  @override
+  String get myAutobiographyTitle => 'Sjálfsævisagan mín';
+
+  @override
+  String get exportAutobiographyTooltip => 'Flytja út (PDF / Word)';
+
+  @override
+  String get viewChaptersTooltip => 'Skoða kafla';
+
+  @override
+  String get viewThemesTooltip => 'Skoða þemu';
+
+  @override
+  String get visibilityLabel => 'Sýnileiki:';
+
+  @override
+  String get themeTreeEmptyTitle => 'Engin ævisöguþemu';
+
+  @override
+  String get themeTreeEmptySubtitle =>
+      'Skrifaðu daga svo gervigreind geti búið til tréð þitt sjálfkrafa.';
+
+  @override
+  String get editManuallyTooltip => 'Breyta handvirkt';
+
+  @override
+  String get saveChapterTooltip => 'Vista';
+
+  @override
+  String get readFullScreenTooltip => 'Lesa á öllum skjánum';
+
+  @override
+  String get readingModeTitle => 'Lestrarhamur';
+
+  @override
+  String get exportAutobiographyTitle => 'Flytja út sjálfsævisögu mína';
+
+  @override
+  String get exportPdfOption => 'PDF snið (Prentvænt / Bók)';
+
+  @override
+  String get exportDocxOption => 'Microsoft Word snið (.docx)';
+
+  @override
+  String get noChaptersToExport => 'Engir skrifaðir kaflar til að flytja út.';
+
+  @override
+  String get allThemesRadio => 'Öll þemu';
+
+  @override
+  String get allThemesSubtitle => 'Notar allar sögur';
+
+  @override
+  String get specificThemesRadio => 'Sérstök þemu';
+
+  @override
+  String get specificThemesSubtitle => 'Merktu við þau þemu sem á að hafa með';
+
+  @override
+  String get customInstructionRadio => 'Frjáls / sérsniðin fyrirmæli';
+
+  @override
+  String get customInstructionSubtitle => 'Snjallt gervigreindarval';
+
+  @override
+  String get customInstructionHint => 'T.d. Legðu áherslu á námsárin mín...';
+
+  @override
+  String get rewriteSelectionBtn => 'Umorða val';
+
+  @override
+  String get completeChapterBtn => 'Ljúka við';
+
+  @override
+  String get generateChapterBtn => 'Búa til';
+
+  @override
+  String get regenerateChapterBtn => 'Endurvekja';
+
+  @override
+  String get chapterGeneratedSuccess => 'Kafli saminn með góðum árangri!';
+
+  @override
+  String get insertImageAtCursor => 'Setja inn mynd við bendil';
+
+  @override
+  String get noPhotosFoundInPosts => 'Engar myndir fundust í færslunum þínum.';
+
+  @override
+  String get noResultsFound => 'Engar niðurstöður';
+
+  @override
+  String get modifyBtn => 'Breyta';
+
+  @override
+  String get deleteBtn => 'Eyða';
+
+  @override
+  String get publicPost => 'Opinbert';
+
+  @override
+  String get privatePost => 'Einka';
+
+  @override
+  String get myCountry => 'Landið mitt';
+
+  @override
+  String get allCountries => 'Öll lönd';
+
+  @override
+  String get disableFilter => 'Gera síu óvirka';
+
+  @override
+  String get recommendationsTitle => 'Ráðleggingar';
+
+  @override
+  String get loyaltyOn => 'Tryggð Virk';
+
+  @override
+  String get loyaltyOff => 'Tryggð Óvirk';
+
+  @override
+  String get aiOn => 'Gervigreind Virk';
+
+  @override
+  String get aiOff => 'Gervigreind Óvirk';
+
+  @override
+  String get availableInDays => 'Aðgengilegt eftir nokkra daga';
+
+  @override
+  String get updateAnalysis => 'Uppfæra greiningu';
+
+  @override
+  String get allElementsAnalyzed =>
+      'Öll atriði þessa mánaðar hafa þegar verið greind.';
+
+  @override
+  String get timeOrder => 'Tímaröð';
+
+  @override
+  String get typeAndEmotion => 'Tegund og tilfinning';
+
+  @override
+  String get statusAndRating => 'Staða og einkunn';
+
+  @override
+  String get allFilter => 'Allt';
+
+  @override
+  String get ratingAbove80 => 'Einkunn ≥ 80%';
+
+  @override
+  String get rating50to80 => 'Einkunn 50-79%';
+
+  @override
+  String get withEmoji => 'Með tjáningartákni';
+
+  @override
+  String get anonymousUser => 'Nafnlaus';
+
+  @override
+  String get meUser => 'Ég';
+
+  @override
+  String get onboardingTutorialMenu => 'Kynningarleiðarvísir';
+
+  @override
+  String get feelingFilter => 'Líðan';
+
+  @override
+  String get dayQualityFilter => 'Gæði dagsins';
+
+  @override
+  String get relookAppHere => 'Sérsníddu forritið þitt hér';
+
+  @override
+  String get notifFriendsPosts => 'Færslur vina';
+
+  @override
+  String get notifFriendRequests => 'Vinabeiðnir';
+
+  @override
+  String get notifCommentsOnPosts => 'Athugasemdir við færslurnar mínar';
+
+  @override
+  String get notifMentionsTags => 'Minnst á og merkt';
+
+  @override
+  String get notifDailyReminders => 'Daglegar áminningar';
+
+  @override
+  String get publicProfileBackground => 'Bakgrunnur opinbers prófíls';
+
+  @override
+  String get enableBlurOnCards => 'Virkja óskýrleika á spjöldum';
+
+  @override
+  String get cardDesign => 'Spjaldahönnun';
+
+  @override
+  String get cardColorLabel => 'Litur spjalda';
+
+  @override
+  String get forceGlobalColors => 'Þvinga almenna liti';
+
+  @override
+  String get animationSpeed => 'Hraði hreyfimynda';
+
+  @override
+  String get cardSize => 'Stærð spjalda';
+
+  @override
+  String get blueDefault => 'Blár (sjálfgefið)';
+
+  @override
+  String get upgradeToVip => 'Uppfæra í Daytalia VIP';
+
+  @override
+  String get sevenDaysFreeTrial =>
+      '7 daga ókeypis reynslutími, síðan 1,99 €/mán';
+
+  @override
+  String get vipPriceDescription =>
+      '1,99 €/mán • Engin skuldbinding • Hætta hvenær sem er';
+
+  @override
+  String get vipBenefitsIncluded => 'Allir kostir innifaldir';
+
+  @override
+  String get photoUpdated => 'Mynd uppfærð';
+
+  @override
+  String get bioUpdated => 'Æviágrip uppfært';
+
+  @override
+  String get pinnedItemsUpdated => 'Fest atriði uppfærð';
+
+  @override
+  String get newDay => 'Nýr dagur';
+
+  @override
+  String get editDay => 'Breyta degi';
+
+  @override
+  String get repostDay => 'Endurbirta dag';
+
+  @override
+  String get manageMasking => 'Stjórna földum atriðum';
+
+  @override
+  String get writeDayHerePlaceholder => 'Skrifaðu um daginn þinn hér...';
+
+  @override
+  String get writeToConfirm => 'Sláðu inn til að staðfesta';
+
+  @override
+  String get minWordsRequired => 'Lágmarksfjöldi orða nauðsynlegur';
+
+  @override
+  String get chapterAiDialogTitle => 'Gervigreindar kaflagreining';
+
+  @override
+  String get cooldownInProgress => 'Kælingartími í gangi';
+
+  @override
+  String get cooldownExplanation =>
+      'Vinsamlegast bíddu áður en þú býrð til aftur.';
+
+  @override
+  String get diffDeleted => 'Eytt';
+
+  @override
+  String get diffAdded => 'Bætt við';
+
+  @override
+  String get diffAccept => 'Samþykkja';
+
+  @override
+  String get diffReject => 'Hafna';
+
+  @override
+  String get diffAcceptedSuccess => 'Breytingar framkvæmdar með góðum árangri!';
+
+  @override
+  String get pinnedDaysTitle => 'Festir dagar';
+
+  @override
+  String get pinnedMemoriesTitle => 'Festar minningar';
+
+  @override
+  String get friendsStat => 'Vinir';
+
+  @override
+  String get mutualFriendsStat => 'Félagar';
+
+  @override
+  String get whatDoYouWantToAdd => 'Hvað viltu bæta við?';
+
+  @override
+  String get tellMyDay => 'Segðu frá deginum mínum';
+
+  @override
+  String get tellAMemory => 'Segðu frá minningu';
+
+  @override
+  String get liveDay => 'Dagur í beinni';
+
+  @override
+  String get timeCapsuleAddOption => 'Tímahylki';
+
+  @override
+  String get accountPendingValidation => 'Reikningur bíður staðfestingar';
+
+  @override
+  String get checkValidation => 'Athuga staðfestingu';
+}

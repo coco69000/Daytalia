@@ -1,57 +1,37 @@
-import 'dart:convert';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:http/http.dart' as http;
+import 'package:flutter/foundation.dart';
 
 const String ONE_SIGNAL_APP_ID = '83c44506-2022-4432-a8fe-004e4406416e';
-const String ONE_SIGNAL_REST_API_KEY =
-    'os_v2_app_qpcekbraejcdfkh6abheibsbny3tigrupigu4vf3vtds3wnadgmdiwe7bi35yw4lcugsvh2shc5tnrnxmoru4aj3w66k6ewldrlguka';
 
 class NotificationService {
   static final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  static bool get _isConfigured =>
-      ONE_SIGNAL_REST_API_KEY != 'VOTRE_REST_API_KEY_ONESIGNAL';
-
+  /// Enregistre une demande de notification dans la file `notification_queue`.
+  /// La Cloud Function `processNotificationQueue` s'occupe de l'envoi réel avec les clés sécurisées côté serveur.
   static Future<void> sendTargetedNotification({
     required String receiverId,
     required String title,
     required String message,
     required String notifType,
+    Map<String, dynamic>? extraData,
   }) async {
-    if (!_isConfigured) return;
+    final currentUser = FirebaseAuth.instance.currentUser;
+    if (currentUser == null) return;
 
     try {
-      final userDoc =
-          await _firestore.collection('users').doc(receiverId).get();
-      if (!userDoc.exists) return;
-
-      final data = userDoc.data();
-      if (data == null) return;
-
-      final prefs = data['notificationPrefs'] as Map<String, dynamic>? ?? {};
-      final bool isEnabled = prefs[notifType] ?? true;
-      if (!isEnabled) return;
-
-      final String? playerId = data['oneSignalPlayerId'] as String?;
-      if (playerId == null || playerId.isEmpty) return;
-
-      await http.post(
-        Uri.parse('https://onesignal.com/api/v1/notifications'),
-        headers: {
-          'Content-Type': 'application/json; charset=UTF-8',
-          'Authorization': 'Basic $ONE_SIGNAL_REST_API_KEY',
-        },
-        body: jsonEncode({
-          'app_id': ONE_SIGNAL_APP_ID,
-          'include_player_ids': [playerId],
-          'headings': {'en': title, 'fr': title},
-          'contents': {'en': message, 'fr': message},
-        }),
-      );
+      await _firestore.collection('notification_queue').add({
+        'senderId': currentUser.uid,
+        'senderName': currentUser.displayName ?? 'Un ami',
+        'receiverId': receiverId,
+        'title': title,
+        'message': message,
+        'notifType': notifType,
+        if (extraData != null) 'extraData': extraData,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
     } catch (e) {
-      print('Erreur envoi notification: $e');
+      debugPrint('[NotificationService] Erreur mise en file notification: $e');
     }
   }
 
@@ -91,6 +71,7 @@ class NotificationService {
       title: 'Nouvelle interaction !',
       message: '$interactorName a $action votre journée.',
       notifType: notifType,
+      extraData: {'journeeId': journeeId},
     );
   }
 
@@ -132,3 +113,4 @@ class NotificationService {
     }
   }
 }
+

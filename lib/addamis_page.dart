@@ -1,13 +1,14 @@
+import 'l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:permission_handler/permission_handler.dart' as ph;
 import 'package:url_launcher/url_launcher.dart';
 import 'notification_service.dart';
 import 'profiluser_page.dart';
-
+import 'theme_manager.dart'; // Ajoutez cette ligne si elle n'y est pas
 class AddFriendsPage extends StatefulWidget {
   const AddFriendsPage({super.key});
 
@@ -29,11 +30,6 @@ class _AddFriendsPageState extends State<AddFriendsPage>
   List<Contact> _contactsToInvite = [];
   bool _isLoadingSuggestions = false;
   ph.PermissionStatus? _contactPermissionStatus;
-
-  Color _backgroundColor = Colors.white;
-  Color _textColor = Colors.black;
-  Color _cardBackgroundColor = Colors.white;
-  Color _cardTextColor = Colors.black;
 
   String _normalizePhoneNumber(String value) {
     return value.replaceAll(RegExp(r'[^\d+]'), '');
@@ -63,9 +59,8 @@ class _AddFriendsPageState extends State<AddFriendsPage>
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
-    _loadThemePreferences();
+    // _loadThemePreferences(); // SUPPRIMÉ
     _loadFriendRequests();
-    // Charger les amis, PUIS charger les suggestions basées sur les amis et contacts
     _loadFriends().then((_) {
       _loadAllSuggestions();
     });
@@ -77,40 +72,6 @@ class _AddFriendsPageState extends State<AddFriendsPage>
         });
       }
     });
-  }
-
-  Future<void> _loadThemePreferences() async {
-    try {
-      SharedPreferences prefs = await SharedPreferences.getInstance();
-      String? themeMode = prefs.getString('themeMode');
-
-      bool isDarkMode;
-      if (themeMode == 'dark') {
-        isDarkMode = true;
-      } else if (themeMode == 'light') {
-        isDarkMode = false;
-      } else {
-        isDarkMode =
-            WidgetsBinding.instance.platformDispatcher.platformBrightness ==
-            Brightness.dark;
-      }
-
-      setState(() {
-        if (isDarkMode) {
-          _backgroundColor = Colors.black;
-          _textColor = Colors.white;
-          _cardBackgroundColor = Colors.grey.shade900;
-          _cardTextColor = Colors.white;
-        } else {
-          _backgroundColor = Colors.white;
-          _textColor = Colors.black;
-          _cardBackgroundColor = Colors.white;
-          _cardTextColor = Colors.black;
-        }
-      });
-    } catch (e) {
-      print('Erreur de chargement des préférences de thème : $e');
-    }
   }
 
   void _searchUsers() async {
@@ -130,13 +91,22 @@ class _AddFriendsPageState extends State<AddFriendsPage>
         return;
       }
 
-      final results =
-          await FirebaseFirestore.instance
-              .collection('users')
-              .where('username', isGreaterThanOrEqualTo: query)
-              .where('username', isLessThan: '${query}z')
-              .limit(10)
-              .get();
+      // Recherche tolérante par mots-clés normalisés
+      var results = await FirebaseFirestore.instance
+          .collection('users')
+          .where('searchKeywords', arrayContains: query)
+          .limit(15)
+          .get();
+
+      // Rétrocompatibilité : si aucun résultat, recherche par préfixe username
+      if (results.docs.isEmpty) {
+        results = await FirebaseFirestore.instance
+            .collection('users')
+            .where('username', isGreaterThanOrEqualTo: query)
+            .where('username', isLessThan: '${query}z')
+            .limit(15)
+            .get();
+      }
 
       setState(() {
         final myFriendIds = _friends.map((f) => f['id'] as String).toSet();
@@ -152,7 +122,7 @@ class _AddFriendsPageState extends State<AddFriendsPage>
                     'id': doc.id,
                     'name': doc.data()['name'] ?? '',
                     'username': doc.data()['username'] ?? '',
-                    'profilePicUrl': doc.data()['profilePicUrl'] ?? '',
+                    'profilePicUrl': doc.data()['profileImageUrl'] ?? doc.data()['profilePicUrl'] ?? '',
                   },
                 )
                 .toList();
@@ -168,52 +138,80 @@ class _AddFriendsPageState extends State<AddFriendsPage>
     }
   }
 
-  void _loadFriendRequests() async {
+  void _loadFriendRequests() {
     final currentUser = FirebaseAuth.instance.currentUser;
     if (currentUser == null) return;
 
-    try {
-      FirebaseFirestore.instance
-          .collection('friend_requests')
-          .where('receiverId', isEqualTo: currentUser.uid)
-          .where('status', isEqualTo: 'pending')
-          .snapshots()
-          .listen((snapshot) async {
-            List<Map<String, dynamic>> requests = [];
+    FirebaseFirestore.instance
+        .collection('friend_requests')
+        .where('receiverId', isEqualTo: currentUser.uid)
+        .where('status', isEqualTo: 'pending')
+        .snapshots()
+        .listen((snapshot) async {
+          if (snapshot.docs.isEmpty) {
+            if (mounted) setState(() => _friendRequests = []);
+            return;
+          }
 
-            for (var doc in snapshot.docs) {
-              final senderDoc =
-                  await FirebaseFirestore.instance
-                      .collection('users')
-                      .doc(doc.data()['senderId'])
-                      .get();
+          // 1. Récupération des IDs d'expéditeurs uniques
+          final senderIds = snapshot.docs
+              .map((doc) => doc.data()['senderId'] as String?)
+              .whereType<String>()
+              .toSet()
+              .toList();
 
-              if (senderDoc.exists) {
-                requests.add({
-                  'requestId': doc.id,
-                  'senderId': doc.data()['senderId'],
-                  'name': senderDoc.data()?['name'] ?? '',
-                  'username': senderDoc.data()?['username'] ?? '',
-                  'profilePicUrl': senderDoc.data()?['profilePicUrl'] ?? '',
-                });
-              }
+          if (senderIds.isEmpty) {
+            if (mounted) setState(() => _friendRequests = []);
+            return;
+          }
+
+          // 2. Requête par paquets de 30 (limite Firestore whereIn)
+          final Map<String, Map<String, dynamic>> sendersData = {};
+          const chunkSize = 30;
+          for (var i = 0; i < senderIds.length; i += chunkSize) {
+            final chunk = senderIds.sublist(
+              i,
+              i + chunkSize > senderIds.length ? senderIds.length : i + chunkSize,
+            );
+            final usersSnap = await FirebaseFirestore.instance
+                .collection('users')
+                .where(FieldPath.documentId, whereIn: chunk)
+                .get();
+            for (var doc in usersSnap.docs) {
+              sendersData[doc.id] = doc.data();
             }
+          }
 
-            if (mounted) {
-              setState(() {
-                _friendRequests = requests;
+          // 3. Assemblage des résultats sans requêtes supplémentaires
+          final List<Map<String, dynamic>> requests = [];
+          for (var doc in snapshot.docs) {
+            final sId = doc.data()['senderId'];
+            final uData = sendersData[sId];
+            if (uData != null) {
+              requests.add({
+                'requestId': doc.id,
+                'senderId': sId,
+                'name': uData['name'] ?? '',
+                'username': uData['username'] ?? '',
+                'profilePicUrl': uData['profileImageUrl'] ?? uData['profilePicUrl'] ?? '',
               });
             }
-          });
-    } catch (e) {
-      print('Erreur lors du chargement des demandes d\'ami : $e');
-    }
+          }
+
+          if (mounted) {
+            setState(() {
+              _friendRequests = requests;
+            });
+          }
+        }, onError: (e) {
+          debugPrint("Erreur lors de l'écoute des demandes : $e");
+        });
   }
 
   Future<void> _loadFriends() async {
     final currentUser = FirebaseAuth.instance.currentUser;
     if (currentUser == null) return;
-    print("[DEBUG] _loadFriends: Début du chargement des amis."); // <-- DEBUG
+    print("[DEBUG] _loadFriends: Début du chargement des amis.");
     try {
       final snapshot =
           await FirebaseFirestore.instance
@@ -221,32 +219,49 @@ class _AddFriendsPageState extends State<AddFriendsPage>
               .where('users', arrayContains: currentUser.uid)
               .get();
 
-      List<Map<String, dynamic>> friendsList = [];
+      final List<String> friendIds = [];
+      final Map<String, String> friendshipIdByUserId = {};
 
       for (var doc in snapshot.docs) {
-        final friendId = (doc.data()['users'] as List).firstWhere(
+        final users = List<String>.from(doc.data()['users'] ?? []);
+        final friendId = users.firstWhere(
           (id) => id != currentUser.uid,
           orElse: () => '',
         );
+        if (friendId.isNotEmpty) {
+          friendIds.add(friendId);
+          friendshipIdByUserId[friendId] = doc.id;
+        }
+      }
 
-        if (friendId.isEmpty) continue;
+      if (friendIds.isEmpty) {
+        if (mounted) setState(() => _friends = []);
+        return;
+      }
 
-        final friendDoc =
-            await FirebaseFirestore.instance
-                .collection('users')
-                .doc(friendId)
-                .get();
+      final List<Map<String, dynamic>> friendsList = [];
+      const chunkSize = 30;
+      for (int i = 0; i < friendIds.length; i += chunkSize) {
+        final chunk = friendIds.sublist(
+          i,
+          (i + chunkSize > friendIds.length) ? friendIds.length : i + chunkSize,
+        );
+        final userDocs = await FirebaseFirestore.instance
+            .collection('users')
+            .where(FieldPath.documentId, whereIn: chunk)
+            .get();
 
-        if (friendDoc.exists) {
+        for (var doc in userDocs.docs) {
           friendsList.add({
-            'friendshipId': doc.id,
-            'id': friendId,
-            'name': friendDoc.data()?['name'] ?? '',
-            'username': friendDoc.data()?['username'] ?? '',
-            'profilePicUrl': friendDoc.data()?['profilePicUrl'] ?? '',
+            'friendshipId': friendshipIdByUserId[doc.id] ?? '',
+            'id': doc.id,
+            'name': doc.data()['name'] ?? '',
+            'username': doc.data()['username'] ?? '',
+            'profilePicUrl': doc.data()['profilePicUrl'] ?? doc.data()['profileImageUrl'] ?? '',
           });
         }
       }
+
       if (mounted) {
         setState(() {
           _friends = friendsList;
@@ -254,18 +269,14 @@ class _AddFriendsPageState extends State<AddFriendsPage>
       }
       print(
         "[DEBUG] _loadFriends: Chargement terminé. Nombre d'amis trouvés : ${_friends.length}",
-      ); // <-- DEBUG
+      );
     } catch (e) {
-      print('[DEBUG] Erreur lors du chargement des amis : $e'); // <-- DEBUG
+      print('[DEBUG] Erreur lors du chargement des amis : $e');
     }
   }
 
-  // --- NOUVELLES FONCTIONS POUR LES SUGGESTIONS ---
-
   Future<void> _loadAllSuggestions() async {
-    print(
-      "[DEBUG] _loadAllSuggestions: DÉBUT du chargement de toutes les suggestions.",
-    ); // <-- DEBUG
+    print("[DEBUG] _loadAllSuggestions: DÉBUT du chargement de toutes les suggestions.");
     setState(() => _isLoadingSuggestions = true);
 
     final results = await Future.wait([
@@ -276,21 +287,21 @@ class _AddFriendsPageState extends State<AddFriendsPage>
     final friendsOfFriends = results[0];
     final contactsOnApp = results[1];
 
-    print(
-      "[DEBUG] _loadAllSuggestions: Amis d'amis reçus : ${friendsOfFriends.length}",
-    ); // <-- DEBUG
-    print(
-      "[DEBUG] _loadAllSuggestions: Contacts sur l'app reçus : ${contactsOnApp.length}",
-    ); // <-- DEBUG
+    print("[DEBUG] _loadAllSuggestions: Amis d'amis reçus : ${friendsOfFriends.length}");
+    print("[DEBUG] _loadAllSuggestions: Contacts sur l'app reçus : ${contactsOnApp.length}");
 
-    // Utilisation d'une Map pour dédupliquer automatiquement
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+    final myFriendIds = _friends
+        .map((friend) => friend['id']?.toString())
+        .whereType<String>()
+        .toSet();
+
     final allSuggestions = <String, Map<String, dynamic>>{};
-    // Prioriser les contacts du téléphone s'ils apparaissent aussi dans les amis d'amis
-    for (var user in friendsOfFriends) {
-      allSuggestions[user['id']] = user;
-    }
-    for (var user in contactsOnApp) {
-      allSuggestions[user['id']] = user;
+    for (final user in [...friendsOfFriends, ...contactsOnApp]) {
+      final id = user['id']?.toString();
+      if (id == null || id.isEmpty) continue;
+      if (id == currentUserId || myFriendIds.contains(id)) continue;
+      allSuggestions[id] = user;
     }
 
     if (mounted) {
@@ -301,18 +312,41 @@ class _AddFriendsPageState extends State<AddFriendsPage>
     }
     print(
       "[DEBUG] _loadAllSuggestions: FIN. Nombre total de suggestions uniques: ${_suggestions.length}. Contacts sur l'app: ${_contactsOnApp.length}. Contacts à inviter: ${_contactsToInvite.length}.",
-    ); // <-- DEBUG
+    );
+  }
+
+  void _showFullScreenProfilePic(String? url) {
+    if (url == null || url.isEmpty) return;
+
+    showDialog(
+      context: context,
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.all(16),
+        child: Stack(
+          alignment: Alignment.topRight,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: InteractiveViewer(
+                child: Image.network(url, fit: BoxFit.contain),
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.close, color: Colors.white, size: 30),
+              onPressed: () => Navigator.pop(context),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<List<Map<String, dynamic>>> _getFriendsOfFriends() async {
-    print(
-      "[DEBUG] _getFriendsOfFriends: DÉBUT de la recherche des amis d'amis.",
-    ); // <-- DEBUG
+    print("[DEBUG] _getFriendsOfFriends: DÉBUT de la recherche des amis d'amis.");
     final currentUser = FirebaseAuth.instance.currentUser;
     if (currentUser == null || _friends.isEmpty) {
-      print(
-        "[DEBUG] _getFriendsOfFriends: Arrêt car l'utilisateur n'est pas connecté ou n'a pas d'amis. (Nombre d'amis: ${_friends.length})",
-      ); // <-- DEBUG
+      print("[DEBUG] _getFriendsOfFriends: Arrêt car l'utilisateur n'est pas connecté ou n'a pas d'amis.");
       return [];
     }
 
@@ -321,15 +355,7 @@ class _AddFriendsPageState extends State<AddFriendsPage>
       final friendOfFriendIds = <String>{};
 
       final friendsToCheck = myFriendIds.take(10).toList();
-      if (friendsToCheck.isEmpty) {
-        print(
-          "[DEBUG] _getFriendsOfFriends: Arrêt car la liste d'amis à vérifier est vide.",
-        ); // <-- DEBUG
-        return [];
-      }
-      print(
-        "[DEBUG] _getFriendsOfFriends: Recherche des amis de mes ${friendsToCheck.length} premiers amis.",
-      ); // <-- DEBUG
+      if (friendsToCheck.isEmpty) return [];
 
       final querySnapshot =
           await FirebaseFirestore.instance
@@ -338,22 +364,13 @@ class _AddFriendsPageState extends State<AddFriendsPage>
               .limit(50)
               .get();
 
-      print(
-        "[DEBUG] _getFriendsOfFriends: Trouvé ${querySnapshot.docs.length} documents d'amitié liés à mes amis.",
-      ); // <-- DEBUG
       for (var doc in querySnapshot.docs) {
         final users = doc.data()['users'] as List;
         friendOfFriendIds.addAll(users.map((u) => u.toString()));
       }
-      print(
-        "[DEBUG] _getFriendsOfFriends: IDs bruts collectés (avant filtrage): ${friendOfFriendIds.length}",
-      ); // <-- DEBUG
 
       friendOfFriendIds.remove(currentUser.uid);
       friendOfFriendIds.removeAll(myFriendIds);
-      print(
-        "[DEBUG] _getFriendsOfFriends: IDs restants après filtrage (moi et mes amis directs): ${friendOfFriendIds.length}",
-      ); // <-- DEBUG
 
       if (friendOfFriendIds.isEmpty) return [];
 
@@ -373,28 +390,19 @@ class _AddFriendsPageState extends State<AddFriendsPage>
                   'id': doc.id,
                   'name': doc.data()['name'] ?? '',
                   'username': doc.data()['username'] ?? '',
-                  'profilePicUrl': doc.data()['profilePicUrl'] ?? '',
+                  'profilePicUrl': doc.data()['profileImageUrl'] ?? doc.data()['profilePicUrl'] ?? '',
                 },
               )
               .toList();
-      print(
-        "[DEBUG] _getFriendsOfFriends: FIN. Retourne ${finalSuggestions.length} profils d'utilisateurs.",
-      ); // <-- DEBUG
       return finalSuggestions;
     } catch (e) {
-      print("[DEBUG] Erreur dans _getFriendsOfFriends: $e"); // <-- DEBUG
+      print("[DEBUG] Erreur dans _getFriendsOfFriends: $e");
       return [];
     }
   }
 
   Future<List<Map<String, dynamic>>> _getContactsOnApp() async {
-    print(
-      "[DEBUG] _getContactsOnApp: #1 Demande de permission pour les contacts.",
-    ); // <-- DEBUG
     _contactPermissionStatus = await ph.Permission.contacts.request();
-    print(
-      "[DEBUG] _getContactsOnApp: #1.1 Statut de la permission: $_contactPermissionStatus",
-    ); // <-- DEBUG
     if (_contactPermissionStatus != ph.PermissionStatus.granted) {
       if (mounted) setState(() {});
       return [];
@@ -404,9 +412,6 @@ class _AddFriendsPageState extends State<AddFriendsPage>
       final List<Contact> phoneContacts = await FlutterContacts.getAll(
         properties: {ContactProperty.name, ContactProperty.phone},
       );
-      print(
-        "[DEBUG] _getContactsOnApp: #2 Trouvé ${phoneContacts.length} contacts sur l'appareil.",
-      ); // <-- DEBUG
 
       final List<String> phoneNumbers =
           phoneContacts
@@ -414,60 +419,22 @@ class _AddFriendsPageState extends State<AddFriendsPage>
               .expand((c) => _phoneNumberVariants(c.phones.first.number))
               .toList();
 
-      print(
-        "[DEBUG] _getContactsOnApp: #3 Extrait ${phoneNumbers.length} numéros de téléphone à vérifier.",
-      ); // <-- DEBUG
-      if (phoneNumbers.isNotEmpty) {
-        print(
-          "[DEBUG] _getContactsOnApp: #3.1 Exemple de numéros formatés : ${phoneNumbers.take(5).toList()}",
-        ); // <-- DEBUG
-        print(
-          "ATTENTION: Comparez ces numéros avec le format des numéros dans votre base de données Firestore (champ 'phoneNumber') !",
-        ); // <-- DEBUG
-      }
+      if (phoneNumbers.isEmpty) return [];
 
-      if (phoneNumbers.isEmpty) {
-        print(
-          "[DEBUG] _getContactsOnApp: Arrêt car aucun numéro de téléphone n'a été trouvé dans les contacts.",
-        ); // <-- DEBUG
-        return [];
-      }
+      // Appel sécurisé à la Cloud Function findContactsOnApp
+      final callable = FirebaseFunctions.instance.httpsCallable('findContactsOnApp');
+      final result = await callable.call({'phoneNumbers': phoneNumbers});
 
-      final foundUsers = <Map<String, dynamic>>[];
-      final foundNumbers = <String>{};
+      final List<dynamic> usersData = result.data['users'] ?? [];
+      final List<Map<String, dynamic>> foundUsers =
+          usersData.map((u) => Map<String, dynamic>.from(u as Map)).toList();
 
-      for (var i = 0; i < phoneNumbers.length; i += 30) {
-        final batch = phoneNumbers.sublist(
-          i,
-          i + 30 > phoneNumbers.length ? phoneNumbers.length : i + 30,
-        );
-        print(
-          "[DEBUG] _getContactsOnApp: #4 Recherche Firestore avec un lot de ${batch.length} numéros.",
-        ); // <-- DEBUG
-        final querySnapshot =
-            await FirebaseFirestore.instance
-                .collection('users')
-                .where('phoneNumber', whereIn: batch)
-                .get();
-
-        for (var doc in querySnapshot.docs) {
-          if (doc.id == FirebaseAuth.instance.currentUser?.uid) continue;
-
-          final data = doc.data();
-          foundUsers.add({
-            'id': doc.id,
-            'name': data['name'] ?? '',
-            'username': data['username'] ?? '',
-            'profilePicUrl': data['profilePicUrl'] ?? '',
-          });
-          if (data['phoneNumber'] != null) {
-            foundNumbers.addAll(_phoneNumberVariants(data['phoneNumber'].toString()));
-          }
+      final Set<String> foundNumbers = {};
+      for (var u in foundUsers) {
+        if (u['phoneNumber'] != null) {
+          foundNumbers.addAll(_phoneNumberVariants(u['phoneNumber'].toString()));
         }
       }
-      print(
-        "[DEBUG] _getContactsOnApp: #5 Recherche terminée. Total d'utilisateurs trouvés sur l'app : ${foundUsers.length}",
-      ); // <-- DEBUG
 
       final contactsToInvite =
           phoneContacts.where((c) {
@@ -475,9 +442,6 @@ class _AddFriendsPageState extends State<AddFriendsPage>
             final numberVariants = _phoneNumberVariants(c.phones.first.number);
             return numberVariants.every((number) => !foundNumbers.contains(number));
           }).toList();
-      print(
-        "[DEBUG] _getContactsOnApp: #6 Total de contacts à inviter (non présents sur l'app) : ${contactsToInvite.length}",
-      ); // <-- DEBUG
 
       if (mounted) {
         setState(() {
@@ -488,12 +452,11 @@ class _AddFriendsPageState extends State<AddFriendsPage>
 
       return foundUsers;
     } catch (e) {
-      print("[DEBUG] Erreur dans _getContactsOnApp: $e"); // <-- DEBUG
+      debugPrint("[Contacts] Erreur sécurisée : $e");
       return [];
     }
   }
 
-  // Le reste du code reste inchangé
   void _inviteContact(Contact contact) async {
     if (contact.phones.isEmpty) return;
     final phoneNumber = contact.phones.first.number;
@@ -511,17 +474,12 @@ class _AddFriendsPageState extends State<AddFriendsPage>
         await launchUrl(smsUri);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Impossible d'ouvrir l'application SMS."),
-          ),
+          SnackBar(content: Text(AppLocalizations.of(context)?.cannotOpenSmsApp ?? "Impossible d'ouvrir l'application SMS.")),
         );
       }
     } catch (e) {
-      print("Erreur d'invitation: $e");
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Une erreur est survenue lors de l'invitation."),
-        ),
+        SnackBar(content: Text(AppLocalizations.of(context)?.inviteErrorOccurred ?? "Une erreur est survenue lors de l'invitation.")),
       );
     }
   }
@@ -544,9 +502,7 @@ class _AddFriendsPageState extends State<AddFriendsPage>
     final currentUser = FirebaseAuth.instance.currentUser;
     if (currentUser == null) return;
     try {
-      final friendRequestRef = FirebaseFirestore.instance.collection(
-        'friend_requests',
-      );
+      final friendRequestRef = FirebaseFirestore.instance.collection('friend_requests');
       final existingRequest =
           await friendRequestRef
               .where('senderId', isEqualTo: currentUser.uid)
@@ -554,7 +510,7 @@ class _AddFriendsPageState extends State<AddFriendsPage>
               .get();
       if (existingRequest.docs.isNotEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Demande d\'ami déjà envoyée')),
+          SnackBar(content: Text(AppLocalizations.of(context)?.friendRequestAlreadySent ?? 'Demande d\'ami déjà envoyée')),
         );
         return;
       }
@@ -565,9 +521,7 @@ class _AddFriendsPageState extends State<AddFriendsPage>
               .get();
       if (existingRequestReverse.docs.isNotEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Cet utilisateur vous a déjà envoyé une demande.'),
-          ),
+          SnackBar(content: Text(AppLocalizations.of(context)?.userAlreadySentRequest ?? 'Cet utilisateur vous a déjà envoyé une demande.')),
         );
         return;
       }
@@ -580,9 +534,9 @@ class _AddFriendsPageState extends State<AddFriendsPage>
         (doc) => (doc.data()['users'] as List).contains(userId),
       );
       if (isAlreadyFriend) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Vous êtes déjà amis')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context)?.alreadyFriendsMessage ?? 'Vous êtes déjà amis')),
+        );
         return;
       }
       await friendRequestRef.add({
@@ -598,12 +552,12 @@ class _AddFriendsPageState extends State<AddFriendsPage>
               .get();
       final senderName = senderDoc.data()?['username'] ?? 'Quelqu\'un';
       await _sendFriendRequestNotification(userId, senderName);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Demande d\'ami envoyée')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context)?.friendRequestSentMessage ?? 'Demande d\'ami envoyée')),
+      );
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erreur lors de l\'envoi de la demande : $e')),
+        SnackBar(content: Text('${AppLocalizations.of(context)?.friendRequestSendError ?? 'Erreur lors de l\'envoi de la demande :'} $e')),
       );
     }
   }
@@ -639,7 +593,7 @@ class _AddFriendsPageState extends State<AddFriendsPage>
       }
       await requestDoc.reference.delete();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(accept ? 'Ami ajouté' : 'Demande refusée')),
+        SnackBar(content: Text(accept ? (AppLocalizations.of(context)?.friendAddedMessage ?? 'Ami ajouté') : (AppLocalizations.of(context)?.requestDeclinedMessage ?? 'Demande refusée'))),
       );
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -651,133 +605,137 @@ class _AddFriendsPageState extends State<AddFriendsPage>
   void _deleteFriend(String friendshipId, String friendName) async {
     final bool? confirm = await showDialog<bool>(
       context: context,
-      builder: (BuildContext context) {
+      builder: (BuildContext ctx) {
         return AlertDialog(
-          title: const Text('Supprimer un ami'),
-          content: Text(
-            'Êtes-vous sûr de vouloir supprimer $friendName de votre liste d\'amis ?',
-          ),
-          actions: <Widget>[
+          title: Text(AppLocalizations.of(context)?.deleteFriendDialogTitle ?? 'Supprimer un ami'),
+          content: Text('${AppLocalizations.of(context)?.deleteFriendConfirmMessage ?? 'Êtes-vous sûr de vouloir supprimer cet ami ?'} ($friendName)'),
+          actions: [
             TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Annuler'),
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(AppLocalizations.of(context)?.cancel ?? 'Annuler'),
             ),
             TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
+              onPressed: () => Navigator.of(ctx).pop(true),
               style: TextButton.styleFrom(foregroundColor: Colors.red),
-              child: const Text('Supprimer'),
+              child: Text(AppLocalizations.of(context)?.delete ?? 'Supprimer'),
             ),
           ],
         );
       },
     );
-    if (confirm == true) {
-      try {
-        await FirebaseFirestore.instance
-            .collection('friends')
-            .doc(friendshipId)
-            .delete();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$friendName a été supprimé(e) de vos amis.')),
-        );
-      } catch (e) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erreur lors de la suppression : $e')),
-        );
-      }
+
+    // Vérification systématique après le dialogue
+    if (confirm != true || !mounted) return;
+
+    try {
+      await FirebaseFirestore.instance
+          .collection('friends')
+          .doc(friendshipId)
+          .delete();
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$friendName ${AppLocalizations.of(context)?.friendRemovedSuccess ?? 'a été supprimé(e) de vos amis.'}')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${AppLocalizations.of(context)?.friendDeleteError ?? 'Erreur lors de la suppression :'} $e')),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDarkMode = theme.brightness == Brightness.dark;
+
     return Scaffold(
+      backgroundColor: isDarkMode ? Colors.black : Colors.white,
       appBar: AppBar(
-        backgroundColor: _backgroundColor,
-        title: Text('Gestion des amis', style: TextStyle(color: _textColor)),
-        iconTheme: IconThemeData(color: _textColor),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(50),
-          child: Container(
-            color: _backgroundColor,
-            child: TabBar(
-              controller: _tabController,
-              labelColor: _textColor,
-              unselectedLabelColor: _textColor.withOpacity(0.6),
-              indicatorColor: _textColor,
-              tabs: [
-                const Tab(text: 'Rechercher'),
-                Tab(text: 'Demandes (${_friendRequests.length})'),
-                Tab(text: 'Amis (${_friends.length})'),
-              ],
-            ),
-          ),
+        backgroundColor: isDarkMode ? Colors.black : theme.appBarTheme.backgroundColor,
+        title: Text(AppLocalizations.of(context)?.friendsManagementTitle ?? 'Gestion des amis'),
+        bottom: TabBar(
+          controller: _tabController,
+          labelColor: theme.colorScheme.primary,
+          unselectedLabelColor: theme.textTheme.bodyMedium?.color?.withValues(alpha: 0.6),
+          indicatorColor: theme.colorScheme.primary,
+          tabs: [
+            Tab(text: AppLocalizations.of(context)?.tabSearch ?? 'Rechercher'),
+            Tab(text: '${AppLocalizations.of(context)?.tabRequests ?? 'Demandes'} (${_friendRequests.length})'),
+            Tab(text: '${AppLocalizations.of(context)?.tabFriends ?? 'Amis'} (${_friends.length})'),
+          ],
         ),
       ),
       body: TabBarView(
         controller: _tabController,
-        children: [_buildSearchTab(), _buildRequestsTab(), _buildFriendsTab()],
+        children: [
+          _buildSearchTab(),
+          _buildRequestsTab(),
+          _buildFriendsTab(),
+        ],
       ),
-      backgroundColor: _backgroundColor,
     );
   }
 
   Widget _buildSearchTab() {
-    bool isSearching = _searchController.text.isNotEmpty;
+    final theme = Theme.of(context);
+    final isDarkMode = theme.brightness == Brightness.dark;
+    final textColor = theme.textTheme.bodyMedium?.color;
+    final cardColor = isDarkMode ? const Color(0xFF141416) : theme.cardColor;
+    final bool isSearching = _searchController.text.isNotEmpty;
+
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.all(16.0),
           child: TextField(
             controller: _searchController,
-            style: TextStyle(color: _textColor),
+            style: TextStyle(color: textColor),
             decoration: InputDecoration(
-              hintText: 'Rechercher par pseudo',
-              hintStyle: TextStyle(color: _textColor.withOpacity(0.6)),
+              hintText: AppLocalizations.of(context)?.searchByUsernameHint ?? 'Rechercher par pseudo',
+              hintStyle: TextStyle(color: textColor?.withValues(alpha: 0.6)),
               suffixIcon: IconButton(
-                icon: Icon(Icons.search, color: _textColor),
+                icon: Icon(Icons.search, color: theme.iconTheme.color),
                 onPressed: _searchUsers,
               ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide(color: _textColor),
+                borderSide: BorderSide(color: textColor ?? Colors.grey),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide(color: _textColor.withOpacity(0.5)),
+                borderSide: BorderSide(color: textColor?.withValues(alpha: 0.4) ?? Colors.grey),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide(
-                  color: Theme.of(context).primaryColor,
-                  width: 2,
-                ),
+                borderSide: BorderSide(color: theme.primaryColor, width: 2),
               ),
               filled: true,
-              fillColor: _cardBackgroundColor.withOpacity(0.5),
+              fillColor: isDarkMode ? const Color(0xFF141416) : cardColor.withValues(alpha: 0.5),
             ),
             onChanged: (value) => setState(() {}),
             onSubmitted: (_) => _searchUsers(),
           ),
         ),
         Expanded(
-          child:
-              isSearching
-                  ? _buildSearchResultsList()
-                  : _buildSuggestionsSection(),
+          child: isSearching ? _buildSearchResultsList() : _buildSuggestionsSection(),
         ),
       ],
     );
   }
 
   Widget _buildSearchResultsList() {
+    final textColor = Theme.of(context).textTheme.bodyMedium?.color;
+    
     if (_isLoading) {
-      return Center(child: CircularProgressIndicator(color: _textColor));
+      return Center(child: CircularProgressIndicator(color: textColor));
     }
     if (_searchResults.isEmpty) {
       return Center(
         child: Text(
-          'Aucun résultat',
-          style: TextStyle(color: _textColor.withOpacity(0.7)),
+          AppLocalizations.of(context)?.noResultsFound ?? 'Aucun résultat',
+          style: TextStyle(color: textColor?.withOpacity(0.7)),
         ),
       );
     }
@@ -791,24 +749,21 @@ class _AddFriendsPageState extends State<AddFriendsPage>
   }
 
   Widget _buildSuggestionsSection() {
+    final theme = Theme.of(context);
+    final textColor = theme.textTheme.bodyMedium?.color;
+
     if (_isLoadingSuggestions) {
-      return Center(child: CircularProgressIndicator(color: _textColor));
+      return Center(child: CircularProgressIndicator(color: textColor));
     }
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 8.0),
       children: [
         if (_contactsOnApp.isNotEmpty)
-          _buildSuggestionCategory(
-            'Retrouvés dans vos contacts',
-            _contactsOnApp,
-          ),
+          _buildSuggestionCategory(AppLocalizations.of(context)?.foundInContactsTitle ?? 'Retrouvés dans vos contacts', _contactsOnApp),
         if (_suggestions.isNotEmpty)
-          _buildSuggestionCategory(
-            'Personnes que vous pourriez connaître',
-            _suggestions,
-          ),
+          _buildSuggestionCategory(AppLocalizations.of(context)?.peopleYouMayKnowTitle ?? 'Personnes que vous pourriez connaître', _suggestions),
         if (_contactsToInvite.isNotEmpty)
-          _buildInviteCategory('Inviter des amis', _contactsToInvite),
+          _buildInviteCategory(AppLocalizations.of(context)?.inviteFriendsTitle ?? 'Inviter des amis', _contactsToInvite),
         if (_contactsOnApp.isEmpty &&
             _suggestions.isEmpty &&
             _contactsToInvite.isEmpty &&
@@ -817,28 +772,28 @@ class _AddFriendsPageState extends State<AddFriendsPage>
             child: Padding(
               padding: const EdgeInsets.all(20.0),
               child: Text(
-                'Aucune suggestion pour le moment. Essayez de rechercher un ami !',
+                AppLocalizations.of(context)?.noSuggestionsPrompt ?? 'Aucune suggestion pour le moment. Essayez de rechercher un ami !',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: _textColor.withOpacity(0.7)),
+                style: TextStyle(color: textColor?.withOpacity(0.7)),
               ),
             ),
           ),
         if (_contactPermissionStatus == ph.PermissionStatus.denied ||
-          _contactPermissionStatus == ph.PermissionStatus.permanentlyDenied)
+            _contactPermissionStatus == ph.PermissionStatus.permanentlyDenied)
           Center(
             child: Padding(
               padding: const EdgeInsets.all(20.0),
               child: Column(
                 children: [
                   Text(
-                    "Autorisez l'accès à vos contacts pour trouver vos amis plus facilement.",
+                    AppLocalizations.of(context)?.contactsPermissionPrompt ?? "Autorisez l'accès à vos contacts pour trouver vos amis plus facilement.",
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: _textColor.withOpacity(0.7)),
+                    style: TextStyle(color: textColor?.withOpacity(0.7)),
                   ),
                   const SizedBox(height: 10),
                   ElevatedButton(
                     onPressed: ph.openAppSettings,
-                    child: const Text("Ouvrir les paramètres"),
+                    child: Text(AppLocalizations.of(context)?.openSettingsBtn ?? "Ouvrir les paramètres"),
                   ),
                 ],
               ),
@@ -848,10 +803,9 @@ class _AddFriendsPageState extends State<AddFriendsPage>
     );
   }
 
-  Widget _buildSuggestionCategory(
-    String title,
-    List<Map<String, dynamic>> users,
-  ) {
+  Widget _buildSuggestionCategory(String title, List<Map<String, dynamic>> users) {
+    final textColor = Theme.of(context).textTheme.bodyMedium?.color;
+    
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -860,7 +814,7 @@ class _AddFriendsPageState extends State<AddFriendsPage>
           child: Text(
             title,
             style: TextStyle(
-              color: _textColor,
+              color: textColor,
               fontSize: 18,
               fontWeight: FontWeight.bold,
             ),
@@ -870,13 +824,10 @@ class _AddFriendsPageState extends State<AddFriendsPage>
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: users.length,
-          itemBuilder:
-              (context, index) => _buildUserTile(
-                users[index],
-                statusLabel: title == 'Retrouvés dans vos contacts'
-                    ? 'est sur Daytalia'
-                    : null,
-              ),
+          itemBuilder: (context, index) => _buildUserTile(
+            users[index],
+            statusLabel: (title == 'Retrouvés dans vos contacts' || title == (AppLocalizations.of(context)?.foundInContactsTitle ?? 'Retrouvés dans vos contacts')) ? (AppLocalizations.of(context)?.isOnDaytaliaLabel ?? 'est sur Daytalia') : null,
+          ),
         ),
         const Divider(height: 32),
       ],
@@ -884,6 +835,11 @@ class _AddFriendsPageState extends State<AddFriendsPage>
   }
 
   Widget _buildInviteCategory(String title, List<Contact> contacts) {
+    final theme = Theme.of(context);
+    final isDarkMode = theme.brightness == Brightness.dark;
+    final textColor = theme.textTheme.bodyMedium?.color;
+    final cardColor = isDarkMode ? const Color(0xFF141416) : theme.cardColor;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -892,7 +848,7 @@ class _AddFriendsPageState extends State<AddFriendsPage>
           child: Text(
             title,
             style: TextStyle(
-              color: _textColor,
+              color: textColor,
               fontSize: 18,
               fontWeight: FontWeight.bold,
             ),
@@ -905,40 +861,32 @@ class _AddFriendsPageState extends State<AddFriendsPage>
           itemBuilder: (context, index) {
             final contact = contacts[index];
             return Card(
-              color: _cardBackgroundColor,
-              margin: const EdgeInsets.symmetric(
-                horizontal: 8.0,
-                vertical: 4.0,
-              ),
+              color: cardColor,
+              margin: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
               child: ListTile(
                 leading: CircleAvatar(
-                  backgroundColor: Theme.of(
-                    context,
-                  ).primaryColor.withOpacity(0.2),
+                  backgroundColor: theme.primaryColor.withOpacity(0.2),
                   child: Text(
-                    contact.displayName?.isNotEmpty == true
-                        ? contact.displayName![0]
-                        : '?',
-                    style: TextStyle(color: Theme.of(context).primaryColor),
+                    contact.displayName?.isNotEmpty == true ? contact.displayName![0] : '?',
+                    style: TextStyle(color: theme.primaryColor),
                   ),
                 ),
                 title: Text(
-                  contact.displayName ?? "Contact sans nom",
-                  style: TextStyle(color: _cardTextColor),
+                  contact.displayName ?? (AppLocalizations.of(context)?.unnamedContactLabel ?? "Contact sans nom"),
+                  style: TextStyle(color: textColor),
                 ),
                 subtitle: Text(
-                  contact.phones?.isNotEmpty == true
-                      ? contact.phones!.first.number ?? ""
-                      : "Numéro inconnu",
-                  style: TextStyle(color: _cardTextColor.withOpacity(0.7)),
+                  contact.phones?.isNotEmpty == true ? contact.phones!.first.number ?? "" : (AppLocalizations.of(context)?.unknownNumberLabel ?? "Numéro inconnu"),
+                  style: TextStyle(color: textColor?.withOpacity(0.7)),
                 ),
                 trailing: ElevatedButton(
                   onPressed: () => _inviteContact(contact),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green,
+                    backgroundColor: Colors.blue.shade700,
                     foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   ),
-                  child: const Text('Inviter'),
+                  child: Text(AppLocalizations.of(context)?.inviteBtn ?? 'Inviter'),
                 ),
               ),
             );
@@ -949,38 +897,35 @@ class _AddFriendsPageState extends State<AddFriendsPage>
   }
 
   Widget _buildUserTile(Map<String, dynamic> user, {String? statusLabel}) {
+    final theme = Theme.of(context);
+    final isDarkMode = theme.brightness == Brightness.dark;
+    final textColor = theme.textTheme.bodyMedium?.color;
+    final iconColor = theme.iconTheme.color;
+    final cardColor = isDarkMode ? const Color(0xFF141416) : theme.cardColor;
     final profilePicUrl = user['profilePicUrl'];
+
     return Card(
-      color: _cardBackgroundColor,
+      color: cardColor,
       margin: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
       child: ListTile(
-        onTap:
-            () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => ProfileUserPage(userId: user['id']),
-              ),
-            ),
-        leading: CircleAvatar(
-          backgroundImage:
-              (profilePicUrl != null && profilePicUrl.isNotEmpty)
-                  ? NetworkImage(profilePicUrl)
-                  : null,
-          backgroundColor: _textColor.withOpacity(0.2),
-          child:
-              (profilePicUrl == null || profilePicUrl.isEmpty)
-                  ? Icon(Icons.person, color: _textColor)
-                  : null,
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => ProfileUserPage(userId: user['id'])),
         ),
-        title: Text(user['name'], style: TextStyle(color: _cardTextColor)),
+        leading: GestureDetector(
+          onTap: () => _showFullScreenProfilePic(profilePicUrl?.toString()),
+          child: CircleAvatar(
+            backgroundImage: (profilePicUrl != null && profilePicUrl.isNotEmpty) ? NetworkImage(profilePicUrl) : null,
+            backgroundColor: textColor?.withOpacity(0.2),
+            child: (profilePicUrl == null || profilePicUrl.isEmpty) ? Icon(Icons.person, color: iconColor) : null,
+          ),
+        ),
+        title: Text(user['name'], style: TextStyle(color: textColor)),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              '@${user['username']}',
-              style: TextStyle(color: _cardTextColor.withOpacity(0.7)),
-            ),
+            Text('@${user['username']}', style: TextStyle(color: textColor?.withOpacity(0.7))),
             if (statusLabel != null)
               Text(
                 statusLabel,
@@ -994,147 +939,117 @@ class _AddFriendsPageState extends State<AddFriendsPage>
         trailing: ElevatedButton(
           onPressed: () => _sendFriendRequest(user['id']),
           style: ElevatedButton.styleFrom(
-            backgroundColor: Theme.of(context).primaryColor,
+            backgroundColor: theme.primaryColor,
             foregroundColor: Colors.white,
           ),
-          child: const Text('Ajouter'),
+          child: Text(AppLocalizations.of(context)?.addFriendBtn ?? 'Ajouter'),
         ),
       ),
     );
   }
 
   Widget _buildRequestsTab() {
+    final theme = Theme.of(context);
+    final isDarkMode = theme.brightness == Brightness.dark;
+    final textColor = theme.textTheme.bodyMedium?.color;
+    final iconColor = theme.iconTheme.color;
+    final cardColor = isDarkMode ? const Color(0xFF141416) : theme.cardColor;
+
     return _friendRequests.isEmpty
         ? Center(
-          child: Text(
-            'Aucune demande d\'ami',
-            style: TextStyle(color: _textColor.withOpacity(0.7)),
-          ),
-        )
+            child: Text(
+              AppLocalizations.of(context)?.noFriendRequestsLabel ?? 'Aucune demande d\'ami',
+              style: TextStyle(color: textColor?.withOpacity(0.7)),
+            ),
+          )
         : ListView.builder(
-          itemCount: _friendRequests.length,
-          itemBuilder: (context, index) {
-            final request = _friendRequests[index];
-            final profilePicUrl = request['profilePicUrl'];
-            return Card(
-              color: _cardBackgroundColor,
-              margin: const EdgeInsets.symmetric(
-                horizontal: 16.0,
-                vertical: 4.0,
-              ),
-              child: ListTile(
-                onTap:
-                    () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder:
-                            (context) =>
-                                ProfileUserPage(userId: request['senderId']),
+            itemCount: _friendRequests.length,
+            itemBuilder: (context, index) {
+              final request = _friendRequests[index];
+              final profilePicUrl = request['profilePicUrl'];
+              return Card(
+                color: cardColor,
+                margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
+                child: ListTile(
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => ProfileUserPage(userId: request['senderId'])),
+                  ),
+                  leading: GestureDetector(
+                    onTap: () => _showFullScreenProfilePic(profilePicUrl?.toString()),
+                    child: CircleAvatar(
+                      backgroundImage: (profilePicUrl != null && profilePicUrl.isNotEmpty) ? NetworkImage(profilePicUrl) : null,
+                      backgroundColor: textColor?.withOpacity(0.2),
+                      child: (profilePicUrl == null || profilePicUrl.isEmpty) ? Icon(Icons.person, color: iconColor) : null,
+                    ),
+                  ),
+                  title: Text(request['name'], style: TextStyle(color: textColor)),
+                  subtitle: Text('@${request['username']}', style: TextStyle(color: textColor?.withOpacity(0.7))),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.check, color: Colors.green),
+                        onPressed: () => _handleFriendRequest(request['requestId'], true),
                       ),
-                    ),
-                leading: CircleAvatar(
-                  backgroundImage:
-                      (profilePicUrl != null && profilePicUrl.isNotEmpty)
-                          ? NetworkImage(profilePicUrl)
-                          : null,
-                  backgroundColor: _textColor.withOpacity(0.2),
-                  child:
-                      (profilePicUrl == null || profilePicUrl.isEmpty)
-                          ? Icon(Icons.person, color: _textColor)
-                          : null,
+                      IconButton(
+                        icon: const Icon(Icons.close, color: Colors.red),
+                        onPressed: () => _handleFriendRequest(request['requestId'], false),
+                      ),
+                    ],
+                  ),
                 ),
-                title: Text(
-                  request['name'],
-                  style: TextStyle(color: _cardTextColor),
-                ),
-                subtitle: Text(
-                  '@${request['username']}',
-                  style: TextStyle(color: _cardTextColor.withOpacity(0.7)),
-                ),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.check, color: Colors.green),
-                      onPressed:
-                          () =>
-                              _handleFriendRequest(request['requestId'], true),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close, color: Colors.red),
-                      onPressed:
-                          () =>
-                              _handleFriendRequest(request['requestId'], false),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
+              );
+            },
+          );
   }
 
   Widget _buildFriendsTab() {
+    final theme = Theme.of(context);
+    final isDarkMode = theme.brightness == Brightness.dark;
+    final textColor = theme.textTheme.bodyMedium?.color;
+    final iconColor = theme.iconTheme.color;
+    final cardColor = isDarkMode ? const Color(0xFF141416) : theme.cardColor;
+
     return _friends.isEmpty
         ? Center(
-          child: Text(
-            'Vous n\'avez pas encore d\'amis',
-            style: TextStyle(color: _textColor.withOpacity(0.7)),
-          ),
-        )
+            child: Text(
+              AppLocalizations.of(context)?.noFriendsYetLabel ?? 'Vous n\'avez pas encore d\'amis',
+              style: TextStyle(color: textColor?.withOpacity(0.7)),
+            ),
+          )
         : ListView.builder(
-          itemCount: _friends.length,
-          itemBuilder: (context, index) {
-            final friend = _friends[index];
-            final profilePicUrl = friend['profilePicUrl'];
-            return Card(
-              color: _cardBackgroundColor,
-              margin: const EdgeInsets.symmetric(
-                horizontal: 16.0,
-                vertical: 4.0,
-              ),
-              child: ListTile(
-                onTap:
-                    () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder:
-                            (context) => ProfileUserPage(userId: friend['id']),
-                      ),
-                    ),
-                leading: CircleAvatar(
-                  backgroundImage:
-                      (profilePicUrl != null && profilePicUrl.isNotEmpty)
-                          ? NetworkImage(profilePicUrl)
-                          : null,
-                  backgroundColor: _textColor.withOpacity(0.2),
-                  child:
-                      (profilePicUrl == null || profilePicUrl.isEmpty)
-                          ? Icon(Icons.person, color: _textColor)
-                          : null,
-                ),
-                title: Text(
-                  friend['name'],
-                  style: TextStyle(color: _cardTextColor),
-                ),
-                subtitle: Text(
-                  '@${friend['username']}',
-                  style: TextStyle(color: _cardTextColor.withOpacity(0.7)),
-                ),
-                trailing: IconButton(
-                  icon: const Icon(
-                    Icons.delete_forever,
-                    color: Colors.redAccent,
+            itemCount: _friends.length,
+            itemBuilder: (context, index) {
+              final friend = _friends[index];
+              final profilePicUrl = friend['profilePicUrl'];
+              return Card(
+                color: cardColor,
+                margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
+                child: ListTile(
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => ProfileUserPage(userId: friend['id'])),
                   ),
-                  tooltip: 'Supprimer cet ami',
-                  onPressed:
-                      () =>
-                          _deleteFriend(friend['friendshipId'], friend['name']),
+                  leading: GestureDetector(
+                    onTap: () => _showFullScreenProfilePic(profilePicUrl?.toString()),
+                    child: CircleAvatar(
+                      backgroundImage: (profilePicUrl != null && profilePicUrl.isNotEmpty) ? NetworkImage(profilePicUrl) : null,
+                      backgroundColor: textColor?.withOpacity(0.2),
+                      child: (profilePicUrl == null || profilePicUrl.isEmpty) ? Icon(Icons.person, color: iconColor) : null,
+                    ),
+                  ),
+                  title: Text(friend['name'], style: TextStyle(color: textColor)),
+                  subtitle: Text('@${friend['username']}', style: TextStyle(color: textColor?.withOpacity(0.7))),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.delete_forever, color: Colors.redAccent),
+                    tooltip: AppLocalizations.of(context)?.deleteFriendTooltip ?? 'Supprimer cet ami',
+                    onPressed: () => _deleteFriend(friend['friendshipId'], friend['name']),
+                  ),
                 ),
-              ),
-            );
-          },
-        );
+              );
+            },
+          );
   }
 
   @override

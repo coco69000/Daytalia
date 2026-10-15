@@ -1,0 +1,1499 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Estonian (`et`).
+class AppLocalizationsEt extends AppLocalizations {
+  AppLocalizationsEt([String locale = 'et']) : super(locale);
+
+  @override
+  String get appTitle => 'Daytalia';
+
+  @override
+  String get myJournees => 'Minu Päevad';
+
+  @override
+  String get mySouvenirs => 'Minu Mälestused';
+
+  @override
+  String get friends => 'Sõbrad';
+
+  @override
+  String get world => 'Globaalne';
+
+  @override
+  String get vipTitle => 'VIP tellimus';
+
+  @override
+  String get vipActive => 'Aktiivne';
+
+  @override
+  String get settings => 'Seaded';
+
+  @override
+  String get logout => 'Logi välja';
+
+  @override
+  String get language => 'Keel';
+
+  @override
+  String get manageNotifications => 'Teavituste haldamine';
+
+  @override
+  String get customizationThemeCards => 'Teemade ja kaartide kohandamine';
+
+  @override
+  String get customizationAI => 'Tehisintellekti kohandamine';
+
+  @override
+  String get privacyPolicy => 'Privaatsus ja Konfidentsiaalsus';
+
+  @override
+  String get termsOfService => 'Kasutustingimused (EULA) ja Abi';
+
+  @override
+  String get about => 'Teave';
+
+  @override
+  String get aboutContent =>
+      'Daytalia: Teie isiklik elupäevik, mida rikastab tehisintellekt.';
+
+  @override
+  String get deleteAccount => 'Kustuta minu konto';
+
+  @override
+  String get deleteAccountConfirmTitle => 'Kas kustutada konto?';
+
+  @override
+  String get deleteAccountConfirmContent =>
+      'See toiming on pöördumatu. Kõik teie päevad, mälestused, fotod ja autobiograafia kustutatakse jäädavalt.';
+
+  @override
+  String get deletePermanently => 'Kustuta jäädavalt';
+
+  @override
+  String get cancel => 'Tühista';
+
+  @override
+  String get save => 'Salvesta';
+
+  @override
+  String get close => 'Sulge';
+
+  @override
+  String get addBio => 'Lisa tutvustus';
+
+  @override
+  String get enterBioHint => 'Sisestage oma tutvustus';
+
+  @override
+  String get likes => 'Meeldimised';
+
+  @override
+  String get pinnedJournees => 'Minu kinnitatud päevad';
+
+  @override
+  String get pinnedSouvenirs => 'Minu kinnitatud mälestused';
+
+  @override
+  String get customization => 'Kohandamine';
+
+  @override
+  String get appTheme => 'Rakenduse teema';
+
+  @override
+  String get themeLight => 'Hele';
+
+  @override
+  String get themeDark => 'Tume';
+
+  @override
+  String get themeSystem => 'Süsteem';
+
+  @override
+  String get notifications => 'Teavitused';
+
+  @override
+  String get vipOptionTitle => 'VIP valik';
+
+  @override
+  String get vipOptionContent =>
+      'See valik on reserveeritud VIP-liikmetele. Lisateabe saamiseks puudutage nuppu \'Hakka VIPiks\'.';
+
+  @override
+  String get becomeVip => 'Hakka VIPiks';
+
+  @override
+  String get ok => 'OK';
+
+  @override
+  String get navHome => 'Avaleht';
+
+  @override
+  String get navAdd => 'Lisa';
+
+  @override
+  String get navMemories => 'Mälestused';
+
+  @override
+  String get premiumFeature => 'Premium funktsioon';
+
+  @override
+  String get later => 'Hiljem';
+
+  @override
+  String get redirectingToSubscription => 'Suunamine tellimislehele...';
+
+  @override
+  String get floatingMode => 'Hõljuv režiim';
+
+  @override
+  String get calmMode => 'Rahulik režiim';
+
+  @override
+  String get aiAdvice => 'Tehisintellekti nõuanded';
+
+  @override
+  String get generatingAdvice => 'Nõuannete genereerimine...';
+
+  @override
+  String get noDetailsProvided => 'Üksikasju pole esitatud.';
+
+  @override
+  String get seeAiAdvice => 'Vaata tehisintellekti nõuandeid';
+
+  @override
+  String get emptyJourneesMessage =>
+      'Pole päevi kuvamiseks. \nAlustamiseks loo üks!';
+
+  @override
+  String get emptySouvenirsMessage => 'Teil pole praegu mälestusi.';
+
+  @override
+  String get noJourneesAvailable => 'Praegu pole ühtegi päeva saadaval.';
+
+  @override
+  String get noDescription => 'Kirjeldus puudub';
+
+  @override
+  String get noText => 'Teksti pole';
+
+  @override
+  String get noCommentsYet => 'Kommentaare veel pole.';
+
+  @override
+  String get friendsJourneesTitle => 'Minu sõprade päevad';
+
+  @override
+  String get worldJourneesTitle => 'Globaalsed päevad';
+
+  @override
+  String get enableSharingToSeeWorld =>
+      'Luba jagamine, et näha päevi üle kogu maailma.';
+
+  @override
+  String get shareMyJournee => 'Jaga oma päeva';
+
+  @override
+  String get journeeVisibleGlobal =>
+      'Sinu päev on nüüd ülemaailmses voos nähtav.';
+
+  @override
+  String get journeeNotVisibleGlobal =>
+      'Sinu päev pole enam ülemaailmses voos nähtav.';
+
+  @override
+  String get postJourneeToSeeContent =>
+      'Postita oma päev, et näha teiste kasutajate täielikku sisu.';
+
+  @override
+  String get postJourneeFirst => 'Postita kõigepealt oma päev!';
+
+  @override
+  String get confirmJourneeFirst =>
+      'Kinnita esmalt oma päev sarnaste otsingu lubamiseks.';
+
+  @override
+  String get confirmMyJournee => 'Kinnita minu päev';
+
+  @override
+  String get souvenirsFilters => 'Mälestuste filtrid';
+
+  @override
+  String get journeesFilters => 'Päevade filtrid';
+
+  @override
+  String get mostRecent => 'Uusimad';
+
+  @override
+  String get leastRecent => 'Vanimad';
+
+  @override
+  String get filterAll => 'Kõik';
+
+  @override
+  String get withComment => 'Kommentaariga';
+
+  @override
+  String get withoutComment => 'Ilma kommentaarita';
+
+  @override
+  String get edit => 'Muuda';
+
+  @override
+  String get delete => 'Kustuta';
+
+  @override
+  String get report => 'Teata';
+
+  @override
+  String get reportContent => 'Teata sellest sisust';
+
+  @override
+  String get reportPost => 'Teata sellest postitusest';
+
+  @override
+  String get republishJournee => 'Taasavaldage see päev';
+
+  @override
+  String get react => 'Reageeri';
+
+  @override
+  String get reactions => 'Reaktsioonid';
+
+  @override
+  String get comment => 'Kommenteeri';
+
+  @override
+  String get comments => 'Kommentaarid';
+
+  @override
+  String get addCommentHint => 'Lisa kommentaar...';
+
+  @override
+  String get send => 'Saada';
+
+  @override
+  String get sendReport => 'Saada aruanne';
+
+  @override
+  String get reportReasonPrompt =>
+      'Märkige aruande põhjus meie modereerimismeeskonnale:';
+
+  @override
+  String get reportReasonHint =>
+      'Täpsustage põhjus (võltsprofiil, ahistamine...)';
+
+  @override
+  String get reportSentSuccess => 'Aruanne saadeti modereerimisele. Aitäh.';
+
+  @override
+  String get commentReportedSuccess => 'Kommentaar teatati modereerimisele.';
+
+  @override
+  String get loadingQualityOfLife => 'Elukvaliteedi laadimine...';
+
+  @override
+  String get yourQualityOfLife => 'Sinu elukvaliteet';
+
+  @override
+  String get dataReliability => 'Andmete usaldusväärsus: ';
+
+  @override
+  String get quality => 'Kvaliteet';
+
+  @override
+  String get qolVeryLowDesc =>
+      'Sinu elukvaliteet on praegu väga madal. Hoolitse enda eest ja otsi tuge.';
+
+  @override
+  String get qolLowDesc =>
+      'Sinu elukvaliteeti saab parandada. Keskendu positiivsetele tegevustele.';
+
+  @override
+  String get qolMediumDesc =>
+      'Sinu elukvaliteet on keskmine. Igapäevaelus on arenguruumi.';
+
+  @override
+  String get qolGoodDesc =>
+      'Sinu elukvaliteet on hea! Jätka positiivse tasakaalu hoidmist.';
+
+  @override
+  String get qolExcellentDesc =>
+      'Sinu elukvaliteet on suurepärane! Hoolitse harjumuste eest, mis toovad õnne.';
+
+  @override
+  String get searchingSimilarJournees => 'Sarnaste päevade otsimine...';
+
+  @override
+  String get noSimilarJourneesFound => 'Sarnaseid päevi ei leitud.';
+
+  @override
+  String get yourSimilarJournees => 'Sinu sarnased päevad';
+
+  @override
+  String get similarJourneesFound => 'Leitud sarnased päevad:';
+
+  @override
+  String get similarJournees => 'Sarnased päevad';
+
+  @override
+  String get todayJournee => 'Tänane päev';
+
+  @override
+  String get searchSimilarJournees => 'Otsi sarnaseid päevi';
+
+  @override
+  String get associatedSouvenirs => 'Seotud mälestused:';
+
+  @override
+  String get journeeDeletedSuccess => 'Päev edukalt kustutatud';
+
+  @override
+  String get souvenirDeletedSuccess => 'Mälestus edukalt kustutatud';
+
+  @override
+  String get alreadyModifiedSouvenirToday =>
+      'Oled seda mälestust täna juba muutnud.';
+
+  @override
+  String get alreadyModifiedJourneeToday =>
+      'Oled seda päeva täna juba muutnud.';
+
+  @override
+  String get mustBeLoggedIn => 'Peate olema sisse logitud';
+
+  @override
+  String get notLoggedIn => 'Sa pole sisse logitud.';
+
+  @override
+  String get haventPostedJourneeToday => 'Sa pole täna veel päeva postitanud.';
+
+  @override
+  String get invalidJourneeError => 'Viga: Kehtetu päev';
+
+  @override
+  String get unableToLoadData => 'Andmeid ei saanud laadida.';
+
+  @override
+  String get loadingError => 'Laadimisviga.';
+
+  @override
+  String get error => 'Viga';
+
+  @override
+  String get errorPrefix => 'Viga: ';
+
+  @override
+  String get deleteError => 'Viga kustutamisel: ';
+
+  @override
+  String get sendError => 'Viga saatmisel: ';
+
+  @override
+  String get fromUser => 'Kasutajalt ';
+
+  @override
+  String get repostedFrom => 'Taasavaldatud kasutajalt ';
+
+  @override
+  String get ratingPrefix => 'Hinne: ';
+
+  @override
+  String get souvenirOfDay => 'Mälestus minu päevast';
+
+  @override
+  String get vipFeature => 'VIP funktsioon';
+
+  @override
+  String get onboardingDiscoverTitle => 'Avasta Daytalia';
+
+  @override
+  String get onboardingSkip => 'Jäta vahele';
+
+  @override
+  String get onboardingSubtitle =>
+      'Mõned ekraanid peamiste funktsioonide mõistmiseks.';
+
+  @override
+  String get onboardingStep1Title => 'Tere tulemast Daytaliasse';
+
+  @override
+  String get onboardingStep1Desc =>
+      'Sinu ruum oma päevade kirjapanemiseks, mälestuste hoidmiseks ja aja jooksul arengu jälgimiseks.';
+
+  @override
+  String get onboardingStep2Title => 'Jutusta oma päevadest';
+
+  @override
+  String get onboardingStep2Desc =>
+      'Pane oma kogemused kirja toimetajas. Saad lisada teksti, fotosid, hinde ja isegi otseülekande versiooni.';
+
+  @override
+  String get onboardingStep3Title => 'Korrasta oma mälestused';
+
+  @override
+  String get onboardingStep3Desc =>
+      'Muuda olulised hetked mälestusteks, kinnita need ja leia need hõlpsalt Mälestustest.';
+
+  @override
+  String get onboardingStep4Title => 'Kirjuta autobiograafia automaatselt';
+
+  @override
+  String get onboardingStep4Desc =>
+      'Daytalia saab teie päevad, mälestused ja märkmed automaatselt autobiograafiaks muuta tervikliku eluloo jaoks.';
+
+  @override
+  String get onboardingStep5Title => 'Lisa sõpru ja jaga';
+
+  @override
+  String get onboardingStep5Desc =>
+      'Saad lisada sõpru, jagada oma päevi ja mälestusi ning valida vastavalt eelistustele, mis on nähtav.';
+
+  @override
+  String get onboardingStep6Title => 'Kohanda rakendust';
+
+  @override
+  String get onboardingStep6Desc =>
+      'Seadetes saate muuta teemat, kaarte ja tehisintellekti ning selle õpetuse igal ajal uuesti käivitada.';
+
+  @override
+  String get onboardingConnectPhone => 'Logi sisse oma numbriga';
+
+  @override
+  String get onboardingRecoverPhone => 'Taasta konto numbriga';
+
+  @override
+  String get onboardingBtnBack => 'Tagasi';
+
+  @override
+  String get onboardingBtnStart => 'Alusta';
+
+  @override
+  String get onboardingBtnNext => 'Edasi';
+
+  @override
+  String get onboardingHintStep1 =>
+      'Saate siia seadetest hiljem naasta, kui soovite ekraane uuesti vaadata.';
+
+  @override
+  String get onboardingHintStep2 =>
+      'Proovi alustada lihtsa päevaga: alustamiseks piisab ühest lausest.';
+
+  @override
+  String get onboardingHintStep3 =>
+      'Mälestused aitavad olulisi hetki talletada ja neid hõlpsalt leida.';
+
+  @override
+  String get onboardingHintStep4 =>
+      'Automaatne autobiograafia toetub teie kirjapandule, et luua pikem ja sidusam lugu.';
+
+  @override
+  String get onboardingHintStep5 =>
+      'Lisa sõpru, et jagada seda, mida soovid näidata, säilitades täieliku kontrolli oma privaatsuse üle.';
+
+  @override
+  String get onboardingHintStep6 =>
+      'Seadeid kasutatakse ka õpetuse taaskäivitamiseks või pärast muudatusi taaskäivituse taotlemiseks.';
+
+  @override
+  String get authChooseBirthdate => 'Vali oma sünniaeg';
+
+  @override
+  String get authInvalidPhoneFormat =>
+      'Telefoninumber peab olema rahvusvahelises vormingus, nt +33612345678.';
+
+  @override
+  String get authErrorPrefix => 'Viga:';
+
+  @override
+  String get authOtpInvalidOrExpired => 'Vigane või aegunud OTP-kood.';
+
+  @override
+  String get authEnterPhonePrompt => 'Palun sisestage oma telefoninumber.';
+
+  @override
+  String get authEnterOldPhonePrompt => 'Palun sisestage oma vana number.';
+
+  @override
+  String get authNoAccountFoundOldPhone =>
+      'Selle vana numbriga kontot ei leitud.';
+
+  @override
+  String get authErrorOccurred => 'Ilmnes viga.';
+
+  @override
+  String get authLoginFailedPrefix => 'Sisselogimine ebaõnnestus:';
+
+  @override
+  String get authMustAcceptTerms =>
+      'Peate nõustuma kasutustingimuste (EULA) ja privaatsuspoliitikaga.';
+
+  @override
+  String get authProfileCreationError => 'Viga profiili loomisel.';
+
+  @override
+  String get authCompleteRequiredFields => 'Täitke kõik nõutud väljad.';
+
+  @override
+  String get authAccountToRecoverNotFound => 'Taastatavat kontot ei leitud.';
+
+  @override
+  String get authRecoveryRequestSent =>
+      'Taotlus saadetud. Teie konto avatakse pärast Firebase\'i kinnitamist.';
+
+  @override
+  String get authRecoveryErrorPrefix => 'Viga taotluse saatmisel:';
+
+  @override
+  String get authRecoveryEmailSubject => 'Daytalia konto taastamise taotlus';
+
+  @override
+  String get authUsernameTaken => 'See kasutajanimi on juba võetud';
+
+  @override
+  String get authEnterPhoneTitle => 'Jätkamiseks sisestage oma number';
+
+  @override
+  String get authEnterPhoneSubtitle =>
+      'Hankige kood sisselogimiseks või konto loomise alustamiseks.';
+
+  @override
+  String get authPhoneNumberLabel => 'Telefoninumber';
+
+  @override
+  String get authContinueBtn => 'Jätka';
+
+  @override
+  String get authRecoverAccountBtn => 'Taasta minu konto';
+
+  @override
+  String get authTermsNotice =>
+      'Jätkates kinnitate, et olete üle 13-aastane ning nõustute meie kasutustingimuste (EULA) ja privaatsuspoliitikaga.';
+
+  @override
+  String get authEnterOldNumberTitle => 'Sisestage oma kontoga seotud number';
+
+  @override
+  String get authEnterNewNumberTitle => 'Sisestage oma uus number';
+
+  @override
+  String get authOldNumberSubtitle => 'Tuvastame selle numbriga seotud konto.';
+
+  @override
+  String get authNewNumberSubtitle => 'Saadame teie uuele numbrile koodi.';
+
+  @override
+  String get authSendCodeBtn => 'Saada kood';
+
+  @override
+  String get authOtpSentTo => 'Sisestage kood, mis saadeti numbrile';
+
+  @override
+  String get authVerificationCodeLabel => 'Kinnituskoodeks';
+
+  @override
+  String get authVerifyBtn => 'Kinnita';
+
+  @override
+  String get authFinalizeRecoveryTitle => 'Lõpetage oma konto taastamine';
+
+  @override
+  String get authFinalizeRecoverySubtitle =>
+      'Uus number on kinnitatud. Täitke andmed avamistaotluse saatmiseks.';
+
+  @override
+  String get authFullNameLabel => 'Ees- ja perekonnanimi';
+
+  @override
+  String get authFullNameRequired =>
+      'Palun sisestage oma ees- ja perekonnanimi';
+
+  @override
+  String get authBirthDateLabel => 'Sünniaeg';
+
+  @override
+  String get authBirthDateRequired => 'Palun valige oma sünniaeg';
+
+  @override
+  String get authUsernameLabel => 'Kasutajanimi';
+
+  @override
+  String get authUsernameRequired => 'Palun sisestage kasutajanimi';
+
+  @override
+  String get authUsernameMinLength =>
+      'Kasutajanimi peab olema vähemalt 3 tähemärki pikk';
+
+  @override
+  String get authUsernameInvalidFormat => 'Vigane vorming (tähed, numbrid, _)';
+
+  @override
+  String get authRecoveryEmailNotice =>
+      'Teie taotlus saadetakse aadressile corentinparrel2@gmail.com ja salvestatakse Firebase\'is kinnitamist oodates.';
+
+  @override
+  String get authSendRecoveryRequestBtn => 'Saada minu taotlus';
+
+  @override
+  String get authFinalizeSignupTitle => 'Lõpetage oma registreerimine';
+
+  @override
+  String get authFinalizeSignupSubtitle =>
+      'Looge oma profiil, et kohandada oma Daytalia ruumi.';
+
+  @override
+  String get authFirstNameLabel => 'Eesnimi';
+
+  @override
+  String get authLastNameLabel => 'Perekonnanimi';
+
+  @override
+  String get authRequiredField => 'Nõutud';
+
+  @override
+  String get authCurrentQualityOfLife => 'Teie praegune elukvaliteet:';
+
+  @override
+  String get authAcceptPrefix => 'Nõustun ';
+
+  @override
+  String get authTermsEula => 'kasutustingimustega (EULA)';
+
+  @override
+  String get authAndThe => ' ja ';
+
+  @override
+  String get authPrivacyPolicyLink => 'privaatsuspoliitikaga';
+
+  @override
+  String get authFinishSignupBtn => 'Lõpeta registreerimine';
+
+  @override
+  String get postColorDialogTitle => 'Selle postituse värv';
+
+  @override
+  String get postColorFollowGlobal => 'Järgi üldist seadistust';
+
+  @override
+  String get moreEmojisDialogTitle => 'Rohkem emotikone';
+
+  @override
+  String get closeBtn => 'Sulge';
+
+  @override
+  String get addPhotosOption => 'Lisa fotosid';
+
+  @override
+  String get photosSelectError => 'Viga fotode valimisel:';
+
+  @override
+  String get addVideoOption => 'Lisa video (kuni 40 MB, kuni 60 s)';
+
+  @override
+  String get videoTooLargeError => 'Video on liiga suur (kuni 40 MB).';
+
+  @override
+  String get videoTooLongError =>
+      'Video ületab lubatud maksimaalset pikkust 60 sekundit';
+
+  @override
+  String get videoSelectError => 'Viga video valimisel:';
+
+  @override
+  String get micPermissionDenied => 'Mikrofoni luba tagasi lükatud';
+
+  @override
+  String get voiceSpeechError => 'Hääletuvastuse viga:';
+
+  @override
+  String get speechNotAvailable => 'Kõnetuvastus pole saadaval';
+
+  @override
+  String get textEnhancedByAI => 'Tekst tehisintellekti poolt täiustatud ✨';
+
+  @override
+  String get textEnhanceError => 'Viga tehisintellekti täiustamisel:';
+
+  @override
+  String get writeMin10WordsToAnalyze =>
+      'Palun kirjutage päeva analüüsimiseks vähemalt 10 sõna.';
+
+  @override
+  String get analysisOrSaveError => 'Viga analüüsimisel või salvestamisel:';
+
+  @override
+  String get writeSomethingPrompt =>
+      'Palun kirjutage midagi, lisage pilt, video, emotikon või käsitsi hinne.';
+
+  @override
+  String get daySavedSuccess => 'Päev salvestatud!';
+
+  @override
+  String get saveError => 'Viga salvestamisel:';
+
+  @override
+  String get finishBtn => 'Lõpeta';
+
+  @override
+  String get tooltipVoiceDictation => 'Hääldikteerimine';
+
+  @override
+  String get tooltipAddPhotosVideos => 'Lisa fotosid / videoid';
+
+  @override
+  String get tooltipHideText => 'Peida tekst';
+
+  @override
+  String get tooltipPostColor => 'Postituse värv';
+
+  @override
+  String get manualNoteLabel => 'Käsitsi hinne:';
+
+  @override
+  String get cancelBtn => 'Tühista';
+
+  @override
+  String get manualNoteButton => 'Käsitsi hinne';
+
+  @override
+  String get postAsSouvenir => 'Postita mälestusena';
+
+  @override
+  String get min10WordsOrMediaToActivate =>
+      'Aktiveerimiseks kirjutage vähemalt 10 sõna või lisage meedia.';
+
+  @override
+  String get vipOnlyOption => 'Valik reserveeritud VIP-liikmetele.';
+
+  @override
+  String get saveWithoutAINote => 'Salvesta ilma tehisintellekti hindeta';
+
+  @override
+  String get min10WordsRequired => 'Nõutav vähemalt 10 sõna';
+
+  @override
+  String get analyzeAndRateWithAI => 'Analüüsi ja hinda tehisintellektiga';
+
+  @override
+  String get writeAtLeast10WordsToSave =>
+      'Salvestamiseks kirjutage vähemalt 10 sõna';
+
+  @override
+  String get saveBtn => 'Salvesta';
+
+  @override
+  String get hideThisTextTo => 'Peida see tekst:';
+
+  @override
+  String get noFriendsFound => 'Sõpru ei leitud.';
+
+  @override
+  String get deleteMasking => 'Eemalda peitmine';
+
+  @override
+  String get confirmBtn => 'Kinnita';
+
+  @override
+  String get selectAtLeastOneFriend => 'Valige vähemalt üks sõber';
+
+  @override
+  String get selectTextToHidePrompt =>
+      'Palun valige toimetajas peitmiseks tekst';
+
+  @override
+  String get selectionIsEmpty => 'Valik on tühi';
+
+  @override
+  String get editFriends => 'Muuda sõpru';
+
+  @override
+  String get selectFriends => 'Vali sõbrad';
+
+  @override
+  String get hiddenTextLabel => 'Peidetud tekst:';
+
+  @override
+  String get dailyLimitReachedTitle => 'Päevalimiit on täis';
+
+  @override
+  String get dailyLimitReachedSouvenirDesc =>
+      'Selle mälestuse analüüsi teie autobiograafias ei arvestata.';
+
+  @override
+  String get learnMoreBtn => 'Loe lisa';
+
+  @override
+  String get becomeVipBtn => 'Hakka VIP-iks';
+
+  @override
+  String get souvenirAnalysisDialogTitle => 'Mälestuste analüüs';
+
+  @override
+  String get souvenirAnalysisDialogContent =>
+      'Iga päev analüüsib meie tehisintellekt teie esimest mälestust teie autobiograafia rikastamiseks.\n\nVIP-liikmed saavad KÕIK mälestused analüüsida ilma päevalimiidita.';
+
+  @override
+  String get understoodBtn => 'Sain aru';
+
+  @override
+  String get imageSelectionError => 'Viga piltide valimisel:';
+
+  @override
+  String get youAreNotConnected => 'Te pole sisse logitud.';
+
+  @override
+  String get interestingElementsExtracted =>
+      'Tänaseks on ekstraheeritud huvitavaid elemente!';
+
+  @override
+  String get dailyLimitExtractionVipPrompt =>
+      'Elementide ekstraheerimise päevalimiit on täis. Saage VIP-iks piiramatu ligipääsu jaoks!';
+
+  @override
+  String get souvenirSavedSuccess => 'Mälestus salvestatud!';
+
+  @override
+  String get whatHappenedLabel => 'Mis juhtus?';
+
+  @override
+  String get describePreciousMomentHint =>
+      'Kirjeldage seda väärtuslikku hetke (mainimiseks tippige @)...';
+
+  @override
+  String get dateLabel => 'Kuupäev';
+
+  @override
+  String get qualityLabel => 'Kvaliteet';
+
+  @override
+  String get intensityLabel => 'Intensiivsus';
+
+  @override
+  String get savingProgress => 'Salvestamine...';
+
+  @override
+  String get saveSouvenirBtn => 'Salvesta mälestus';
+
+  @override
+  String get qualiteNostalgie => 'Nostalgia';
+
+  @override
+  String get qualiteJamaisOublie => 'Mitte kunagi unustatud';
+
+  @override
+  String get qualiteBonheur => 'Õnn';
+
+  @override
+  String get souvenirPhotosLabel => 'Mälestuse fotod';
+
+  @override
+  String get noPhotoAdded => 'Fotosid pole lisatud.';
+
+  @override
+  String get colorStandard => 'Standardne';
+
+  @override
+  String get colorPremium => 'Premium';
+
+  @override
+  String get vipBadge => '(VIP)';
+
+  @override
+  String get publicLabel => 'Avalik';
+
+  @override
+  String get privateLabel => 'Privaatne';
+
+  @override
+  String get dictationInProgress => 'Hääldikteerimine käib...';
+
+  @override
+  String get videoBadge => 'VIDEO';
+
+  @override
+  String get dayLiveTitle => 'Otsepäev';
+
+  @override
+  String get editDayTitle => 'Muuda päeva';
+
+  @override
+  String get pleaseWriteSomething => 'Palun kirjutage midagi';
+
+  @override
+  String get daySavedSuccessfully => 'Päev edukalt salvestatud';
+
+  @override
+  String get pleaseSelectAtLeastOneFriend => 'Vali vähemalt üks sõber';
+
+  @override
+  String get timeCapsuleTitle => 'Ajakapsel';
+
+  @override
+  String get timeCapsuleSignInPrompt => 'Kapsli pitseerimiseks logige sisse.';
+
+  @override
+  String get timeCapsuleEmptyMessagePrompt =>
+      'Kirjutage sõnum oma tulevasele minale.';
+
+  @override
+  String get timeCapsuleSealedSuccess => 'Kapsel edukalt pitseeritud!';
+
+  @override
+  String get timeCapsuleSealError => 'Viga pitseerimisel:';
+
+  @override
+  String get timeCapsuleCardDescription =>
+      'Kirjutage sõnum või mälestus oma tulevasele minale. See jääb saladuseks ja pitseerituks valitud kuupäevani.';
+
+  @override
+  String get timeCapsuleMessageLabel => 'Sinu sõnum tulevikku';
+
+  @override
+  String get timeCapsuleHint =>
+      'Mida soovid öelda oma tulevasele minale? Sinu lootused, kahtlused, rõõmud...';
+
+  @override
+  String get timeCapsuleOpeningDate => 'Avamise kuupäev';
+
+  @override
+  String get timeCapsuleSealBtn => 'Pitseeri kapsel';
+
+  @override
+  String get friendsManagementTitle => 'Sõprade haldamine';
+
+  @override
+  String get tabSearch => 'Otsi';
+
+  @override
+  String get tabRequests => 'Taotlused';
+
+  @override
+  String get tabFriends => 'Sõbrad';
+
+  @override
+  String get searchByUsernameHint => 'Otsi kasutajanime järgi';
+
+  @override
+  String get foundInContactsTitle => 'Leitud kontaktidest';
+
+  @override
+  String get peopleYouMayKnowTitle => 'Inimesed, keda võite teada';
+
+  @override
+  String get inviteFriendsTitle => 'Kutsu sõpru';
+
+  @override
+  String get noSuggestionsPrompt =>
+      'Hetkel soovitusi pole. Proovige otsida sõpra!';
+
+  @override
+  String get contactsPermissionPrompt =>
+      'Lubage juurdepääs kontaktidele, et sõpru kergemini leida.';
+
+  @override
+  String get openSettingsBtn => 'Ava seaded';
+
+  @override
+  String get isOnDaytaliaLabel => 'on Daytalias';
+
+  @override
+  String get unnamedContactLabel => 'Nimetu kontakt';
+
+  @override
+  String get unknownNumberLabel => 'Tundmatu number';
+
+  @override
+  String get inviteBtn => 'Kutsu';
+
+  @override
+  String get addFriendBtn => 'Lisa';
+
+  @override
+  String get noFriendRequestsLabel => 'Sõbrakutseid pole';
+
+  @override
+  String get noFriendsYetLabel => 'Teil pole veel sõpru';
+
+  @override
+  String get deleteFriendDialogTitle => 'Eemalda sõber';
+
+  @override
+  String get deleteFriendConfirmMessage =>
+      'Kas olete kindel, et soovite selle sõbra eemaldada?';
+
+  @override
+  String get deleteFriendTooltip => 'Eemalda see sõber';
+
+  @override
+  String get friendRequestAlreadySent => 'Sõbrakutse on juba saadetud';
+
+  @override
+  String get userAlreadySentRequest =>
+      'See kasutaja on teile juba taotluse saatnud.';
+
+  @override
+  String get alreadyFriendsMessage => 'Te olete juba sõbrad';
+
+  @override
+  String get friendRequestSentMessage => 'Sõbrakutse saadetud';
+
+  @override
+  String get friendRequestSendError => 'Viga sõbrakutse saatmisel:';
+
+  @override
+  String get friendAddedMessage => 'Sõber lisatud';
+
+  @override
+  String get requestDeclinedMessage => 'Päring lükati tagasi';
+
+  @override
+  String get friendRemovedSuccess => 'Sõber eemaldatud sinu sõprade seast.';
+
+  @override
+  String get friendDeleteError => 'Viga kustutamisel:';
+
+  @override
+  String get cannotOpenSmsApp => 'SMS-rakendust ei saa avada.';
+
+  @override
+  String get inviteErrorOccurred => 'Kutsumisel tekkis viga.';
+
+  @override
+  String get dailyLikeLimitReached => 'Päevane 5 meeldimise limiit on täis.';
+
+  @override
+  String get likesBlockedSpam => 'Meeldimised blokeeritud rämpsposti tõttu.';
+
+  @override
+  String get spamWarningMessage =>
+      'Rämpsposti hoiatus. Klõpsake südameikoonil.';
+
+  @override
+  String get peopleWhoLikedProfile => 'Inimesed, kellele see profiil meeldis';
+
+  @override
+  String get noOneLikedYet =>
+      'Keegi pole veel seda profiili meeldivaks märkinud.';
+
+  @override
+  String get qualityOfLifeLabel => 'Elukvaliteet';
+
+  @override
+  String get loyaltyModeLabel => 'Lojaalsusrežiim';
+
+  @override
+  String get autobiographyIsPrivate =>
+      'Selle kasutaja autobiograafia on privaatne.';
+
+  @override
+  String get hideAutobiographyBtn => 'Peida autobiograafia';
+
+  @override
+  String get viewAutobiographyBtn => 'Vaata autobiograafiat';
+
+  @override
+  String get autobiographyNoChapters =>
+      'Sellel autobiograafial pole veel peatükke.';
+
+  @override
+  String get chapterTitle => 'Peatükk';
+
+  @override
+  String get todayJourneeTitle => 'Tänane päev';
+
+  @override
+  String get noJourneePublishedToday => 'Täna pole ühtegi päeva avaldatud.';
+
+  @override
+  String get reportUserMenu => 'Teata';
+
+  @override
+  String get removeFriendMenu => 'Eemalda sõber';
+
+  @override
+  String get blockUserMenu => 'Blokeeri';
+
+  @override
+  String get reportUserDialogTitle => 'Teata kasutajast';
+
+  @override
+  String get reportedToModeration => 'Profiilist teatati moderaatoritele.';
+
+  @override
+  String get blockUserDialogTitle => 'Kas blokeerida see kasutaja?';
+
+  @override
+  String get blockUserDialogContent =>
+      'Sa ei näe enam selle kasutaja postitusi ja ta ei saa sinu profiiliga suhelda.';
+
+  @override
+  String get userBlockedMessage => 'See kasutaja on blokeeritud.';
+
+  @override
+  String get removeFriendDialogTitle => 'Kas eemaldada see sõber?';
+
+  @override
+  String get removeFriendDialogContent =>
+      'Seda kasutajat pole enam sinu sõprade nimekirjas.';
+
+  @override
+  String get friendRemovedMessage => 'Sõber on eemaldatud.';
+
+  @override
+  String get selectItemToPin => 'Valige kinnitatav üksus';
+
+  @override
+  String get nothingToPinForDate =>
+      'Selle kuupäeva jaoks pole midagi kinnitada.';
+
+  @override
+  String get analyzeMonthWithIa => 'Kuu tehisintellekti analüüs';
+
+  @override
+  String get aiAnalysisInProgress => 'Tehisintellekti analüüs on pooleli...';
+
+  @override
+  String get noDataToAnalyzeMonth =>
+      'Selle kuu kohta pole analüüsimiseks andmeid.';
+
+  @override
+  String get memoriesForDate => 'Mälestused kuupäevalt';
+
+  @override
+  String get noMemoriesForDate => 'Sellel kuupäeval pole mälestusi';
+
+  @override
+  String get similarJourneesTitle => 'Sarnased päevad';
+
+  @override
+  String get searchSimilarJourneesBtn => 'Otsi sarnaseid päevi';
+
+  @override
+  String get updateSimilarJourneesBtn => 'Uuenda';
+
+  @override
+  String get alreadyModifiedTodayMessage =>
+      'Oled seda üksust täna juba muutnud.';
+
+  @override
+  String get memoryDeletedSuccess => 'Mälestus edukalt kustutatud';
+
+  @override
+  String get myAutobiographyTitle => 'Minu autobiograafia';
+
+  @override
+  String get exportAutobiographyTooltip => 'Ekspordi (PDF / Word)';
+
+  @override
+  String get viewChaptersTooltip => 'Vaata peatükke';
+
+  @override
+  String get viewThemesTooltip => 'Vaata teemasid';
+
+  @override
+  String get visibilityLabel => 'Nähtavus:';
+
+  @override
+  String get themeTreeEmptyTitle => 'Biograafilisi teemasid pole';
+
+  @override
+  String get themeTreeEmptySubtitle =>
+      'Kirjuta päevi, et tehisintellekt saaks automaatselt luua sinu teemapuu.';
+
+  @override
+  String get editManuallyTooltip => 'Muuda käsitsi';
+
+  @override
+  String get saveChapterTooltip => 'Salvesta';
+
+  @override
+  String get readFullScreenTooltip => 'Loe täisekraanil';
+
+  @override
+  String get readingModeTitle => 'Lugemisrežiim';
+
+  @override
+  String get exportAutobiographyTitle => 'Ekspordi minu autobiograafia';
+
+  @override
+  String get exportPdfOption => 'PDF-vorming (Prinditav / Raamat)';
+
+  @override
+  String get exportDocxOption => 'Microsoft Wordi vorming (.docx)';
+
+  @override
+  String get noChaptersToExport => 'Eksporditavaid kirjutatud peatükke pole.';
+
+  @override
+  String get allThemesRadio => 'Kõik teemad';
+
+  @override
+  String get allThemesSubtitle => 'Kasutab kõiki lugusid';
+
+  @override
+  String get specificThemesRadio => 'Konkreetsed teemad';
+
+  @override
+  String get specificThemesSubtitle => 'Märgi kaasatavad teemad';
+
+  @override
+  String get customInstructionRadio => 'Vaba / kohandatud juhis';
+
+  @override
+  String get customInstructionSubtitle => 'Nutikas tehisintellekti valik';
+
+  @override
+  String get customInstructionHint => 'Nt keskendu minu ülikooliaastatele...';
+
+  @override
+  String get rewriteSelectionBtn => 'Kirjuta valik ümber';
+
+  @override
+  String get completeChapterBtn => 'Täienda';
+
+  @override
+  String get generateChapterBtn => 'Genereeri';
+
+  @override
+  String get regenerateChapterBtn => 'Taasgenereeri';
+
+  @override
+  String get chapterGeneratedSuccess => 'Peatükk edukalt koostatud!';
+
+  @override
+  String get insertImageAtCursor => 'Sisesta pilt kursori kohale';
+
+  @override
+  String get noPhotosFoundInPosts => 'Sinu postitustest ei leitud fotosid.';
+
+  @override
+  String get noResultsFound => 'Tulemusi ei leitud';
+
+  @override
+  String get modifyBtn => 'Muuda';
+
+  @override
+  String get deleteBtn => 'Kustuta';
+
+  @override
+  String get publicPost => 'Avalik';
+
+  @override
+  String get privatePost => 'Privaatne';
+
+  @override
+  String get myCountry => 'Minu riik';
+
+  @override
+  String get allCountries => 'Kõik riigid';
+
+  @override
+  String get disableFilter => 'Lülita filter välja';
+
+  @override
+  String get recommendationsTitle => 'Soovitused';
+
+  @override
+  String get loyaltyOn => 'Lojaalsus Sees';
+
+  @override
+  String get loyaltyOff => 'Lojaalsus Väljas';
+
+  @override
+  String get aiOn => 'Tehisintellekt Sees';
+
+  @override
+  String get aiOff => 'Tehisintellekt Väljas';
+
+  @override
+  String get availableInDays => 'Saadaval mõne päeva pärast';
+
+  @override
+  String get updateAnalysis => 'Uuenda analüüsi';
+
+  @override
+  String get allElementsAnalyzed =>
+      'Kõik selle kuu üksused on juba analüüsitud.';
+
+  @override
+  String get timeOrder => 'Ajaline järjestus';
+
+  @override
+  String get typeAndEmotion => 'Tüüp ja emotsioon';
+
+  @override
+  String get statusAndRating => 'Olek ja hinnang';
+
+  @override
+  String get allFilter => 'Kõik';
+
+  @override
+  String get ratingAbove80 => 'Hinnang ≥ 80%';
+
+  @override
+  String get rating50to80 => 'Hinnang 50-79%';
+
+  @override
+  String get withEmoji => 'Emotikoniga';
+
+  @override
+  String get anonymousUser => 'Anonüümne';
+
+  @override
+  String get meUser => 'Mina';
+
+  @override
+  String get onboardingTutorialMenu => 'Tutvustav juhend';
+
+  @override
+  String get feelingFilter => 'Enesetunne';
+
+  @override
+  String get dayQualityFilter => 'Päeva kvaliteet';
+
+  @override
+  String get relookAppHere => 'Kohanda rakendust siin';
+
+  @override
+  String get notifFriendsPosts => 'Sõprade postitused';
+
+  @override
+  String get notifFriendRequests => 'Sõbrakutsed';
+
+  @override
+  String get notifCommentsOnPosts => 'Kommentaarid minu postitustel';
+
+  @override
+  String get notifMentionsTags => 'Mainimised ja sildid';
+
+  @override
+  String get notifDailyReminders => 'Igapäevased meeldetuletused';
+
+  @override
+  String get publicProfileBackground => 'Avaliku profiili taust';
+
+  @override
+  String get enableBlurOnCards => 'Luba kaartidel hägusus';
+
+  @override
+  String get cardDesign => 'Kaartide kujundus';
+
+  @override
+  String get cardColorLabel => 'Kaardi värv';
+
+  @override
+  String get forceGlobalColors => 'Sunni globaalsed värvid';
+
+  @override
+  String get animationSpeed => 'Animatsiooni kiirus';
+
+  @override
+  String get cardSize => 'Kaardi suurus';
+
+  @override
+  String get blueDefault => 'Sinine (vaikimisi)';
+
+  @override
+  String get upgradeToVip => 'Uuenda Daytalia VIP-iks';
+
+  @override
+  String get sevenDaysFreeTrial =>
+      '7 päeva tasuta prooviperioodi, seejärel 1,99 €/kuu';
+
+  @override
+  String get vipPriceDescription =>
+      '1,99 €/kuu • Ilma kohustuseta • Tühista igal ajal';
+
+  @override
+  String get vipBenefitsIncluded => 'Kõik eelised on kaasas';
+
+  @override
+  String get photoUpdated => 'Foto uuendatud';
+
+  @override
+  String get bioUpdated => 'Biograafia uuendatud';
+
+  @override
+  String get pinnedItemsUpdated => 'Kinnitatud üksused uuendatud';
+
+  @override
+  String get newDay => 'Uus päev';
+
+  @override
+  String get editDay => 'Muuda päeva';
+
+  @override
+  String get repostDay => 'Avalda päev uuesti';
+
+  @override
+  String get manageMasking => 'Halda peitmisi';
+
+  @override
+  String get writeDayHerePlaceholder => 'Kirjuta oma päevast siia...';
+
+  @override
+  String get writeToConfirm => 'Sisestage kinnitamiseks';
+
+  @override
+  String get minWordsRequired => 'Nõutav minimaalne sõnade arv';
+
+  @override
+  String get chapterAiDialogTitle => 'Tehisintellektiga peatüki loomine';
+
+  @override
+  String get cooldownInProgress => 'Ooteaeg on käimas';
+
+  @override
+  String get cooldownExplanation => 'Enne uut loomist oodake veidi.';
+
+  @override
+  String get diffDeleted => 'Kustutatud';
+
+  @override
+  String get diffAdded => 'Lisatud';
+
+  @override
+  String get diffAccept => 'Nõustu';
+
+  @override
+  String get diffReject => 'Lükka tagasi';
+
+  @override
+  String get diffAcceptedSuccess => 'Muudatused edukalt rakendatud!';
+
+  @override
+  String get pinnedDaysTitle => 'Kinnitatud päevad';
+
+  @override
+  String get pinnedMemoriesTitle => 'Kinnitatud mälestused';
+
+  @override
+  String get friendsStat => 'Sõbrad';
+
+  @override
+  String get mutualFriendsStat => 'Ühised sõbrad';
+
+  @override
+  String get whatDoYouWantToAdd => 'Mida soovid lisada?';
+
+  @override
+  String get tellMyDay => 'Räägi minu päevast';
+
+  @override
+  String get tellAMemory => 'Räägi mälestus';
+
+  @override
+  String get liveDay => 'Reaalajas päev';
+
+  @override
+  String get timeCapsuleAddOption => 'Ajakapsel';
+
+  @override
+  String get accountPendingValidation => 'Konto ootab kinnitamist';
+
+  @override
+  String get checkValidation => 'Kontrolli kinnitust';
+}

@@ -1,11 +1,14 @@
 // lib/main.dart
 
 import 'dart:async';
+import 'dart:io';
+import 'package:purchases_flutter/purchases_flutter.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -21,6 +24,9 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'inscription_page.dart';
 import 'onboarding_tutorial_page.dart';
 import 'theme_manager.dart';
+import 'time_capsule_page.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'l10n/app_localizations.dart';
 
 class RestartWidget extends StatefulWidget {
   final Widget child;
@@ -63,9 +69,32 @@ class _RestartWidgetState extends State<RestartWidget> {
   }
 }
 
-void main() async {
+Future<void> initializeRevenueCat() async {
+  String apiKey;
+  if (Platform.isIOS) {
+    apiKey = 'test_WEeylCgExhgCmPGXCJGVgTMkFko';
+  } else if (Platform.isAndroid) {
+    apiKey = 'goog_nvhIxgVLbFDJTOhNYhcogODWmzv';
+  } else {
+    return;
+  }
+
+  await Purchases.configure(PurchasesConfiguration(apiKey));
+}
+
+Future<void> main() async {
+  // 1. Initialiser le binding avant toute opération asynchrone liée à Flutter
   WidgetsFlutterBinding.ensureInitialized();
   debugPrint('[BOOT] WidgetsFlutterBinding initialized');
+
+  // Initialisation de RevenueCat
+  await initializeRevenueCat();
+
+  // 2. Charger les préférences de thème et langue IMMÉDIATEMENT
+  await _loadInitialAppBrightness();
+  await _loadInitialAppLocale();
+  debugPrint('[BOOT] Initial brightness and locale loaded');
+
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
     debugPrint('Flutter error at startup: ${details.exceptionAsString()}');
@@ -80,24 +109,48 @@ void main() async {
   try {
     debugPrint('[BOOT] Initializing locale data fr_FR');
     await initializeDateFormatting('fr_FR', null);
-    debugPrint('[BOOT] Locale data initialized');
 
     debugPrint('[BOOT] Initializing Firebase app');
-    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-    debugPrint('[BOOT] Firebase app initialized');
-
-    debugPrint('[BOOT] Applying FirebaseAuth testing settings');
-    await FirebaseAuth.instance.setSettings(
-      appVerificationDisabledForTesting: true,
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
     );
-    debugPrint('[BOOT] FirebaseAuth settings applied (appVerificationDisabledForTesting=true)');
+
+    // --- ACTIVATION FIREBASE APP CHECK ---
+    await FirebaseAppCheck.instance.activate(
+      androidProvider:
+          kReleaseMode ? AndroidProvider.playIntegrity : AndroidProvider.debug,
+      appleProvider:
+          kReleaseMode ? AppleProvider.deviceCheck : AppleProvider.debug,
+    );
+    debugPrint('[BOOT] Firebase App Check activé');
+
+  // Lier automatiquement tout utilisateur Firebase (connexion/déconnexion) à RevenueCat
+    FirebaseAuth.instance.authStateChanges().listen((User? user) async {
+      try {
+        if (user != null) {
+          await Purchases.logIn(user.uid);
+        } else {
+          if (!await Purchases.isAnonymous) {
+            await Purchases.logOut();
+          }
+        }
+      } catch (e) {
+        debugPrint('RevenueCat user sync error: $e');
+      }
+    });
+
+    // Activation du cache hors-ligne natif avec taille illimitée
+    FirebaseFirestore.instance.settings = const Settings(
+      persistenceEnabled: true,
+      cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
+    );
+
+    if (kDebugMode) {
+      // Optionnel : ne pas forcer en release pour permettre la vérification SMS réelle
+    }
 
     debugPrint('[BOOT] Registering Firebase Messaging background handler');
     FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
-
-    debugPrint('[BOOT] Loading initial app brightness');
-    await _loadInitialAppBrightness();
-    debugPrint('[BOOT] Initial brightness loaded');
 
     debugPrint('[BOOT] Running app');
     runApp(const RestartWidget(child: MyApp()));
@@ -116,59 +169,192 @@ void main() async {
 Future<void> _loadInitialAppBrightness() async {
   try {
     debugPrint('[THEME] Loading theme preference from SharedPreferences');
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    String? themeMode = prefs.getString('themeMode');
-    debugPrint('[THEME] themeMode in prefs: $themeMode');
-    Brightness loadedBrightness;
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final String? themeMode = prefs.getString('themeMode');
+
+    Brightness resolvedBrightness;
     if (themeMode == 'dark') {
-      loadedBrightness = Brightness.dark;
+      resolvedBrightness = Brightness.dark;
     } else if (themeMode == 'light') {
-      loadedBrightness = Brightness.light;
+      resolvedBrightness = Brightness.light;
     } else {
-      // Par défaut utiliser le thème du système du téléphone
-      loadedBrightness = WidgetsBinding.instance.platformDispatcher.platformBrightness;
+      // Récupération de la luminosité système actuelle
+      resolvedBrightness =
+          WidgetsBinding.instance.platformDispatcher.platformBrightness;
     }
-    appBrightnessNotifier.value = loadedBrightness;
-    debugPrint('[THEME] Applied brightness: ${loadedBrightness.name}');
+
+    appBrightnessNotifier.value = resolvedBrightness;
+    debugPrint('[THEME] Applied brightness: ${resolvedBrightness.name}');
   } catch (e) {
     debugPrint('[THEME] Erreur de chargement du thème initial: $e');
-    // En cas d'erreur, utiliser le thème du système
-    appBrightnessNotifier.value = WidgetsBinding.instance.platformDispatcher.platformBrightness;
+    // Fallback sécurisé
+    appBrightnessNotifier.value =
+        WidgetsBinding.instance.platformDispatcher.platformBrightness;
+  }
+}
+
+String _resolveLanguageCode(String lang) {
+  final l = lang.trim().toLowerCase();
+  switch (l) {
+    case 'français':
+    case 'fr':
+      return 'fr';
+    case 'english':
+    case 'en':
+      return 'en';
+    case 'español':
+    case 'es':
+      return 'es';
+    case 'deutsch':
+    case 'de':
+      return 'de';
+    case 'italiano':
+    case 'it':
+      return 'it';
+    case 'português':
+    case 'pt':
+      return 'pt';
+    case 'nederlands':
+    case 'nl':
+      return 'nl';
+    case 'русский':
+    case 'ru':
+      return 'ru';
+    case 'polski':
+    case 'pl':
+      return 'pl';
+    case 'українська':
+    case 'uk':
+      return 'uk';
+    case 'svenska':
+    case 'sv':
+      return 'sv';
+    case 'dansk':
+    case 'da':
+      return 'da';
+    case 'norsk':
+    case 'nb':
+    case 'no':
+      return 'nb';
+    case 'suomi':
+    case 'fi':
+      return 'fi';
+    case 'ελληνικά':
+    case 'el':
+      return 'el';
+    case 'čeština':
+    case 'cs':
+      return 'cs';
+    case 'română':
+    case 'ro':
+      return 'ro';
+    case 'magyar':
+    case 'hu':
+      return 'hu';
+    case 'türkçe':
+    case 'tr':
+      return 'tr';
+    case 'български':
+    case 'bg':
+      return 'bg';
+    case 'hrvatski':
+    case 'hr':
+      return 'hr';
+    case 'српски':
+    case 'sr':
+      return 'sr';
+    case 'slovenčina':
+    case 'sk':
+      return 'sk';
+    case 'lietuvių':
+    case 'lt':
+      return 'lt';
+    case 'latviešu':
+    case 'lv':
+      return 'lv';
+    case 'eesti':
+    case 'et':
+      return 'et';
+    case 'slovenščina':
+    case 'sl':
+      return 'sl';
+    case 'shqip':
+    case 'sq':
+      return 'sq';
+    case 'bosanski':
+    case 'bs':
+      return 'bs';
+    case 'македонски':
+    case 'mk':
+      return 'mk';
+    case 'íslenska':
+    case 'is':
+      return 'is';
+    case 'català':
+    case 'ca':
+      return 'ca';
+    default:
+      return l;
+  }
+}
+
+Future<void> _loadInitialAppLocale() async {
+  try {
+    debugPrint('[LOCALE] Loading locale preference from SharedPreferences');
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final String? savedLang = prefs.getString('selectedLanguage');
+    if (savedLang != null && savedLang.isNotEmpty) {
+      final code = _resolveLanguageCode(savedLang);
+      appLocaleNotifier.value = Locale(code);
+    } else {
+      final systemLocale =
+          WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+      final supportedCodes =
+          AppLocalizations.supportedLocales.map((l) => l.languageCode).toSet();
+      if (supportedCodes.contains(systemLocale)) {
+        appLocaleNotifier.value = Locale(systemLocale);
+      } else {
+        appLocaleNotifier.value = const Locale('fr');
+      }
+    }
+    debugPrint('[LOCALE] Applied locale: ${appLocaleNotifier.value.languageCode}');
+  } catch (e) {
+    debugPrint('[LOCALE] Erreur de chargement de la langue initiale: $e');
+    appLocaleNotifier.value = const Locale('fr');
   }
 }
 
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  debugPrint('[FCM][BG] Message recu: id=${message.messageId}, title=${message.notification?.title}');
+  debugPrint(
+    '[FCM][BG] Message recu: id=${message.messageId}, title=${message.notification?.title}',
+  );
 }
 
-class MyApp extends StatefulWidget {
+class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
   @override
-  State<MyApp> createState() => _MyAppState();
-}
-
-class _MyAppState extends State<MyApp> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      unawaited(initializePushServices());
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<Brightness>(
-      valueListenable: appBrightnessNotifier,
-      builder: (context, brightness, child) {
-        final isDarkMode = brightness == Brightness.dark;
-        return MaterialApp(
-          title: 'Daytalia',
-          theme: isDarkMode ? ThemeData.dark() : ThemeData.light(),
-          home: const AuthWrapper(),
-          debugShowCheckedModeBanner: false,
+    return ValueListenableBuilder<Locale>(
+      valueListenable: appLocaleNotifier,
+      builder: (context, currentLocale, _) {
+        return ValueListenableBuilder<Brightness>(
+          valueListenable: appBrightnessNotifier,
+          builder: (context, brightness, child) {
+            final isDarkMode = brightness == Brightness.dark;
+            return MaterialApp(
+              title: 'Daytalia',
+              locale: currentLocale,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              themeMode: isDarkMode ? ThemeMode.dark : ThemeMode.light,
+              theme: AppTheme.lightTheme,
+              darkTheme: AppTheme.darkTheme,
+              home: const AuthWrapper(),
+              debugShowCheckedModeBanner: false,
+            );
+          },
         );
       },
     );
@@ -193,7 +379,8 @@ class _StartupErrorPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = MediaQuery.of(context).platformBrightness == Brightness.dark;
-    final background = isDark ? const Color(0xFF0F1116) : const Color(0xFFF6F9FF);
+    final background =
+        isDark ? const Color(0xFF0F1116) : const Color(0xFFF6F9FF);
     final cardBackground = isDark ? const Color(0xFF1A2030) : Colors.white;
     final textColor = isDark ? Colors.white : Colors.black87;
 
@@ -221,7 +408,11 @@ class _StartupErrorPage extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.error_outline, color: Colors.red.shade400, size: 52),
+                    Icon(
+                      Icons.error_outline,
+                      color: Colors.red.shade400,
+                      size: 52,
+                    ),
                     const SizedBox(height: 16),
                     Text(
                       'Daytalia n’a pas pu démarrer',
@@ -302,7 +493,7 @@ class AuthWrapper extends StatelessWidget {
               }
 
               if (!userDocSnapshot.hasData || !userDocSnapshot.data!.exists) {
-                return const InscriptionPage();
+                return const InscriptionPage(initialFlow: AuthFlow.newUserInfo);
               }
 
               final userData =
@@ -312,9 +503,7 @@ class AuthWrapper extends StatelessWidget {
                   userData['recoveryStatus'] == 'pending';
 
               if (accountBlocked) {
-                return AccountBlockedPage(
-                  userId: authSnapshot.data!.uid,
-                );
+                return AccountBlockedPage(userId: authSnapshot.data!.uid);
               }
 
               return const AppInitializer(child: HomeBarrePage());
@@ -365,10 +554,11 @@ class _AccountBlockedPageState extends State<AccountBlockedPage> {
   Future<void> _refreshStatus() async {
     setState(() => _loading = true);
     try {
-      final doc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(widget.userId)
-          .get();
+      final doc =
+          await FirebaseFirestore.instance
+              .collection('users')
+              .doc(widget.userId)
+              .get();
       final data = doc.data() ?? {};
       final bool stillBlocked =
           data['accountBlocked'] == true || data['recoveryStatus'] == 'pending';
@@ -376,7 +566,9 @@ class _AccountBlockedPageState extends State<AccountBlockedPage> {
       if (!mounted) return;
       if (!stillBlocked) {
         Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const AppInitializer(child: HomeBarrePage())),
+          MaterialPageRoute(
+            builder: (_) => const AppInitializer(child: HomeBarrePage()),
+          ),
           (_) => false,
         );
       }
@@ -425,11 +617,16 @@ class _AccountBlockedPageState extends State<AccountBlockedPage> {
                         ),
                         borderRadius: BorderRadius.circular(24),
                       ),
-                      child: const Icon(Icons.lock_outline, color: Colors.white, size: 40),
+                      child: const Icon(
+                        Icons.lock_outline,
+                        color: Colors.white,
+                        size: 40,
+                      ),
                     ),
                     const SizedBox(height: 18),
                     Text(
-                      'Compte en attente de validation',
+                      AppLocalizations.of(context)?.accountPendingValidation ??
+                          'Compte en attente de validation',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 22,
@@ -439,9 +636,13 @@ class _AccountBlockedPageState extends State<AccountBlockedPage> {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      'Votre demande de récupération a été enregistrée. Le compte sera débloqué dès que vous validez la demande dans Firebase.',
+                      AppLocalizations.of(context)?.authRecoveryEmailNotice ??
+                          'Votre demande de récupération a été enregistrée. Le compte sera débloqué dès que vous validez la demande dans Firebase.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: isDarkMode ? Colors.white70 : Colors.black54, height: 1.4),
+                      style: TextStyle(
+                        color: isDarkMode ? Colors.white70 : Colors.black54,
+                        height: 1.4,
+                      ),
                     ),
                     const SizedBox(height: 24),
                     SizedBox(
@@ -451,12 +652,20 @@ class _AccountBlockedPageState extends State<AccountBlockedPage> {
                           backgroundColor: Colors.blue.shade700,
                           foregroundColor: Colors.white,
                           minimumSize: const Size(double.infinity, 52),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
                         ),
                         onPressed: _loading ? null : _refreshStatus,
-                        child: _loading
-                            ? const CircularProgressIndicator(color: Colors.white)
-                            : const Text('Vérifier la validation'),
+                        child:
+                            _loading
+                                ? const CircularProgressIndicator(
+                                  color: Colors.white,
+                                )
+                                : Text(
+                                  AppLocalizations.of(context)?.checkValidation ??
+                                      'Vérifier la validation',
+                                ),
                       ),
                     ),
                   ],
@@ -570,85 +779,119 @@ class _HomeBarrePageState extends State<HomeBarrePage>
   void _showAddOptionsDialog() {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
       ),
       builder: (BuildContext context) {
         final isDarkMode = appBrightnessNotifier.value == Brightness.dark;
         final Color dialogBackgroundColor =
-            isDarkMode ? const Color(0xFF1E1E1E) : Colors.white;
+            isDarkMode ? const Color(0xFF000000) : Colors.white;
         final Color textColor = isDarkMode ? Colors.white : Colors.black;
         final Color buttonBackgroundColor =
-            isDarkMode ? Colors.grey[800]! : Colors.blue.shade50;
+            isDarkMode ? const Color(0xFF18181B) : Colors.blue.shade50;
         final Color buttonIconColor = isDarkMode ? Colors.white : Colors.blue;
         final Color buttonTextColor = isDarkMode ? Colors.white : Colors.blue;
 
-        return Container(
-          height: 250,
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: dialogBackgroundColor,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(25)),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                'Que voulez-vous ajouter ?',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: textColor,
-                ),
-              ),
-              const SizedBox(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        return SafeArea(
+          child: Container(
+            constraints: const BoxConstraints(maxHeight: 400),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+            decoration: BoxDecoration(
+              color: dialogBackgroundColor,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(25)),
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    child: _buildOptionButton(
-                      icon: Icons.calendar_today,
-                      label: 'Raconter\nsa journée',
-                      onTap: () {
-                        Navigator.pop(context);
-                        _navigateToRaconterJournee();
-                      },
-                      backgroundColor: buttonBackgroundColor,
-                      iconColor: buttonIconColor,
-                      textColor: buttonTextColor,
+                  Text(
+                    AppLocalizations.of(context)?.whatDoYouWantToAdd ??
+                        'Que voulez-vous ajouter ?',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: textColor,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _buildOptionButton(
-                      icon: Icons.memory,
-                      label: 'Raconter\nun souvenir',
-                      onTap: () {
-                        Navigator.pop(context);
-                        _navigateToRaconterSouvenir();
-                      },
-                      backgroundColor: buttonBackgroundColor,
-                      iconColor: buttonIconColor,
-                      textColor: buttonTextColor,
-                    ),
+                  const SizedBox(height: 22),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      Expanded(
+                        child: _buildOptionButton(
+                          icon: Icons.calendar_today,
+                          label: AppLocalizations.of(context)?.tellMyDay ??
+                              'Raconter sa journée',
+                          onTap: () {
+                            Navigator.pop(context);
+                            _navigateToRaconterJournee();
+                          },
+                          backgroundColor: buttonBackgroundColor,
+                          iconColor: buttonIconColor,
+                          textColor: buttonTextColor,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _buildOptionButton(
+                          icon: Icons.memory,
+                          label: AppLocalizations.of(context)?.tellAMemory ??
+                              'Raconter un souvenir',
+                          onTap: () {
+                            Navigator.pop(context);
+                            _navigateToRaconterSouvenir();
+                          },
+                          backgroundColor: buttonBackgroundColor,
+                          iconColor: buttonIconColor,
+                          textColor: buttonTextColor,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _buildOptionButton(
-                      icon: Icons.live_tv,
-                      label: 'Journée\nen direct',
-                      onTap: () {
-                        Navigator.pop(context);
-                        _navigateToJourneeEnDirect();
-                      },
-                      backgroundColor: buttonBackgroundColor,
-                      iconColor: buttonIconColor,
-                      textColor: buttonTextColor,
-                    ),
+                  const SizedBox(height: 14),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      Expanded(
+                        child: _buildOptionButton(
+                          icon: Icons.live_tv,
+                          label: AppLocalizations.of(context)?.liveDay ??
+                              'Journée en direct',
+                          onTap: () {
+                            Navigator.pop(context);
+                            _navigateToJourneeEnDirect();
+                          },
+                          backgroundColor: buttonBackgroundColor,
+                          iconColor: buttonIconColor,
+                          textColor: buttonTextColor,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _buildOptionButton(
+                          icon: Icons.hourglass_top_rounded,
+                          label: AppLocalizations.of(context)?.timeCapsuleAddOption ??
+                              'Capsule Temporelle',
+                          onTap: () {
+                            Navigator.pop(context);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const TimeCapsulePage(),
+                              ),
+                            );
+                          },
+                          backgroundColor: buttonBackgroundColor,
+                          iconColor: buttonIconColor,
+                          textColor: buttonTextColor,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
+            ),
           ),
         );
       },
@@ -788,18 +1031,18 @@ class _HomeBarrePageState extends State<HomeBarrePage>
                                 selectedItemColor: selectedItemColor,
                                 unselectedItemColor: unselectedItemColor,
                                 showUnselectedLabels: false,
-                                items: const <BottomNavigationBarItem>[
+                                items: <BottomNavigationBarItem>[
                                   BottomNavigationBarItem(
-                                    icon: Icon(Icons.home),
-                                    label: 'Accueil',
+                                    icon: const Icon(Icons.home),
+                                    label: AppLocalizations.of(context)?.navHome ?? 'Accueil',
                                   ),
                                   BottomNavigationBarItem(
-                                    icon: Icon(Icons.add_circle),
-                                    label: 'Ajouter',
+                                    icon: const Icon(Icons.add_circle),
+                                    label: AppLocalizations.of(context)?.navAdd ?? 'Ajouter',
                                   ),
                                   BottomNavigationBarItem(
-                                    icon: Icon(Icons.person),
-                                    label: 'Memories',
+                                    icon: const Icon(Icons.person),
+                                    label: AppLocalizations.of(context)?.navMemories ?? 'Memories',
                                   ),
                                 ],
                                 currentIndex: _selectedIndex,

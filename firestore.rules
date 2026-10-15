@@ -1,0 +1,211 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- FONCTIONS UTILITAIRES ---
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isVipUser() {
+      return getUserData().get('isVip', false) == true;
+    }
+
+    // Compte le nombre d'épingles réelles (ignore les nulls)
+    function countNonNullPins(list) {
+      return list.removeAll([null]).size();
+    }
+
+    // --- 1. PROFILS UTILISATEURS ---
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+
+      // Création initiale
+      allow create: if isOwner(userId)
+                    && request.resource.data.get('isVip', false) == false
+                    && request.resource.data.get('accountBlocked', false) == false;
+
+      // Mise à jour du profil par le propriétaire
+      allow update: if (isOwner(userId)
+                    // Champs réservés exclusivement aux Cloud Functions
+                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+                      'isVip', 
+                      'lastAutobiographyUpdate', 
+                      'lastIaAnalysisUpdate', 
+                      'accountBlocked', 
+                      'recoveryStatus'
+                    ])
+                    // Vérification du quota d'épingles non-nulles pour les non-VIP
+                    && (
+                      !request.resource.data.diff(resource.data).affectedKeys().hasAny(['pinnedJournees', 'pinnedSouvenirs'])
+                      || isVipUser()
+                      || (
+                        countNonNullPins(request.resource.data.get('pinnedJournees', [])) <= 3 &&
+                        countNonNullPins(request.resource.data.get('pinnedSouvenirs', [])) <= 3
+                      )
+                    ))
+                    // Permet l'incrémentation du likeCount par autrui UNIQUEMENT via la règle ci-dessous
+                    || (
+                      isAuthenticated() 
+                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount'])
+                      && request.resource.data.likeCount == resource.data.get('likeCount', 0) + 1
+                    );
+
+      // Autorise l'utilisateur à supprimer son propre compte
+      allow delete: if isOwner(userId);
+
+      // Likes d'un profil
+      match /likes/{likerId} {
+        allow read: if isAuthenticated();
+        allow create, update: if isAuthenticated() && request.auth.uid == likerId && likerId != userId;
+        allow delete: if isAuthenticated() && request.auth.uid == likerId;
+      }
+      
+      // Chapitres de l'autobiographie
+      match /chapters/{chapterId} {
+        allow read: if isAuthenticated() && (
+          isOwner(userId) || 
+          get(/databases/$(database)/documents/users/$(userId)).data.get('isAutobiographiePublic', true) == true
+        );
+        allow write: if isOwner(userId);
+      }
+
+      // Thèmes biographiques
+      match /themes_biographiques/{themeId}/{document=**} {
+        allow read, write: if isOwner(userId);
+      }
+
+      // Catégories et éléments
+      match /categories_elements/{catId}/{document=**} {
+        allow read, write: if isOwner(userId);
+      }
+
+      // Sous-collection sécurisée pour le texte privé/masqué
+      match /private_journees/{docId} {
+        allow read, write, delete: if isOwner(userId);
+      }
+    }
+
+    // --- 2. JOURNÉES ---
+    match /journees/{journeeId} {
+      allow read: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid ||
+        resource.data.estPublic == true
+      );
+
+      allow create: if isAuthenticated() 
+                    && request.resource.data.userId == request.auth.uid
+                    && (
+                      isVipUser() 
+                      || request.resource.data.get('cardColor', null) == null
+                      || !request.resource.data.cardColor.matches('orange|jaune|violet|rose|blanc')
+                    );
+
+      // L'auteur peut tout modifier, MAIS les autres utilisateurs peuvent modifier UNIQUEMENT 'reactions'
+      allow update: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid ||
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+      );
+
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+
+      match /comments/{commentId} {
+        allow read: if isAuthenticated();
+        allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+        allow delete: if isAuthenticated() && (
+          resource.data.userId == request.auth.uid || 
+          get(/databases/$(database)/documents/journees/$(journeeId)).data.userId == request.auth.uid
+        );
+      }
+    }
+
+    // --- 3. SOUVENIRS ---
+    match /souvenirs/{souvenirId} {
+      allow read: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid ||
+        resource.data.estPublic == true
+      );
+
+      allow create: if isAuthenticated() 
+                    && request.resource.data.userId == request.auth.uid
+                    && (
+                      isVipUser() 
+                      || request.resource.data.get('cardColor', null) == null
+                      || !request.resource.data.cardColor.matches('orange|jaune|violet|rose|blanc')
+                    );
+
+      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    // --- 4. AMIS & DEMANDES ---
+    match /friend_requests/{requestId} {
+      allow read: if isAuthenticated() && (
+        resource.data.receiverId == request.auth.uid || 
+        resource.data.senderId == request.auth.uid
+      );
+      allow create: if isAuthenticated() && request.resource.data.senderId == request.auth.uid;
+      allow update, delete: if isAuthenticated() && (
+        resource.data.receiverId == request.auth.uid || 
+        resource.data.senderId == request.auth.uid
+      );
+    }
+
+    match /friends/{friendshipId} {
+      allow read: if isAuthenticated() && request.auth.uid in resource.data.users;
+      allow write: if isAuthenticated() && request.auth.uid in request.resource.data.users;
+      allow delete: if isAuthenticated() && request.auth.uid in resource.data.users;
+    }
+
+    // --- 5. CAPSULES TEMPORELLES (Strictement privées jusqu'à la date d'ouverture) ---
+    match /time_capsules/{capsuleId} {
+      allow read: if isAuthenticated() 
+                  && resource.data.userId == request.auth.uid
+                  && request.time >= resource.data.unlockDate;
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    // --- 6. SIGNALEMENTS (Reports) ---
+    match /reports/{reportId} {
+      allow create: if isAuthenticated() && request.resource.data.reporterUserId == request.auth.uid;
+      allow read, update, delete: if false; // Accessible uniquement dans la console Firebase
+    }
+
+    // --- 7. NOTIFICATIONS QUEUE ---
+    match /notification_queue/{notifId} {
+      allow create: if isAuthenticated() && request.resource.data.senderId == request.auth.uid;
+      allow read, update, delete: if false;
+    }
+
+    // --- 8. RÉCUPÉRATION DE COMPTE ---
+    match /recovery_requests/{reqId} {
+      allow create: if isAuthenticated();
+      allow read, update, delete: if false;
+    }
+
+    // --- 9. USERNAMES ---
+    match /usernames/{username} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && request.resource.data.uid == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.uid == request.auth.uid;
+    }
+
+    // --- 10. COLLECTIONS INTERNES / SYSTÈME ---
+    match /daily_usage/{usageId} {
+      allow read: if isAuthenticated() && usageId.matches('^' + request.auth.uid + '_.*');
+      allow write: if false;
+    }
+
+    match /rate_limits/{limitId} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,11 +1,10 @@
-﻿import 'package:flutter/material.dart';
+import 'l10n/app_localizations.dart';
+import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'journee_page.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 import 'journee_model.dart';
@@ -13,7 +12,9 @@ import 'souvenir_model.dart';
 import 'souvenir_page.dart';
 import 'dart:ui'; // Ajout nécessaire pour le filtre de flou
 import 'ai_model_selector.dart';
-
+import 'theme_manager.dart'; // Ajoutez cette ligne si elle n'y est pas
+import 'services/ai_service.dart';
+import 'home_page.dart' show showVipPromotionPopup;
 class MemoriesPage extends StatefulWidget {
   // MODIFIÉ: Propriété pour savoir si on est en mode sélection.
   final bool isPinningMode;
@@ -43,7 +44,7 @@ class _MemoriesPageState extends State<MemoriesPage>
   bool _isIAActive = false;
   bool _isFirstLoad = true;
   bool _isLoading = false;
-
+Map<DateTime, String> _dayNotes = {};
   // Theme colors
   Color _backgroundColor = Colors.black;
   Color _textColor = Colors.white;
@@ -139,111 +140,128 @@ class _MemoriesPageState extends State<MemoriesPage>
       if (mounted) {
         await _loadAllMemories();
         if (!widget.isPinningMode) {
-          await _updateAllMonthsAverageRatings();
+          await _updateAverageRatingForMonth(_currentDisplayedMonth);
         }
       }
     }
   }
 
-  // MODIFIÉ: La méthode charge maintenant les données en fonction du mode (épinglage de journée ou de souvenir).
-  Future<void> _loadAllMemories() async {
-    if (_isLoading || !mounted) return;
-
+Future<void> _loadAllMemories() async {
+  if (_isLoading || !mounted) return;
+  setState(() {
+    _isLoading = true;
+  });
+  User? currentUser = FirebaseAuth.instance.currentUser;
+  if (currentUser == null) {
     setState(() {
-      _isLoading = true;
+      _isLoading = false;
     });
-
-    User? currentUser = FirebaseAuth.instance.currentUser;
-    if (currentUser == null) {
-      setState(() {
-        _isLoading = false;
-      });
-      return;
-    }
-
-    try {
-      Set<DateTime> datesWithMemories = {};
-
-      // Charger les journées si on n'est pas en mode épinglage, ou si on épingle une journée.
-      if (!widget.isPinningMode || widget.pinItemType == 'journee') {
-        final journeesSnapshot =
-            await FirebaseFirestore.instance
-                .collection('journees')
-                .where('userId', isEqualTo: currentUser.uid)
-                .get();
-        for (var doc in journeesSnapshot.docs) {
-          var data = doc.data();
-          try {
-            DateTime docDate = (data['date'] as Timestamp).toDate();
-            datesWithMemories.add(
-              DateTime(docDate.year, docDate.month, docDate.day),
-            );
-          } catch (e) {
-            print('Erreur lors de la conversion de la date de la journée : $e');
-          }
-        }
-      }
-
-      // Charger les souvenirs si on n'est pas en mode épinglage, ou si on épingle un souvenir.
-      if (!widget.isPinningMode || widget.pinItemType == 'souvenir') {
-        final souvenirsSnapshot =
-            await FirebaseFirestore.instance
-                .collection('souvenirs')
-                .where('userId', isEqualTo: currentUser.uid)
-                .get();
-        for (var doc in souvenirsSnapshot.docs) {
-          var data = doc.data();
-          try {
-            DateTime docDate = (data['date'] as Timestamp).toDate();
-            datesWithMemories.add(
-              DateTime(docDate.year, docDate.month, docDate.day),
-            );
-          } catch (e) {
-            print('Erreur lors de la conversion de la date du souvenir : $e');
-          }
-        }
-      }
-
-      if (mounted) {
-        setState(() {
-          _datesWithMemories = datesWithMemories;
-          _isLoading = false;
-        });
-      }
-    } catch (e) {
-      print('Erreur lors du chargement des dates avec mémoires : $e');
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
-    }
+    return;
   }
+  try {
+    Set<DateTime> datesWithMemories = {};
+    Map<DateTime, String> dayNotes = {}; // Map temporaire pour les notes
 
-  Future<void> _updateAllMonthsAverageRatings() async {
-    // Calculate for all months in our list
-    for (DateTime monthDate in _monthsToDisplay) {
-      await _updateAverageRatingForMonth(monthDate);
-    }
-    _updateAverageRatingDisplay();
-  }
-
-  Future<void> _updateAverageRatingForMonth(DateTime monthDate) async {
-    User? currentUser = FirebaseAuth.instance.currentUser;
-    if (currentUser == null) return;
-
-    try {
+    // Charger les journées
+    if (!widget.isPinningMode || widget.pinItemType == 'journee') {
       final journeesSnapshot =
           await FirebaseFirestore.instance
               .collection('journees')
               .where('userId', isEqualTo: currentUser.uid)
               .get();
+      
+      for (var doc in journeesSnapshot.docs) {
+        var data = doc.data();
+        try {
+          DateTime docDate = (data['date'] as Timestamp).toDate();
+          DateTime cleanDate = DateTime(docDate.year, docDate.month, docDate.day);
+          
+          datesWithMemories.add(cleanDate);
+          
+          // Récupérer la note si elle existe
+          if (data['note'] != null) {
+            dayNotes[cleanDate] = data['note'].toString();
+          }
+        } catch (e) {
+          print('Erreur lors de la conversion de la date de la journée : $e');
+        }
+      }
+    }
 
+    // Charger les souvenirs
+    if (!widget.isPinningMode || widget.pinItemType == 'souvenir') {
       final souvenirsSnapshot =
           await FirebaseFirestore.instance
               .collection('souvenirs')
               .where('userId', isEqualTo: currentUser.uid)
               .get();
+              
+      for (var doc in souvenirsSnapshot.docs) {
+        var data = doc.data();
+        try {
+          DateTime docDate = (data['date'] as Timestamp).toDate();
+          DateTime cleanDate = DateTime(docDate.year, docDate.month, docDate.day);
+          
+          datesWithMemories.add(cleanDate);
+          
+          // Si pas de note de journée, on prend la noteQualite du souvenir
+          if (!dayNotes.containsKey(cleanDate) && data['noteQualite'] != null) {
+             dayNotes[cleanDate] = "${data['noteQualite']}";
+          }
+        } catch (e) {
+          print('Erreur lors de la conversion de la date du souvenir : $e');
+        }
+      }
+    }
+
+    if (mounted) {
+      setState(() {
+        _datesWithMemories = datesWithMemories;
+        _dayNotes = dayNotes; // Sauvegarder les notes dans l'état
+        _isLoading = false;
+      });
+    }
+  } catch (e) {
+    print('Erreur lors du chargement des dates avec mémoires : $e');
+    if (mounted) {
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+}
+  Future<void> _updateAverageRatingForMonth(DateTime monthDate) async {
+    User? currentUser = FirebaseAuth.instance.currentUser;
+    if (currentUser == null) return;
+
+    final String monthKey = '${monthDate.year}-${monthDate.month}';
+    if (_monthlyAverageRatings.containsKey(monthKey)) {
+      setState(() {
+        if (_currentDisplayedMonth.year == monthDate.year &&
+            _currentDisplayedMonth.month == monthDate.month) {
+          _averageRatingMessage = _monthlyAverageRatings[monthKey]!;
+        }
+      });
+      return;
+    }
+
+    try {
+      final startOfMonth = DateTime(monthDate.year, monthDate.month, 1);
+      final endOfMonth = DateTime(monthDate.year, monthDate.month + 1, 0, 23, 59, 59, 999);
+
+      final journeesSnapshot = await FirebaseFirestore.instance
+          .collection('journees')
+          .where('userId', isEqualTo: currentUser.uid)
+          .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfMonth))
+          .where('date', isLessThanOrEqualTo: Timestamp.fromDate(endOfMonth))
+          .get();
+
+      final souvenirsSnapshot = await FirebaseFirestore.instance
+          .collection('souvenirs')
+          .where('userId', isEqualTo: currentUser.uid)
+          .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfMonth))
+          .where('date', isLessThanOrEqualTo: Timestamp.fromDate(endOfMonth))
+          .get();
 
       if (!mounted) return;
 
@@ -253,84 +271,57 @@ class _MemoriesPageState extends State<MemoriesPage>
         if (note == null) return 0;
         if (note is int) return note;
         if (note is String) {
-          if (note.contains('/')) {
-            try {
-              return int.parse(note.split('/').first);
-            } catch (e) {
-              return 0;
-            }
-          }
-          try {
-            return int.parse(note);
-          } catch (e) {
-            return 0;
-          }
+          final clean = note.contains('/') ? note.split('/').first.trim() : note.trim();
+          return int.tryParse(clean) ?? 0;
         }
         return 0;
       }
 
       for (var doc in journeesSnapshot.docs) {
-        var data = doc.data();
-        DateTime docDate = (data['date'] as Timestamp).toDate();
-        if (docDate.year == monthDate.year &&
-            docDate.month == monthDate.month) {
-          if (data['note'] != null) {
-            int noteValue = parseNote(data['note']);
-            if (noteValue > 0) notes.add(noteValue);
-          }
-        }
+        final val = parseNote(doc.data()['note']);
+        if (val > 0) notes.add(val);
       }
 
       for (var doc in souvenirsSnapshot.docs) {
-        var data = doc.data();
-        DateTime docDate = (data['date'] as Timestamp).toDate();
-        if (docDate.year == monthDate.year &&
-            docDate.month == monthDate.month) {
-          if (data['noteQualite'] != null) {
-            int qualiteValue = parseNote(data['noteQualite']);
-            if (qualiteValue > 0) notes.add(qualiteValue);
-          }
-        }
+        final val = parseNote(doc.data()['noteQualite']);
+        if (val > 0) notes.add(val);
       }
 
-      if (mounted) {
-        String monthKey = '${monthDate.year}-${monthDate.month}';
-        String message;
-
-        if (notes.isNotEmpty) {
-          double average = notes.reduce((a, b) => a + b) / notes.length;
-          String qualification =
-              average <= 30
-                  ? "Pas super"
-                  : average <= 60
-                  ? "Bien"
-                  : "Très bien";
-          message =
-              "Moyenne des notes pour ${DateFormat('MMMM yyyy', 'fr').format(monthDate)} : ${average.toStringAsFixed(2)} - $qualification";
-        } else {
-          message =
-              "Aucune note trouvée pour ${DateFormat('MMMM yyyy', 'fr').format(monthDate)}.";
-        }
-
-        setState(() {
-          _monthlyAverageRatings[monthKey] = message;
-          if (monthDate.year == _currentDisplayedMonth.year &&
-              monthDate.month == _currentDisplayedMonth.month) {
-            _averageRatingMessage = message;
-          }
-        });
+      String message;
+      if (notes.isNotEmpty) {
+        final double average = notes.reduce((a, b) => a + b) / notes.length;
+        final String qualification = average <= 30
+            ? "Pas super"
+            : average <= 60
+                ? "Bien"
+                : "Très bien";
+        message =
+            "Moyenne pour ${DateFormat('MMMM yyyy', 'fr').format(monthDate)} : ${average.toStringAsFixed(1)}/100 - $qualification";
+      } else {
+        message = "Aucune note pour ${DateFormat('MMMM yyyy', 'fr').format(monthDate)}.";
       }
+
+      setState(() {
+        _monthlyAverageRatings[monthKey] = message;
+        if (monthDate.year == _currentDisplayedMonth.year &&
+            monthDate.month == _currentDisplayedMonth.month) {
+          _averageRatingMessage = message;
+        }
+      });
     } catch (e) {
-      print('Erreur lors du calcul de la moyenne : $e');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erreur lors du calcul de la moyenne : $e')),
-        );
-      }
+      debugPrint('Erreur calcul moyenne mois: $e');
     }
   }
 
-  static const String ANTHROPIC_API_KEY = 'YOUR_ANTHROPIC_API_KEY_HERE';
+  void _onMonthVisibilityChanged(DateTime monthDate) {
+    if (_currentDisplayedMonth.year != monthDate.year ||
+        _currentDisplayedMonth.month != monthDate.month) {
+      setState(() {
+        _currentDisplayedMonth = monthDate;
+      });
+      _updateAverageRatingForMonth(monthDate);
+    }
+  }
 
   Future<void> _analyzeMonthWithIA() async {
     User? currentUser = FirebaseAuth.instance.currentUser;
@@ -340,7 +331,7 @@ class _MemoriesPageState extends State<MemoriesPage>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Analyse IA en cours...',
+          AppLocalizations.of(context)?.aiAnalysisInProgress ?? 'Analyse IA en cours...',
           style: TextStyle(color: _textColor),
         ),
       ),
@@ -350,8 +341,8 @@ class _MemoriesPageState extends State<MemoriesPage>
       final analysisRequest = await _prepareAnalysisRequest();
       if (analysisRequest.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Aucune donnée à analyser pour ce mois.'),
+          SnackBar(
+            content: Text(AppLocalizations.of(context)?.noDataToAnalyzeMonth ?? 'Aucune donnée à analyser pour ce mois.'),
           ),
         );
         setState(() => _isIAActive = false);
@@ -372,52 +363,32 @@ class _MemoriesPageState extends State<MemoriesPage>
       }
       final aiModel = await resolveAiModel(isVip: isVip);
 
-      const url = 'https://api.deepinfra.com/v1/openai/chat/completions';
-
-      // Utilisez votre clé DeepSeek/DeepInfra
-      const String apiKey = 'HA2RvSG1u7aE7u78yXd1UqnBuMY6VV70';
-
-      final response = await http.post(
-        Uri.parse(url),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $apiKey',
-        },
-        body: jsonEncode({
-          'model': aiModel,
-          'max_tokens': 500,
-          'messages': [
-            {
-              'role': 'system',
-              'content':
-                  'Tu es un psychologue bienveillant. Fais un résumé court et chaleureux.',
-            },
-            {
-              'role': 'user',
-              'content':
-                  "Analyse les journées et souvenirs suivants pour le mois de ${DateFormat('MMMM yyyy', 'fr').format(_currentDisplayedMonth)}. Fournis un résumé des tendances émotionnelles et une perspective générale sur la qualité de vie du mois. Termine par une petite phrase encourageante. Voici les données:\n$analysisRequest",
-            },
-          ],
-        }),
+      final analysis = await AiService.generateCompletion(
+        maxTokens: 500,
+        messages: [
+          {
+            'role': 'system',
+            'content':
+                'Tu es un psychologue bienveillant. Fais un résumé court et chaleureux.',
+          },
+          {
+            'role': 'user',
+            'content':
+                "Analyse les journées et souvenirs suivants pour le mois de ${DateFormat('MMMM yyyy', 'fr').format(_currentDisplayedMonth)}. Fournis un résumé des tendances émotionnelles et une perspective générale sur la qualité de vie du mois. Termine par une petite phrase encourageante. Voici les données:\n$analysisRequest",
+          },
+        ],
       );
 
-      if (response.statusCode == 200) {
-        final responseData = jsonDecode(utf8.decode(response.bodyBytes));
-        String analysis = responseData['choices'][0]['message']['content'];
-
+      if (mounted) {
         setState(() {
           _averageRatingMessage = analysis;
         });
-      } else {
-        print('Erreur API: ${response.statusCode} - ${response.body}');
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Erreur lors de l\'analyse IA')),
-        );
-        setState(() => _isIAActive = false);
       }
     } catch (e) {
       print('Erreur : $e');
-      setState(() => _isIAActive = false);
+      if (mounted) {
+        setState(() => _isIAActive = false);
+      }
     }
   }
 
@@ -444,8 +415,8 @@ class _MemoriesPageState extends State<MemoriesPage>
         await FirebaseFirestore.instance
             .collection('journees')
             .where('userId', isEqualTo: currentUser.uid)
-            .where('date', isGreaterThanOrEqualTo: startOfMonth)
-            .where('date', isLessThanOrEqualTo: endOfMonth)
+            .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfMonth))
+            .where('date', isLessThanOrEqualTo: Timestamp.fromDate(endOfMonth))
             .orderBy('date')
             .get();
 
@@ -453,8 +424,8 @@ class _MemoriesPageState extends State<MemoriesPage>
         await FirebaseFirestore.instance
             .collection('souvenirs')
             .where('userId', isEqualTo: currentUser.uid)
-            .where('date', isGreaterThanOrEqualTo: startOfMonth)
-            .where('date', isLessThanOrEqualTo: endOfMonth)
+            .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfMonth))
+            .where('date', isLessThanOrEqualTo: Timestamp.fromDate(endOfMonth))
             .orderBy('date')
             .get();
 
@@ -489,32 +460,42 @@ class _MemoriesPageState extends State<MemoriesPage>
   }
 
   @override
-  Widget build(BuildContext context) {
-    super.build(context);
+Widget build(BuildContext context) {
+  super.build(context);
+  
+  // Écoute le changement de thème en temps réel
+  return ValueListenableBuilder<Brightness>(
+    valueListenable: appBrightnessNotifier,
+    builder: (context, brightness, child) {
+      final isDark = brightness == Brightness.dark;
+      
+      // Couleurs dynamiques mises à jour instantanément
+      final backgroundColor = isDark ? Colors.black : Colors.white;
+      final textColor = isDark ? Colors.white : Colors.black;
+      final cardBackgroundColor = isDark ? Colors.grey.shade800 : Colors.white;
+      final cardTextColor = isDark ? Colors.white : Colors.black;
 
-    return Scaffold(
-      backgroundColor: _backgroundColor,
-      appBar:
-          widget.isPinningMode
-              ? AppBar(
+      return Scaffold(
+        backgroundColor: backgroundColor,
+        appBar: widget.isPinningMode
+            ? AppBar(
                 title: Text(
-                  'Choisir un(e) ${widget.pinItemType} à épingler',
-                  style: TextStyle(color: _textColor),
+                  '${AppLocalizations.of(context)?.selectItemToPin ?? 'Sélectionnez un élément à épingler'} (${widget.pinItemType})',
+                  style: TextStyle(color: textColor),
                 ),
-                backgroundColor: _backgroundColor,
+                backgroundColor: backgroundColor,
                 elevation: 0,
-                iconTheme: IconThemeData(color: _textColor),
+                iconTheme: IconThemeData(color: textColor),
               )
-              : null,
-      body: SafeArea(
-        child:
-            _isLoading
-                ? _buildLoadingIndicator()
-                : Column(
+            : null,
+        body: SafeArea(
+          child: _isLoading
+              ? Center(child: CircularProgressIndicator(color: textColor))
+              : Column(
                   children: <Widget>[
                     if (!widget.isPinningMode)
                       Container(
-                        color: _backgroundColor,
+                        color: backgroundColor,
                         child: Column(
                           children: [
                             const SizedBox(height: 8),
@@ -522,23 +503,17 @@ class _MemoriesPageState extends State<MemoriesPage>
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
-                                  DateFormat(
-                                    'MMMM yyyy',
-                                    'fr',
-                                  ).format(_currentDisplayedMonth),
+                                  DateFormat('MMMM yyyy', 'fr').format(_currentDisplayedMonth),
                                   style: TextStyle(
                                     fontSize: 20,
                                     fontWeight: FontWeight.bold,
-                                    color: _textColor,
+                                    color: textColor,
                                   ),
                                 ),
                                 IconButton(
                                   icon: Icon(
-                                    _isIAActive
-                                        ? Icons.analytics
-                                        : Icons.analytics_outlined,
-                                    color:
-                                        _isIAActive ? Colors.blue : _textColor,
+                                    _isIAActive ? Icons.analytics : Icons.analytics_outlined,
+                                    color: _isIAActive ? Colors.blue : textColor,
                                   ),
                                   onPressed: () {
                                     setState(() {
@@ -558,228 +533,229 @@ class _MemoriesPageState extends State<MemoriesPage>
                                 padding: const EdgeInsets.all(8.0),
                                 child: Text(
                                   _averageRatingMessage,
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    color: _textColor,
-                                  ),
+                                  style: TextStyle(fontSize: 16, color: textColor),
                                   textAlign: TextAlign.center,
                                 ),
                               ),
-                            _buildDaysOfWeek(),
+                            _buildDaysOfWeek(textColor),
                           ],
                         ),
                       ),
-
-                    if (widget.isPinningMode) _buildDaysOfWeek(),
-
+                    if (widget.isPinningMode) _buildDaysOfWeek(textColor),
                     Expanded(
                       child: ListView.builder(
                         controller: _scrollController,
                         itemCount: _monthsToDisplay.length,
                         itemBuilder: (context, index) {
-                          return _buildMonthCalendar(_monthsToDisplay[index]);
+                          return _buildMonthCalendar(
+                            _monthsToDisplay[index], 
+                            isDark,
+                            textColor, 
+                            cardBackgroundColor, 
+                            cardTextColor,
+                          );
                         },
                         physics: const BouncingScrollPhysics(),
                       ),
                     ),
                   ],
                 ),
-      ),
-    );
-  }
-
-  Widget _buildMonthCalendar(DateTime monthDate) {
-    int daysInMonth = DateTime(monthDate.year, monthDate.month + 1, 0).day;
-    int firstDayOfMonth = DateTime(monthDate.year, monthDate.month, 1).weekday;
-    int firstDayAdjusted = (firstDayOfMonth == 1) ? 0 : firstDayOfMonth - 1;
-
-    int totalDays = firstDayAdjusted + daysInMonth;
-    int numberOfWeeks = (totalDays / 7).ceil();
-
-    List<Widget> weekRows = [];
-
-    for (int week = 0; week < numberOfWeeks; week++) {
-      List<Widget> dayWidgets = [];
-      for (int weekday = 0; weekday < 7; weekday++) {
-        int dayNumber = week * 7 + weekday - firstDayAdjusted + 1;
-
-        if (dayNumber <= 0 || dayNumber > daysInMonth) {
-          dayWidgets.add(Expanded(child: const SizedBox(height: 48.0)));
-          continue;
-        }
-
-        DateTime currentDay = DateTime(
-          monthDate.year,
-          monthDate.month,
-          dayNumber,
+        ),
+      );
+    },
+  );
+}
+Widget _buildDaysOfWeek(Color textColor) {
+  return Container(
+    padding: const EdgeInsets.symmetric(vertical: 8.0),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.spaceAround,
+      children: _daysOfWeek.map((day) {
+        return Text(
+          day,
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: textColor,
+            fontSize: 12,
+          ),
         );
-        bool isToday =
-            currentDay.year == DateTime.now().year &&
-            currentDay.month == DateTime.now().month &&
-            currentDay.day == DateTime.now().day;
-        bool hasMemories = _datesWithMemories.contains(currentDay);
+      }).toList(),
+    ),
+  );
+}
+Widget _buildMonthCalendar(DateTime monthDate, bool isDark, Color textColor, Color cardBackgroundColor, Color cardTextColor) {
+  int daysInMonth = DateTime(monthDate.year, monthDate.month + 1, 0).day;
+  int firstDayOfMonth = DateTime(monthDate.year, monthDate.month, 1).weekday;
+  int firstDayAdjusted = (firstDayOfMonth == 1) ? 0 : firstDayOfMonth - 1;
+  int totalDays = firstDayAdjusted + daysInMonth;
+  int numberOfWeeks = (totalDays / 7).ceil();
+  List<Widget> weekRows = [];
 
-        dayWidgets.add(
-          Expanded(
-            child: GestureDetector(
-              // MODIFIÉ: La logique de clic a été mise à jour pour le mode épinglage.
-              onTap: () async {
-                if (!hasMemories) {
-                  if (widget.isPinningMode) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          "Il n'y a rien à épingler pour cette date.",
-                        ),
-                      ),
-                    );
-                  }
-                  return;
-                }
+  for (int week = 0; week < numberOfWeeks; week++) {
+    List<Widget> dayWidgets = [];
+    for (int weekday = 0; weekday < 7; weekday++) {
+      int dayNumber = week * 7 + weekday - firstDayAdjusted + 1;
+      
+      if (dayNumber <= 0 || dayNumber > daysInMonth) {
+        dayWidgets.add(Expanded(child: const SizedBox(height: 48.0)));
+        continue;
+      }
 
+      DateTime currentDay = DateTime(monthDate.year, monthDate.month, dayNumber);
+      bool isToday = currentDay.year == DateTime.now().year &&
+          currentDay.month == DateTime.now().month &&
+          currentDay.day == DateTime.now().day;
+      bool hasMemories = _datesWithMemories.contains(currentDay);
+      
+      // Récupérer la note pour ce jour spécifique
+      String? noteForDay = _dayNotes[currentDay];
+
+      dayWidgets.add(
+        Expanded(
+          child: GestureDetector(
+            onTap: () async {
+              if (!hasMemories) {
                 if (widget.isPinningMode) {
-                  // Ouvre la page de détails pour choisir un élément spécifique et attend un retour.
-                  final selectedItem =
-                      await Navigator.push<Map<String, dynamic>>(
-                        context,
-                        MaterialPageRoute(
-                          builder:
-                              (context) => DayDetailsPage(
-                                selectedDay: currentDay,
-                                isPinningMode: true,
-                                pinItemType: widget.pinItemType!,
-                              ),
-                        ),
-                      );
-
-                  // Si un élément a été sélectionné sur la page de détails, on le renvoie à la page de profil.
-                  if (selectedItem != null && mounted) {
-                    Navigator.of(context).pop(selectedItem);
-                  }
-                } else {
-                  // Comportement normal : ouvrir la page de détails.
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder:
-                          (context) => DayDetailsPage(selectedDay: currentDay),
-                    ),
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(AppLocalizations.of(context)?.nothingToPinForDate ?? "Il n'y a rien à épingler pour cette date.")),
                   );
                 }
-              },
-              child: Container(
-                margin: const EdgeInsets.all(4.0),
-                height: 48.0,
-                decoration: BoxDecoration(
-                  color:
-                      hasMemories
-                          ? (Theme.of(context).brightness == Brightness.dark
-                              ? Colors.blue.shade700
-                              : const Color.fromARGB(255, 0, 195, 255))
-                          : (isToday
-                              ? (Theme.of(context).brightness == Brightness.dark
-                                  ? Colors.grey.shade700
-                                  : Colors.white)
-                              : Colors.transparent),
-                  borderRadius: BorderRadius.circular(isToday ? 24.0 : 8.0),
-                  border:
-                      isToday && !hasMemories
-                          ? Border.all(
-                            color:
-                                (Theme.of(context).brightness == Brightness.dark
-                                    ? Colors.grey.shade400
-                                    : Colors.blue.shade700),
-                            width: 2,
-                          )
-                          : null,
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  '$dayNumber',
-                  style: TextStyle(
-                    fontSize: 18,
-                    color:
-                        hasMemories
-                            ? Colors.white
-                            : isToday
-                            ? (Theme.of(context).brightness == Brightness.dark
-                                ? Colors.white
-                                : Colors.black)
-                            : _textColor,
-                    fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
+                return;
+              }
+              if (widget.isPinningMode) {
+                final selectedItem = await Navigator.push<Map<String, dynamic>>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => DayDetailsPage(
+                      selectedDay: currentDay,
+                      isPinningMode: true,
+                      pinItemType: widget.pinItemType!,
+                    ),
                   ),
-                ),
+                );
+                if (selectedItem != null && mounted) {
+                  Navigator.of(context).pop(selectedItem);
+                }
+              } else {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => DayDetailsPage(selectedDay: currentDay),
+                  ),
+                );
+              }
+            },
+            child: Container(
+              margin: const EdgeInsets.all(4.0),
+              height: 48.0,
+              // Utilisation d'un Stack pour superposer le badge de note
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  // Le fond du jour
+                  Container(
+                    width: double.infinity,
+                    height: double.infinity,
+                    decoration: BoxDecoration(
+                      color: hasMemories
+                          ? (isDark ? Colors.blue.shade700 : const Color.fromARGB(255, 0, 195, 255))
+                          : (isToday
+                              ? (isDark ? Colors.grey.shade700 : Colors.white)
+                              : Colors.transparent),
+                      borderRadius: BorderRadius.circular(isToday ? 24.0 : 8.0),
+                      border: isToday && !hasMemories
+                          ? Border.all(
+                              color: isDark ? Colors.grey.shade400 : Colors.blue.shade700,
+                              width: 2,
+                            )
+                          : null,
+                    ),
+                  ),
+                  
+                  // Le numéro du jour
+                  Text(
+                    '$dayNumber',
+                    style: TextStyle(
+                      fontSize: 18,
+                      color: hasMemories
+                          ? Colors.white
+                          : isToday
+                              ? (isDark ? Colors.white : Colors.black)
+                              : textColor,
+                      fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
+                    ),
+                  ),
+
+                  // LE CERCLE DE NOTE (Affiché seulement si une note existe)
+                  if (noteForDay != null && noteForDay.isNotEmpty)
+                    Positioned(
+                      top: 2,
+                      right: 2,
+                      child: Container(
+                        padding: const EdgeInsets.all(2),
+                        constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                        decoration: BoxDecoration(
+                          color: Colors.amber, // Couleur du cercle
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 1),
+                        ),
+                        child: Center(
+                          child: Text(
+                            // On affiche juste le nombre avant le "/" si présent (ex: "80/100" -> "80")
+                            noteForDay.split('/').first, 
+                            style: const TextStyle(
+                              color: Colors.black,
+                              fontSize: 8,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
           ),
-        );
-      }
-
-      weekRows.add(
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: dayWidgets,
         ),
       );
     }
-
-    return VisibilityDetector(
-      key: Key('month-${monthDate.year}-${monthDate.month}'),
-      onVisibilityChanged: (visibilityInfo) {
-        if (visibilityInfo.visibleFraction > 0.8 && mounted) {
-          setState(() {
-            _currentDisplayedMonth = monthDate;
-            if (!widget.isPinningMode) {
-              _updateAverageRatingDisplay();
-            }
-          });
-        }
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8.0),
-        child: Column(
-          children: [
-            if (!widget.isPinningMode)
-              Text(
-                DateFormat('MMMM yyyy', 'fr').format(monthDate),
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: _textColor,
-                ),
-              ),
-            ...weekRows,
-            const SizedBox(height: 16),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLoadingIndicator() {
-    return Center(child: CircularProgressIndicator(color: _textColor));
-  }
-
-  Widget _buildDaysOfWeek() {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
-      child: Row(
+    weekRows.add(
+      Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children:
-            _daysOfWeek.map((day) {
-              return Text(
-                day,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: _textColor,
-                  fontSize: 12,
-                ),
-              );
-            }).toList(),
+        children: dayWidgets,
       ),
     );
   }
+
+  return VisibilityDetector(
+    key: Key('month-${monthDate.year}-${monthDate.month}'),
+    onVisibilityChanged: (visibilityInfo) {
+      if (visibilityInfo.visibleFraction > 0.6 && mounted && !widget.isPinningMode) {
+        _onMonthVisibilityChanged(monthDate);
+      }
+    },
+    child: Container(
+      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      child: Column(
+        children: [
+          if (!widget.isPinningMode)
+            Text(
+              DateFormat('MMMM yyyy', 'fr').format(monthDate),
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: textColor,
+              ),
+            ),
+          ...weekRows,
+          const SizedBox(height: 16),
+        ],
+      ),
+    ),
+  );
 }
+    }
+
 
 // MODIFIÉ: DayDetailsPage a été mis à jour pour gérer le mode épinglage.
 class DayDetailsPage extends StatefulWidget {
@@ -805,8 +781,6 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
   Color _textColor = Colors.white;
   Color _cardBackgroundColor = Colors.grey.shade900;
   Color _cardTextColor = Colors.white;
-
-  static const String DEEPSEEK_API_KEY = 'HA2RvSG1u7aE7u78yXd1UqnBuMY6VV70';
 
   @override
   void initState() {
@@ -850,10 +824,9 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
     }
   }
 
-  Future _loadDayMemories() async {
+  Future<void> _loadDayMemories() async {
     User? currentUser = FirebaseAuth.instance.currentUser;
     if (currentUser == null) return;
-
     try {
       DateTime startOfDay = DateTime(
         widget.selectedDay.year,
@@ -863,124 +836,153 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
       DateTime endOfDay = startOfDay.add(const Duration(days: 1));
       List<Map<String, dynamic>> memories = [];
 
-      // MODIFIÉ: Ne charge les journées que si nécessaire.
+      // --- CHARGEMENT DES JOURNÉES ---
       if (!widget.isPinningMode || widget.pinItemType == 'journee') {
-        QuerySnapshot journeesSnapshot =
-            await FirebaseFirestore.instance
-                .collection('journees')
-                .where('userId', isEqualTo: currentUser.uid)
-                .where('date', isGreaterThanOrEqualTo: startOfDay)
-                .where('date', isLessThan: endOfDay)
-                .get();
-        memories.addAll(
-          journeesSnapshot.docs.map((doc) {
-            var data = doc.data() as Map<String, dynamic>;
-            return {
-              'type': 'journee',
-              'id': doc.id,
-              'texte': data['texte1'] ?? data['texte'],
-              'date': (data['date'] as Timestamp).toDate(),
-              'estPublic': data['estPublic'] ?? false,
-              'emoji': data['emoji'],
-              'note': data['note'],
-              'motsCles': data['motsCles'] ?? [],
-              'qualite':
-                  data['qualite'] ?? 'normale', // <-- AJOUTEZ CETTE LIGNE
-            };
-          }).whereType<Map<String, dynamic>>(),
-        );
+        QuerySnapshot journeesSnapshot = await FirebaseFirestore.instance
+            .collection('journees')
+            .where('userId', isEqualTo: currentUser.uid)
+            .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
+            .where('date', isLessThan: Timestamp.fromDate(endOfDay))
+            .get();
+
+        for (var doc in journeesSnapshot.docs) {
+          var data = doc.data() as Map<String, dynamic>;
+
+          // Parsing sécurisé de la note en int?
+          int? parsedNote;
+          final rawNote = data['note'];
+          if (rawNote is int) {
+            parsedNote = rawNote;
+          } else if (rawNote is String) {
+            parsedNote = int.tryParse(rawNote.split('/').first.trim());
+          }
+
+          String? emojiValue = data['emoji']?.toString();
+          String qualiteValue = data['qualite']?.toString() ?? 'normale';
+
+          List<String> motsClesList = [];
+          if (data['motsCles'] != null) {
+            try {
+              motsClesList = List<String>.from(data['motsCles']);
+            } catch (_) {}
+          }
+
+          memories.add({
+            'type': 'journee',
+            'id': doc.id,
+            'texte': data['texte1'] ?? data['texte'] ?? '',
+            'date': (data['date'] as Timestamp).toDate(),
+            'estPublic': data['estPublic'] ?? false,
+            'emoji': emojiValue,
+            'note': parsedNote, // Stocké en int?
+            'motsCles': motsClesList,
+            'qualite': qualiteValue,
+          });
+        }
       }
 
-      // MODIFIÉ: Ne charge les souvenirs que si nécessaire.
+      // --- CHARGEMENT DES SOUVENIRS ---
       if (!widget.isPinningMode || widget.pinItemType == 'souvenir') {
-        QuerySnapshot souvenirsSnapshot =
-            await FirebaseFirestore.instance
-                .collection('souvenirs')
-                .where('userId', isEqualTo: currentUser.uid)
-                .where('date', isGreaterThanOrEqualTo: startOfDay)
-                .where('date', isLessThan: endOfDay)
-                .get();
-        memories.addAll(
-          souvenirsSnapshot.docs.map((doc) {
-            var data = doc.data() as Map<String, dynamic>;
-            return {
-              'type': 'souvenir',
-              'id': doc.id,
-              'texte': data['texte'],
-              'date': (data['date'] as Timestamp).toDate(),
-              'estPublic': data['estPublic'] ?? false,
-              'qualite': data['qualite'],
-              'noteQualite': data['noteQualite'],
-              'photoUrls': data['photoUrls'] ?? [],
-              'isRepost': data['isRepost'] ?? false,
-              'repostedFromUserId': data['repostedFromUserId'],
-              'repostedFromUserName': data['repostedFromUserName'],
-            };
-          }).whereType<Map<String, dynamic>>(),
-        );
+        QuerySnapshot souvenirsSnapshot = await FirebaseFirestore.instance
+            .collection('souvenirs')
+            .where('userId', isEqualTo: currentUser.uid)
+            .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
+            .where('date', isLessThan: Timestamp.fromDate(endOfDay))
+            .get();
+
+        for (var doc in souvenirsSnapshot.docs) {
+          var data = doc.data() as Map<String, dynamic>;
+
+          String? qualiteStr = data['qualite']?.toString();
+          int noteQualiteInt = data['noteQualite'] is int
+              ? data['noteQualite']
+              : int.tryParse(data['noteQualite']?.toString() ?? '0') ?? 0;
+
+          memories.add({
+            'type': 'souvenir',
+            'id': doc.id,
+            'texte': data['texte'] ?? '',
+            'date': (data['date'] as Timestamp).toDate(),
+            'estPublic': data['estPublic'] ?? false,
+            'qualite': qualiteStr,
+            'noteQualite': noteQualiteInt,
+            'photoUrls': data['photoUrls'] != null ? List<String>.from(data['photoUrls']) : [],
+            'isRepost': data['isRepost'] ?? false,
+            'repostedFromUserId': data['repostedFromUserId'],
+            'repostedFromUserName': data['repostedFromUserName'],
+          });
+        }
       }
 
-      memories.sort(
-        (a, b) => (b['date'] as DateTime).compareTo(a['date'] as DateTime),
-      );
+      memories.sort((a, b) => (b['date'] as DateTime).compareTo(a['date'] as DateTime));
 
-      setState(() {
-        _dayMemories = memories;
-      });
+      if (mounted) {
+        setState(() {
+          _dayMemories = memories;
+        });
+      }
     } catch (e) {
-      print('Erreur détaillée lors du chargement des mémoires : $e');
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Erreur de chargement : $e')));
+      debugPrint('Erreur détaillée lors du chargement des mémoires : $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erreur de chargement : ${e.toString()}')),
+        );
+      }
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _backgroundColor,
-      appBar: AppBar(
-        title: Text(
-          // MODIFIÉ: Le titre de l'AppBar s'adapte au mode épinglage.
-          widget.isPinningMode
-              ? 'Sélectionnez un élément'
-              : 'Souvenirs du ${DateFormat('dd/MM/yyyy', 'fr').format(widget.selectedDay)}',
-          style: TextStyle(color: _textColor),
+Widget build(BuildContext context) {
+  return ValueListenableBuilder<Brightness>(
+    valueListenable: appBrightnessNotifier,
+    builder: (context, brightness, child) {
+      final isDark = brightness == Brightness.dark;
+      final backgroundColor = isDark ? Colors.black : Colors.white;
+      final textColor = isDark ? Colors.white : Colors.black;
+
+      return Scaffold(
+        backgroundColor: backgroundColor,
+        appBar: AppBar(
+          title: Text(
+            widget.isPinningMode
+                ? (AppLocalizations.of(context)?.selectItemToPin ?? 'Sélectionnez un élément')
+                : '${AppLocalizations.of(context)?.memoriesForDate ?? 'Souvenirs du'} ${DateFormat('dd/MM/yyyy').format(widget.selectedDay)}',
+            style: TextStyle(color: textColor),
+          ),
+          centerTitle: true,
+          backgroundColor: backgroundColor,
+          iconTheme: IconThemeData(color: textColor),
         ),
-        centerTitle: true,
-        backgroundColor: _backgroundColor,
-        iconTheme: IconThemeData(color: _textColor),
-      ),
-      // MODIFIÉ: Le FAB a été supprimé pour simplifier l'interface en mode épinglage.
-      body:
-          _dayMemories.isEmpty
-              ? _buildEmptyState()
-              : ListView.builder(
+        body: _dayMemories.isEmpty
+            ? _buildEmptyState(textColor)
+            : ListView.builder(
                 itemCount: _dayMemories.length,
                 itemBuilder: (context, index) {
-                  return _buildMemoryCard(_dayMemories[index]);
+                  return _buildMemoryCard(_dayMemories[index], isDark, textColor);
                 },
               ),
-    );
-  }
+      );
+    },
+  );
+}
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(Color textColor) {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.memory, size: 100, color: _textColor.withOpacity(0.5)),
+          Icon(Icons.memory, size: 100, color: _textColor.withValues(alpha: 0.5)),
           const SizedBox(height: 20),
           Text(
-            'Aucun souvenir pour cette date',
-            style: TextStyle(color: _textColor.withOpacity(0.7), fontSize: 18),
+            AppLocalizations.of(context)?.noMemoriesForDate ?? 'Aucun souvenir pour cette date',
+            style: TextStyle(color: _textColor.withValues(alpha: 0.7), fontSize: 18),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildMemoryCard(Map<String, dynamic> memory) {
+  Widget _buildMemoryCard(Map<String, dynamic> memory, bool isDark, Color textColor) {
     return FutureBuilder<Map<String, String>>(
       future: _getCardColors(memory['type']),
       builder: (context, snapshot) {
@@ -1034,14 +1036,14 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
             } else if (memory['type'] == 'journee') {
               final journee = JourneeModel(
                 id: memory['id'],
-                texte1: memory['texte'],
+                texte: memory['texte'],
                 date: memory['date'],
                 estPublic: memory['estPublic'],
                 emoji: memory['emoji'],
-                note: memory['note'],
+                note: memory['note'] as int?,
                 motsCles: List<String>.from(memory['motsCles'] ?? []),
                 userId: FirebaseAuth.instance.currentUser?.uid,
-                qualite: memory['qualite'],
+                qualite: memory['qualite'] ?? 'normale',
               );
               _showPopupCard(context, journee);
             }
@@ -1088,13 +1090,13 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
                                 (action) => _handleMemoryAction(memory, action),
                             itemBuilder:
                                 (context) => [
-                                  const PopupMenuItem(
+                                  PopupMenuItem(
                                     value: 'modifier',
-                                    child: Text('Modifier'),
+                                    child: Text(AppLocalizations.of(context)?.modifyBtn ?? 'Modifier'),
                                   ),
-                                  const PopupMenuItem(
+                                  PopupMenuItem(
                                     value: 'supprimer',
-                                    child: Text('Supprimer'),
+                                    child: Text(AppLocalizations.of(context)?.deleteBtn ?? 'Supprimer'),
                                   ),
                                 ],
                           ),
@@ -1113,7 +1115,7 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
                       ).format(memory['date']),
                       style: TextStyle(
                         fontSize: 12,
-                        color: textCol.withOpacity(0.7),
+                        color: textCol.withValues(alpha: 0.7),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -1211,7 +1213,7 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
       return BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 14.0, sigmaY: 14.0),
         child: Material(
-          color: Colors.black.withOpacity(0.55),
+          color: Colors.black.withValues(alpha: 0.55),
           child: SafeArea(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
@@ -1300,6 +1302,19 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
                                 }
 
                                 Future<void> handleSearch() async {
+                                  final userDoc = await FirebaseFirestore.instance
+                                      .collection('users')
+                                      .doc(FirebaseAuth.instance.currentUser?.uid)
+                                      .get();
+                                  final bool isVip = userDoc.data()?['isVip'] ?? false;
+
+                                  if (!isVip) {
+                                    if (context.mounted) {
+                                      showVipPromotionPopup(context, "Journées Similaires");
+                                    }
+                                    return;
+                                  }
+
                                   setStateDialog(() { isSearching = true; searchError = null; });
                                   try {
                                     final results = await _findSimilarJournees(journee, searchAfter: lastSearchDate);
@@ -1355,7 +1370,7 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
                                           Text(searchError!, style: const TextStyle(color: Colors.red)),
                                         ] else if (displayedSimilarities != null && displayedSimilarities!.isNotEmpty) ...[
                                           const SizedBox(height: 16),
-                                          Text('Journées similaires',
+                                          Text(AppLocalizations.of(context)?.similarJourneesTitle ?? 'Journées similaires',
                                               style: TextStyle(
                                                 fontSize: 16, fontWeight: FontWeight.bold,
                                                 color: isDark ? Colors.blue.shade300 : Colors.blue,
@@ -1372,7 +1387,7 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
                                           )),
                                         ] else if (lastSearchDate != null && !hasResultsInCache) ...[
                                           const SizedBox(height: 12),
-                                          Text('Aucune journée similaire trouvée.',
+                                          Text(AppLocalizations.of(context)?.noSimilarJourneesFound ?? 'Aucune journée similaire trouvée.',
                                               style: TextStyle(fontStyle: FontStyle.italic,
                                                   color: isDark ? Colors.white54 : Colors.grey)),
                                         ],
@@ -1382,7 +1397,7 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
                                               ? const CircularProgressIndicator()
                                               : ElevatedButton.icon(
                                                   icon: Icon(hasResultsInCache ? Icons.sync : Icons.search),
-                                                  label: Text(hasResultsInCache ? 'Mettre à jour' : 'Rechercher des journées similaires'),
+                                                  label: Text(hasResultsInCache ? (AppLocalizations.of(context)?.updateSimilarJourneesBtn ?? 'Mettre à jour') : (AppLocalizations.of(context)?.searchSimilarJourneesBtn ?? 'Rechercher des journées similaires')),
                                                   onPressed: handleSearch,
                                                   style: ElevatedButton.styleFrom(
                                                     backgroundColor: Colors.blue.shade700,
@@ -1435,10 +1450,13 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
       );
     }
 
-    final allJourneesSnapshot = await journeesQuery.get();
+    final allJourneesSnapshot = await journeesQuery.limit(30).get();
     final similarJourneesFutures = <Future<MapEntry<JourneeModel, double>?>>[];
 
-    for (var doc in allJourneesSnapshot.docs) {
+    // 🛡️ CORRECTION : Ne comparer que les 5 journées les plus récentes maximum
+    final docsToCompare = allJourneesSnapshot.docs.take(5);
+
+    for (var doc in docsToCompare) {
       final journee = JourneeModel.fromFirestore(doc);
       final journeeText = journee.texte1 ?? journee.commentaire ?? '';
       if (journeeText.isEmpty) continue;
@@ -1469,52 +1487,31 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
   }
 
   Future<double> _calculateSimilarity(String text1, String text2) async {
-    if (text1.isEmpty ||
-        text2.isEmpty ||
-        DEEPSEEK_API_KEY.contains('YOUR_DEEPSEEK_API_KEY_HERE')) {
+    if (text1.isEmpty || text2.isEmpty) {
       return 0.0;
     }
-    const url = 'https://api.deepinfra.com/v1/openai/chat/completions';
     try {
-      final response = await http.post(
-        Uri.parse(url),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $DEEPSEEK_API_KEY',
-        },
-        body: jsonEncode({
-          'model': await resolveAiModel(),
-          'messages': [
-            {
-              'role': 'user',
-              'content':
-                  '''Compare sémantiquement les deux textes suivants. Donne un pourcentage de similarité basé sur le contenu, le ton et les thèmes.
-                  Réponds UNIQUEMENT avec un nombre entier entre 0 et 100 suivi de "/100". Exemple : "75/100".
+      final content = await AiService.generateCompletion(
+        maxTokens: 10,
+        temperature: 0.1,
+        messages: [
+          {
+            'role': 'user',
+            'content':
+                '''Compare sémantiquement les deux textes suivants. Donne un pourcentage de similarité basé sur le contenu, le ton et les thèmes.
+                Réponds UNIQUEMENT avec un nombre entier entre 0 et 100 suivi de "/100". Exemple : "75/100".
 
-                  Texte 1: "$text1"
-                  Texte 2: "$text2"''',
-            },
-          ],
-          'max_tokens': 10,
-          'temperature': 0.1,
-        }),
+                Texte 1: "$text1"
+                Texte 2: "$text2"''',
+          },
+        ],
       );
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        final content =
-            data['choices']?[0]['message']['content']?.toString() ?? '';
-        final match = RegExp(r'(\d+)').firstMatch(content);
-        if (match != null) {
-          return double.tryParse(match.group(1)!) ?? 0.0;
-        }
-        return 0.0;
-      } else {
-        print(
-          'DeepSeek API error for similarity: ${response.statusCode} - ${response.body}',
-        );
-        return 0.0;
+      final match = RegExp(r'(\d+)').firstMatch(content);
+      if (match != null) {
+        return double.tryParse(match.group(1)!) ?? 0.0;
       }
+      return 0.0;
     } catch (e) {
       print('Exception during similarity calculation: $e');
       return 0.0;
@@ -1573,13 +1570,13 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
         if (memory['type'] == 'journee') {
           JourneeModel journee = JourneeModel(
             id: docId,
-            texte1: memory['texte'],
+            texte: memory['texte'],
             estPublic: memory['estPublic'],
             date: memory['date'],
             emoji: memory['emoji'],
-            note: memory['note'],
+            note: memory['note'] as int?,
             userId: currentUser?.uid,
-            qualite: memory['qualite'], // <-- AJOUTEZ CETTE LIGNE
+            qualite: memory['qualite'] ?? 'normale',
           );
           wasModified = await Navigator.push<bool>(
             context,
@@ -1626,8 +1623,8 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
         }
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Vous avez déjà modifié cet élément aujourd\'hui.'),
+          SnackBar(
+            content: Text(AppLocalizations.of(context)?.alreadyModifiedTodayMessage ?? 'Vous avez déjà modifié cet élément aujourd\'hui.'),
             backgroundColor: Colors.orange,
           ),
         );
@@ -1640,7 +1637,7 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
             .delete();
         _loadDayMemories();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Mémoire supprimée avec succès')),
+          SnackBar(content: Text(AppLocalizations.of(context)?.memoryDeletedSuccess ?? 'Mémoire supprimée avec succès')),
         );
       } catch (e) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1708,7 +1705,7 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: chipColor.withOpacity(0.1),
+        color: chipColor.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(

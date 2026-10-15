@@ -1,6 +1,5 @@
-﻿// home_page.dart
+// home_page.dart
 import 'ai_model_selector.dart';
-import 'profil_page.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:math' as math;
 import 'dart:io';
@@ -15,7 +14,6 @@ import 'addamis_page.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'dart:ui';
 import 'profil_page.dart';
-import 'dart:math';
 import 'profiluser_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
@@ -23,13 +21,13 @@ import 'JourneeEnDirectPage_page.dart';
 import 'journee_model.dart';
 import 'dart:async';
 import 'souvenir_model.dart';
-import 'souvenir_model.dart' as sm;
 import 'theme_manager.dart';
 import 'notification_service.dart';
+import 'services/ai_service.dart';
+import 'autobiographie_page.dart';
+import 'l10n/app_localizations.dart';
 
-const String DEEPSEEK_API_KEY = 'HA2RvSG1u7aE7u78yXd1UqnBuMY6VV70';
 const int _kNonVipAutobiographyCooldownDays = 14;
-const String _kApiUrl = 'https://api.deepinfra.com/v1/openai/chat/completions';
 // ... Le reste du code (getUserSubscriptionData, showVipPromotionPopup, AutobiographieDialog) reste inchangé ...
 
 Future<Map<String, dynamic>> getUserSubscriptionData() async {
@@ -71,3297 +69,46 @@ Future<Map<String, dynamic>> getUserSubscriptionData() async {
 }
 
 void showVipPromotionPopup(BuildContext context, String featureName) {
+  final loc = AppLocalizations.of(context);
   showDialog(
     context: context,
     builder:
         (context) => AlertDialog(
           title: Row(
-            children: const [
-              Icon(Icons.star, color: Colors.amber),
-              SizedBox(width: 8),
-              Text("Fonctionnalité Premium"),
+            children: [
+              const Icon(Icons.star, color: Colors.amber),
+              const SizedBox(width: 8),
+              Text(loc?.premiumFeature ?? "Fonctionnalité Premium"),
             ],
           ),
           content: Text(
-            "La fonctionnalité '$featureName' est réservée aux membres VIP. Passez à la version premium pour en profiter !",
+            loc?.vipOptionContent ??
+                "La fonctionnalité '$featureName' est réservée aux membres VIP. Passez à la version premium pour en profiter !",
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text("Plus tard"),
+              child: Text(loc?.later ?? "Plus tard"),
             ),
             ElevatedButton(
               onPressed: () {
                 Navigator.of(context).pop();
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text("Redirection vers la page d'abonnement..."),
+                  SnackBar(
+                    content: Text(
+                      loc?.redirectingToSubscription ??
+                          "Redirection vers la page d'abonnement...",
+                    ),
                   ),
                 );
               },
-              child: const Text("Devenir VIP"),
+              child: Text(loc?.becomeVip ?? "Devenir VIP"),
             ),
           ],
         ),
   );
 }
 
-enum _ContentMode { allThemes, specificThemes, custom }
-
-class _ChapterDiff {
-  /// Texte original du chapitre avant modification.
-  final String originalContent;
-
-  /// Nouveau texte proposé par l'IA (complet).
-  final String newContent;
-
-  /// Pour "Compléter" : position d'insertion + texte inséré.
-  final int? insertOffset;
-  final String insertedText;
-
-  /// Pour "Mettre à jour" : texte remplacé + nouveau texte.
-  final String replacedText;
-  final String replacementText;
-
-  const _ChapterDiff({
-    required this.originalContent,
-    required this.newContent,
-    this.insertOffset,
-    this.insertedText = '',
-    this.replacedText = '',
-    this.replacementText = '',
-  });
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// SECTION 3 – DIALOG DE SÉLECTION DE THÈME
-// ═══════════════════════════════════════════════════════════════════════════
-
-class _ThemeSelectionDialog extends StatefulWidget {
-  final int chapterNumber;
-  final bool chapterExists;
-  final bool isDarkMode;
-  final List<Map<String, dynamic>> availableCategories;
-  final Map<String, bool> themeHasUpdates;
-  final Map<String, List<Map<String, dynamic>>> sousThemesParTheme;
-  final Map<String, bool> sousThemeHasUpdates;
-  final String? selectedText;
-  final ScaffoldMessengerState messenger;
-
-  final void Function({
-    required _ContentMode mode,
-    required Set<String> sousThemeKeys,
-    required String customPrompt,
-    required bool isUpdate,
-  })
-  onGenerate;
-
-  final void Function({
-    required _ContentMode mode,
-    required Set<String> sousThemeKeys,
-    required String customPrompt,
-  })
-  onComplete;
-
-  final void Function({
-    required String selectedText,
-    required _ContentMode mode,
-    required Set<String> sousThemeKeys,
-    required String customPrompt,
-  })
-  onRewrite;
-
-  const _ThemeSelectionDialog({
-    required this.chapterNumber,
-    required this.chapterExists,
-    required this.isDarkMode,
-    required this.availableCategories,
-    required this.themeHasUpdates,
-    required this.sousThemesParTheme,
-    required this.sousThemeHasUpdates,
-    required this.selectedText,
-    required this.messenger,
-    required this.onGenerate,
-    required this.onComplete,
-    required this.onRewrite,
-  });
-
-  @override
-  State<_ThemeSelectionDialog> createState() => _ThemeSelectionDialogState();
-}
-
-class _ThemeSelectionDialogState extends State<_ThemeSelectionDialog> {
-  final TextEditingController _promptCtrl = TextEditingController();
-  _ContentMode _mode = _ContentMode.allThemes;
-  final Set<String> _selectedSousThemes = {};
-  final Set<String> _expandedThemes = {};
-
-  @override
-  void dispose() {
-    _promptCtrl.dispose();
-    super.dispose();
-  }
-
-  Color get _accent => widget.isDarkMode ? Colors.blue.shade300 : Colors.blue;
-  Color get _bg => widget.isDarkMode ? const Color(0xFF1E1E1E) : Colors.white;
-  Color get _surface =>
-      widget.isDarkMode ? const Color(0xFF2C2C2C) : Colors.grey.shade50;
-  Color get _textPrimary => widget.isDarkMode ? Colors.white : Colors.black87;
-  Color get _textSecondary =>
-      widget.isDarkMode ? Colors.white60 : Colors.black54;
-
-  Widget _modeCard({
-    required _ContentMode mode,
-    required IconData icon,
-    required String title,
-    required String subtitle,
-  }) {
-    final selected = _mode == mode;
-    return GestureDetector(
-      onTap:
-          () => setState(() {
-            _mode = mode;
-            if (mode != _ContentMode.specificThemes) {
-              _selectedSousThemes.clear();
-              _expandedThemes.clear();
-            }
-          }),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: selected ? _accent.withOpacity(0.12) : _surface,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: selected ? _accent : Colors.transparent,
-            width: 2,
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, color: selected ? _accent : _textSecondary, size: 22),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: selected ? _accent : _textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: TextStyle(fontSize: 12, color: _textSecondary),
-                  ),
-                ],
-              ),
-            ),
-            if (selected)
-              Icon(Icons.check_circle_rounded, color: _accent, size: 20),
-          ],
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: _bg,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-      titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-      contentPadding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
-      actionsPadding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      _accent.withOpacity(0.95),
-                      _accent.withOpacity(0.68),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(
-                  Icons.tune_rounded,
-                  color: Colors.white,
-                  size: 24,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Chapitre ${widget.chapterNumber}',
-                      style: TextStyle(
-                        color: _textPrimary,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 18,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Choisis le mode de génération et les thèmes associés',
-                      style: TextStyle(color: _textSecondary, fontSize: 12),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-      content: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.68,
-        ),
-        child: Container(
-          decoration: BoxDecoration(
-            color: _surface,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: _accent.withOpacity(0.12)),
-          ),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Source du contenu',
-                  style: TextStyle(
-                    color: _textSecondary,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                _modeCard(
-                  mode: _ContentMode.allThemes,
-                  icon: Icons.all_inclusive,
-                  title: 'Tous les thèmes',
-                  subtitle:
-                      'Utilise tous les éléments biographiques et souvenirs',
-                ),
-                _modeCard(
-                  mode: _ContentMode.specificThemes,
-                  icon: Icons.tune,
-                  title: 'Thèmes spécifiques',
-                  subtitle: 'Choisissez les thèmes à inclure',
-                ),
-                _modeCard(
-                  mode: _ContentMode.custom,
-                  icon: Icons.edit_note,
-                  title: 'Instruction personnalisée',
-                  subtitle:
-                      "L'IA sélectionne les thèmes selon votre description",
-                ),
-                if (_mode == _ContentMode.specificThemes) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    'Sélectionnez les thèmes :',
-                    style: TextStyle(
-                      color: _textSecondary,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  ..._buildThemeCheckboxes(),
-                ],
-                const SizedBox(height: 14),
-                Text(
-                  _mode == _ContentMode.custom
-                      ? 'Décrivez le contenu souhaité *'
-                      : 'Instructions supplémentaires (optionnel)',
-                  style: TextStyle(
-                    color:
-                        _mode == _ContentMode.custom ? _accent : _textSecondary,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: _promptCtrl,
-                  maxLines: _mode == _ContentMode.custom ? 5 : 3,
-                  style: TextStyle(color: _textPrimary),
-                  decoration: InputDecoration(
-                    hintText:
-                        _mode == _ContentMode.custom
-                            ? 'Ex : Parle de mes années lycée…'
-                            : 'Ex : Insiste sur les moments difficiles…',
-                    hintStyle: TextStyle(
-                      color: _textSecondary.withOpacity(0.6),
-                    ),
-                    filled: true,
-                    fillColor:
-                        widget.isDarkMode
-                            ? const Color(0xFF242424)
-                            : Colors.white,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 14,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(color: _accent.withOpacity(0.4)),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: _textSecondary.withOpacity(0.2),
-                      ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(color: _accent, width: 1.5),
-                    ),
-                  ),
-                ),
-                if (_mode == _ContentMode.specificThemes &&
-                    _selectedSousThemes.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      '⚠ Aucun sous-thème sélectionné → tous utilisés.',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: Colors.orange.shade600,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
-      actions: [_buildActions()],
-    );
-  }
-
-  List<Widget> _buildThemeCheckboxes() {
-    final widgets = <Widget>[];
-    for (final cat in widget.availableCategories) {
-      final themeId = cat['id'] as String;
-      final themeNom = cat['nom'] as String;
-      final sousThemes = widget.sousThemesParTheme[themeId] ?? [];
-      final isExpanded = _expandedThemes.contains(themeId);
-      final hasUpdates = widget.themeHasUpdates[themeId] ?? false;
-      final allStKeys = sousThemes.map((st) => '$themeId||${st['id']}').toSet();
-      final selectedCount = allStKeys.intersection(_selectedSousThemes).length;
-      final isThemeChecked =
-          selectedCount == allStKeys.length && allStKeys.isNotEmpty;
-      final isThemeIndeterminate = selectedCount > 0 && !isThemeChecked;
-
-      widgets.add(
-        Container(
-          margin: const EdgeInsets.only(bottom: 4),
-          decoration: BoxDecoration(
-            color: _surface,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Column(
-            children: [
-              CheckboxListTile(
-                dense: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                title: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        themeNom,
-                        style: TextStyle(
-                          color: _textPrimary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    if (hasUpdates) _badgeNew(Colors.green),
-                    if (sousThemes.isNotEmpty)
-                      IconButton(
-                        icon: Icon(
-                          isExpanded ? Icons.expand_less : Icons.expand_more,
-                          size: 18,
-                          color: _textSecondary,
-                        ),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                        onPressed:
-                            () => setState(
-                              () =>
-                                  isExpanded
-                                      ? _expandedThemes.remove(themeId)
-                                      : _expandedThemes.add(themeId),
-                            ),
-                      ),
-                  ],
-                ),
-                value: isThemeIndeterminate ? null : isThemeChecked,
-                tristate: true,
-                onChanged:
-                    (v) => setState(() {
-                      if (v == true || v == null) {
-                        _selectedSousThemes.addAll(allStKeys);
-                        _expandedThemes.add(themeId);
-                      } else {
-                        _selectedSousThemes.removeAll(allStKeys);
-                        _expandedThemes.remove(themeId);
-                      }
-                    }),
-                activeColor: _accent,
-                checkColor: Colors.white,
-              ),
-              if (isExpanded)
-                ...sousThemes.map((st) {
-                  final stKey = '$themeId||${st['id']}';
-                  return Padding(
-                    padding: const EdgeInsets.only(left: 24),
-                    child: CheckboxListTile(
-                      dense: true,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                      secondary: Icon(
-                        Icons.subdirectory_arrow_right,
-                        size: 14,
-                        color: _textSecondary,
-                      ),
-                      title: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              st['nom'] as String,
-                              style: TextStyle(
-                                color: _textPrimary,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                          if (widget.sousThemeHasUpdates[stKey] ?? false)
-                            _badgeNew(Colors.green.shade400),
-                        ],
-                      ),
-                      value: _selectedSousThemes.contains(stKey),
-                      onChanged:
-                          (v) => setState(
-                            () =>
-                                v == true
-                                    ? _selectedSousThemes.add(stKey)
-                                    : _selectedSousThemes.remove(stKey),
-                          ),
-                      activeColor: _accent.withOpacity(0.8),
-                    ),
-                  );
-                }),
-            ],
-          ),
-        ),
-      );
-    }
-    return widgets;
-  }
-
-  Widget _badgeNew(Color c) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-    decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(6)),
-    child: const Text(
-      'Nouveau',
-      style: TextStyle(
-        color: Colors.white,
-        fontSize: 9,
-        fontWeight: FontWeight.bold,
-      ),
-    ),
-  );
-
-  Widget _buildActions() {
-    bool canProceed() {
-      if (_mode == _ContentMode.custom && _promptCtrl.text.trim().isEmpty) {
-        widget.messenger.showSnackBar(
-          const SnackBar(
-            content: Text('Veuillez écrire une instruction personnalisée.'),
-          ),
-        );
-        return false;
-      }
-      return true;
-    }
-
-    Set<String> keys() =>
-        _mode == _ContentMode.specificThemes
-            ? Set<String>.from(_selectedSousThemes)
-            : <String>{};
-
-    return Wrap(
-      spacing: 10,
-      runSpacing: 10,
-      alignment: WrapAlignment.end,
-      children: [
-        SizedBox(
-          height: 44,
-          child: TextButton.icon(
-            onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(Icons.close_rounded, size: 18),
-            label: const Text('Annuler'),
-            style: TextButton.styleFrom(
-              foregroundColor: Colors.redAccent,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-          ),
-        ),
-        if (widget.chapterExists)
-          SizedBox(
-            height: 44,
-            child: OutlinedButton.icon(
-              icon: const Icon(Icons.expand_more, size: 18),
-              label: const Text('Compléter'),
-              onPressed: () {
-                if (!canProceed()) return;
-                Navigator.of(context).pop();
-                widget.onComplete(
-                  mode: _mode,
-                  sousThemeKeys: keys(),
-                  customPrompt: _promptCtrl.text.trim(),
-                );
-              },
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.purple,
-                side: BorderSide(color: Colors.purple.withOpacity(0.5)),
-                backgroundColor: Colors.purple.withOpacity(0.05),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
-            ),
-          ),
-        if (widget.chapterExists)
-          SizedBox(
-            height: 44,
-            child: Tooltip(
-              message:
-                  widget.selectedText == null
-                      ? 'Sélectionnez du texte dans le chapitre pour activer'
-                      : 'Réécrire le passage sélectionné',
-              child: ElevatedButton.icon(
-                icon: const Icon(Icons.auto_fix_high, size: 18),
-                label: const Text('Mettre à jour'),
-                onPressed:
-                    widget.selectedText == null
-                        ? null
-                        : () {
-                          if (!canProceed()) return;
-                          Navigator.of(context).pop();
-                          widget.onRewrite(
-                            selectedText: widget.selectedText!,
-                            mode: _mode,
-                            sousThemeKeys: keys(),
-                            customPrompt: _promptCtrl.text.trim(),
-                          );
-                        },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.amber.shade700,
-                  foregroundColor: Colors.white,
-                  disabledBackgroundColor: Colors.grey.shade300,
-                  disabledForegroundColor: Colors.grey.shade500,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        SizedBox(
-          height: 44,
-          child: ElevatedButton.icon(
-            icon: Icon(
-              widget.chapterExists ? Icons.update_rounded : Icons.auto_fix_high,
-              size: 18,
-            ),
-            label: Text(widget.chapterExists ? 'Régénérer' : 'Générer'),
-            onPressed: () {
-              if (!canProceed()) return;
-              Navigator.of(context).pop();
-              widget.onGenerate(
-                mode: _mode,
-                sousThemeKeys: keys(),
-                customPrompt: _promptCtrl.text.trim(),
-                isUpdate: widget.chapterExists,
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: _accent,
-              foregroundColor: Colors.white,
-              elevation: 3,
-              padding: const EdgeInsets.symmetric(horizontal: 18),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// SECTION 4 – AUTOBIOGRAPHIE DIALOG (refonte complète)
-// ═══════════════════════════════════════════════════════════════════════════
-
-class AutobiographieDialog extends StatefulWidget {
-  const AutobiographieDialog({Key? key}) : super(key: key);
-  @override
-  State<AutobiographieDialog> createState() => _AutobiographieDialogState();
-}
-
-class _AutobiographieDialogState extends State<AutobiographieDialog> {
-  // ── Firebase ─────────────────────────────────────────────────────────────
-  final _db = FirebaseFirestore.instance;
-  final User? _user = FirebaseAuth.instance.currentUser;
-
-  // ── État général ──────────────────────────────────────────────────────────
-  bool _isFullScreen = false;
-  bool _isLoadingChapters = true;
-  bool _isLoadingCategories = true;
-  bool _isLoadingUpdates = true;
-  bool _isLoadingVisibility = true;
-  bool _isAutobiographiePublic = true;
-  bool _showThemesView = false;
-
-  // ── Chapitres ─────────────────────────────────────────────────────────────
-  Map<int, Map<String, dynamic>> _chaptersData = {};
-  int? _generatingChapter;
-  int? _completingChapter;
-  int? _rewritingChapter;
-
-  // ── Diff en attente (Accepter / Refuser) ──────────────────────────────────
-  // clé = numéro de chapitre
-  Map<int, _ChapterDiff> _pendingDiffs = {};
-
-  // ── Edition manuelle ──────────────────────────────────────────────────────
-  Map<int, bool> _editModes = {};
-  Map<int, TextEditingController> _editControllers = {};
-  // Images insérées en édition manuelle : liste d'URLs (Firebase Storage ou réseau)
-  Map<int, List<String>> _editImages = {};
-
-  // ── Sélection de texte ────────────────────────────────────────────────────
-  Map<int, String> _selectedTextByChapter = {};
-
-  // ── Thèmes biographiques ──────────────────────────────────────────────────
-  List<Map<String, dynamic>> _availableCategories = [];
-  Map<String, String> _categoryNames = {};
-  Map<String, bool> _themeHasUpdates = {};
-  Map<String, bool> _sousThemeHasUpdates = {};
-  Map<String, List<Map<String, dynamic>>> _sousThemesParTheme = {};
-
-  // ── VIP ───────────────────────────────────────────────────────────────────
-  bool _isVip = false;
-  bool _canUpdate = false;
-  DateTime? _lastAutobioUpdate;
-
-  // ═════════════════════════════════════════════════════════════════════════
-  // LIFECYCLE
-  // ═════════════════════════════════════════════════════════════════════════
-
-  @override
-  void initState() {
-    super.initState();
-    if (_user != null)
-      _init();
-    else
-      setState(() {
-        _isLoadingChapters = false;
-        _isLoadingCategories = false;
-        _isLoadingUpdates = false;
-        _isLoadingVisibility = false;
-      });
-  }
-
-  @override
-  void dispose() {
-    for (final c in _editControllers.values) c.dispose();
-    super.dispose();
-  }
-
-  Future<void> _init() async {
-    await Future.wait([_loadVipData(), _loadVisibility()]);
-    await _loadCategories();
-    await Future.wait([_loadChapters(), _checkThemesForUpdates()]);
-  }
-
-  // ═════════════════════════════════════════════════════════════════════════
-  // CHARGEMENT
-  // ═════════════════════════════════════════════════════════════════════════
-
-  Future<void> _loadVipData() async {
-    if (_user == null) return;
-    try {
-      final doc = await _db.collection('users').doc(_user!.uid).get();
-      final data = doc.data() ?? {};
-      if (!mounted) return;
-      setState(() {
-        _isVip = data['isVip'] ?? false;
-        final ts = data['lastAutobiographyUpdate'] as Timestamp?;
-        _lastAutobioUpdate = ts?.toDate();
-        _canUpdate =
-            _isVip ||
-            _lastAutobioUpdate == null ||
-            DateTime.now().difference(_lastAutobioUpdate!).inDays >=
-                _kNonVipAutobiographyCooldownDays;
-      });
-    } catch (e) {
-      debugPrint('[AUTOBIO] _loadVipData erreur: $e');
-    }
-  }
-
-  Future<void> _loadVisibility() async {
-    if (_user == null) return;
-    try {
-      final doc = await _db.collection('users').doc(_user!.uid).get();
-      if (!mounted) return;
-      setState(() {
-        _isAutobiographiePublic = doc.data()?['isAutobiographiePublic'] ?? true;
-        _isLoadingVisibility = false;
-      });
-    } catch (e) {
-      if (mounted) setState(() => _isLoadingVisibility = false);
-    }
-  }
-
-  Future<void> _toggleVisibility(bool v) async {
-    if (_user == null) return;
-    setState(() => _isAutobiographiePublic = v);
-    try {
-      await _db.collection('users').doc(_user!.uid).set({
-        'isAutobiographiePublic': v,
-      }, SetOptions(merge: true));
-      if (mounted)
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Visibilité mise à jour.'),
-            backgroundColor: Colors.green,
-          ),
-        );
-    } catch (e) {
-      if (mounted)
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erreur: $e'), backgroundColor: Colors.red),
-        );
-    }
-  }
-
-  Future<void> _loadCategories() async {
-    if (_user == null) return;
-    try {
-      final snap =
-          await _db
-              .collection('users')
-              .doc(_user!.uid)
-              .collection('themes_biographiques')
-              .get();
-      final cats = <Map<String, dynamic>>[];
-      final stMap = <String, List<Map<String, dynamic>>>{};
-      for (final doc in snap.docs) {
-        final data = doc.data();
-        final nom = data['nom'] as String? ?? doc.id;
-        _categoryNames[doc.id] = nom;
-        cats.add({'id': doc.id, 'nom': nom});
-        try {
-          final stSnap = await doc.reference.collection('sous_themes').get();
-          stMap[doc.id] =
-              stSnap.docs
-                  .map(
-                    (st) => {
-                      'id': st.id,
-                      'nom': st.data()['nom'] as String? ?? st.id,
-                    },
-                  )
-                  .toList();
-        } catch (_) {
-          stMap[doc.id] = [];
-        }
-      }
-      if (mounted)
-        setState(() {
-          _availableCategories = cats;
-          _sousThemesParTheme = stMap;
-          _isLoadingCategories = false;
-        });
-    } catch (e) {
-      debugPrint('[AUTOBIO] _loadCategories erreur: $e');
-      if (mounted) setState(() => _isLoadingCategories = false);
-    }
-  }
-
-  Future<void> _checkThemesForUpdates() async {
-    if (_user == null || _availableCategories.isEmpty) {
-      if (mounted) setState(() => _isLoadingUpdates = false);
-      return;
-    }
-    final themeUpd = <String, bool>{};
-    final stUpd = <String, bool>{};
-    for (final cat in _availableCategories) {
-      final themeId = cat['id'] as String;
-      bool hasNew = false;
-      try {
-        final stSnap =
-            await _db
-                .collection('users')
-                .doc(_user!.uid)
-                .collection('themes_biographiques')
-                .doc(themeId)
-                .collection('sous_themes')
-                .get();
-        for (final st in stSnap.docs) {
-          final extraits =
-              await st.reference
-                  .collection('extraits')
-                  .where('lastAnalyzedAutobiographie', isEqualTo: null)
-                  .limit(1)
-                  .get();
-          final has = extraits.docs.isNotEmpty;
-          stUpd['$themeId||${st.id}'] = has;
-          if (has) hasNew = true;
-        }
-      } catch (_) {}
-      themeUpd[themeId] = hasNew;
-    }
-    if (mounted)
-      setState(() {
-        _themeHasUpdates = themeUpd;
-        _sousThemeHasUpdates = stUpd;
-        _isLoadingUpdates = false;
-      });
-  }
-
-  Future<void> _loadChapters() async {
-    if (_user == null) return;
-    try {
-      final snap =
-          await _db
-              .collection('users')
-              .doc(_user!.uid)
-              .collection('chapters')
-              .get();
-      final loaded = <int, Map<String, dynamic>>{};
-      for (final doc in snap.docs) {
-        final data = doc.data();
-        if (data.containsKey('number')) loaded[data['number'] as int] = data;
-      }
-      if (mounted)
-        setState(() {
-          _chaptersData = loaded;
-          _isLoadingChapters = false;
-        });
-    } catch (e) {
-      debugPrint('[AUTOBIO] _loadChapters erreur: $e');
-      if (mounted) setState(() => _isLoadingChapters = false);
-    }
-  }
-
-  // ═════════════════════════════════════════════════════════════════════════
-  // SÉLECTION IA DES SOUS-THÈMES
-  // ═════════════════════════════════════════════════════════════════════════
-
-  Future<Set<String>?> _smartSelectSousThemes(String instruction) async {
-    if (_sousThemesParTheme.isEmpty) return null;
-    final lines = <String>[];
-    _sousThemesParTheme.forEach((themeId, sousThemes) {
-      final themeName = _categoryNames[themeId] ?? themeId;
-      for (final st in sousThemes)
-        lines.add('"$themeId||${st['id']}": "$themeName > ${st['nom']}"');
-    });
-    if (lines.isEmpty) return null;
-    try {
-      final resp = await http.post(
-        Uri.parse(_kApiUrl),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $DEEPSEEK_API_KEY',
-        },
-        body: jsonEncode({
-          'model': await resolveAiModel(isVip: _isVip),
-          'max_tokens': 400,
-          'messages': [
-            {
-              'role': 'system',
-              'content':
-                  'Réponds UNIQUEMENT avec du JSON valide. Format: {"ids": ["themeId1||sousThemeId1", ...]}',
-            },
-            {
-              'role': 'user',
-              'content':
-                  'Instruction: "$instruction"\n\nThèmes:\n${lines.join('\n')}\n\nSélectionne les plus pertinents. Réponds: {"ids": [...]}',
-            },
-          ],
-        }),
-      );
-      if (resp.statusCode == 200) {
-        final data = jsonDecode(utf8.decode(resp.bodyBytes));
-        final raw = (data['choices'][0]['message']['content'] as String).trim();
-        Map<String, dynamic>? parsed;
-        try {
-          parsed = jsonDecode(raw) as Map<String, dynamic>;
-        } catch (_) {
-          final m = RegExp(r'\{[\s\S]*\}', dotAll: true).firstMatch(raw);
-          if (m != null)
-            try {
-              parsed = jsonDecode(m.group(0)!) as Map<String, dynamic>;
-            } catch (_) {}
-        }
-        if (parsed != null && parsed['ids'] is List) {
-          final ids =
-              (parsed['ids'] as List)
-                  .cast<String>()
-                  .where((k) => k.contains('||'))
-                  .toSet();
-          if (ids.isNotEmpty) return ids;
-        }
-      }
-    } catch (e) {
-      debugPrint('[AUTOBIO] _smartSelectSousThemes erreur: $e');
-    }
-    return null;
-  }
-
-  Future<Set<String>?> _resolveEffectiveKeys({
-    required _ContentMode mode,
-    required Set<String> sousThemeKeys,
-    required String customPrompt,
-  }) async {
-    switch (mode) {
-      case _ContentMode.allThemes:
-        return null;
-      case _ContentMode.specificThemes:
-        return sousThemeKeys.isEmpty ? null : sousThemeKeys;
-      case _ContentMode.custom:
-        if (customPrompt.isEmpty) return null;
-        return await _smartSelectSousThemes(customPrompt);
-    }
-  }
-
-  // ═════════════════════════════════════════════════════════════════════════
-  // RÉCUPÉRATION DES ÉLÉMENTS
-  // ═════════════════════════════════════════════════════════════════════════
-
-  Future<_FetchResult> _fetchElements({
-    required Set<String>? effectiveKeys,
-    required bool onlyNew,
-  }) async {
-    if (_user == null) return _FetchResult([], []);
-    final elements = <Map<String, dynamic>>[];
-    final refs = <DocumentReference>[];
-    Map<String, Set<String>>? themeFilter;
-    if (effectiveKeys != null) {
-      themeFilter = {};
-      for (final key in effectiveKeys) {
-        final parts = key.split('||');
-        if (parts.length == 2) (themeFilter[parts[0]] ??= {}).add(parts[1]);
-      }
-    }
-    final themesRef = _db
-        .collection('users')
-        .doc(_user!.uid)
-        .collection('themes_biographiques');
-    final List<DocumentSnapshot> themeDocs;
-    if (themeFilter == null) {
-      themeDocs = (await themesRef.get()).docs;
-    } else {
-      final futures =
-          themeFilter.keys.map((id) => themesRef.doc(id).get()).toList();
-      themeDocs = (await Future.wait(futures)).where((d) => d.exists).toList();
-    }
-    for (final themeDoc in themeDocs) {
-      final themeData = themeDoc.data() as Map<String, dynamic>? ?? {};
-      final themeNom = themeData['nom'] as String? ?? themeDoc.id;
-      final allowedSousThemes = themeFilter?[themeDoc.id];
-      final stSnap = await themeDoc.reference.collection('sous_themes').get();
-      for (final stDoc in stSnap.docs) {
-        if (allowedSousThemes != null && !allowedSousThemes.contains(stDoc.id))
-          continue;
-        final stData = stDoc.data() as Map<String, dynamic>? ?? {};
-        final stNom = stData['nom'] as String? ?? stDoc.id;
-        Query q = stDoc.reference.collection('extraits');
-        if (onlyNew) q = q.where('lastAnalyzedAutobiographie', isEqualTo: null);
-        final extraitsSnap = await q.get();
-        for (final extraitDoc in extraitsSnap.docs) {
-          final data = extraitDoc.data() as Map<String, dynamic>? ?? {};
-          final texte = data['texte'] as String? ?? '';
-          if (texte.isEmpty) continue;
-          elements.add({
-            'texte': texte,
-            'label': '[$themeNom — $stNom]',
-            'date':
-                data['date'] is Timestamp
-                    ? (data['date'] as Timestamp).toDate()
-                    : DateTime.now(),
-          });
-          refs.add(extraitDoc.reference);
-        }
-      }
-    }
-    if (effectiveKeys == null) {
-      try {
-        final souvenirSnap =
-            await _db
-                .collection('souvenirs')
-                .where('userId', isEqualTo: _user!.uid)
-                .get();
-        for (final doc in souvenirSnap.docs) {
-          final data = doc.data() as Map<String, dynamic>? ?? {};
-          final texte = data['texte'] as String? ?? '';
-          if (texte.isEmpty) continue;
-          String qualLabel;
-          switch (data['qualite'] as String? ?? '') {
-            case 'SouvenirQualite.nostalgie':
-              qualLabel = 'Nostalgie';
-              break;
-            case 'SouvenirQualite.jamaisOublie':
-              qualLabel = 'Jamais oublié';
-              break;
-            case 'SouvenirQualite.bonheur':
-              qualLabel = 'Bonheur';
-              break;
-            default:
-              qualLabel = 'Souvenir';
-          }
-          elements.add({
-            'texte': texte,
-            'label': '[Souvenir — $qualLabel]',
-            'date':
-                data['date'] is Timestamp
-                    ? (data['date'] as Timestamp).toDate()
-                    : DateTime.now(),
-          });
-        }
-      } catch (e) {
-        debugPrint('[AUTOBIO] Souvenirs erreur: $e');
-      }
-    }
-    elements.sort(
-      (a, b) => (a['date'] as DateTime).compareTo(b['date'] as DateTime),
-    );
-    return _FetchResult(elements, refs);
-  }
-
-  String _formatElementsForPrompt(List<Map<String, dynamic>> elements) {
-    return elements
-        .map((e) {
-          final dateStr = DateFormat(
-            'dd/MM/yyyy',
-          ).format(e['date'] as DateTime);
-          return '- [$dateStr] ${e['texte']} ${e['label']}';
-        })
-        .join('\n');
-  }
-
-  // ═════════════════════════════════════════════════════════════════════════
-  // APPEL API – TEXTE PUR (pas de balises image)
-  // ═════════════════════════════════════════════════════════════════════════
-
-  Future<String> _callGenerationApi({
-    required int chapterNumber,
-    required String formattedElements,
-    required String previousChapterContent,
-    String? existingContent,
-    required String customPrompt,
-  }) async {
-    final isUpdate = existingContent != null && existingContent.isNotEmpty;
-    final customSection =
-        customPrompt.isNotEmpty
-            ? '\n\n**INSTRUCTION SPÉCIFIQUE (PRIORITÉ ABSOLUE) :**\n"$customPrompt"\nTu DOIS obéir à cette instruction.'
-            : '';
-    final existingSection =
-        isUpdate
-            ? '\n\n**Version actuelle du Chapitre $chapterNumber :**\n$existingContent'
-            : '';
-
-    final prompt = '''
-Tu es un écrivain et biographe talentueux de langue maternelle FRANÇAISE.
-Rédige un chapitre d\'autobiographie de manière engageante, fluide et émotive, à la première personne ("je").
- 
-**IL EST IMPÉRATIF QUE TA RÉPONSE SOIT EXCLUSIVEMENT EN FRANÇAIS.**
-**Produis UNIQUEMENT du texte narratif. PAS de balises, PAS de marqueurs spéciaux, PAS d\'URLs.**
- 
-**Éléments de vie à intégrer :**
-$formattedElements
- 
-**Contexte chapitre précédent (Chapitre ${chapterNumber - 1}) :**
-${previousChapterContent.isEmpty ? "Premier chapitre." : previousChapterContent}
-$existingSection$customSection
- 
-**Instructions :**
-- **Tâche :** ${isUpdate ? "Mets à jour et enrichis ce chapitre avec les nouveaux éléments." : "Écris"} le **Chapitre $chapterNumber**.
-- **Style :** Narratif, personnel, à la première personne ("je"). Cohérent avec le contexte précédent.
-- **Format :** Produis uniquement le texte du chapitre, sans titre ni commentaire. Texte pur uniquement.
-''';
-
-    final resp = await http.post(
-      Uri.parse(_kApiUrl),
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $DEEPSEEK_API_KEY',
-      },
-      body: jsonEncode({
-        'model': await resolveAiModel(isVip: _isVip),
-        'max_tokens': 4000,
-        'messages': [
-          {'role': 'user', 'content': prompt},
-        ],
-      }),
-    );
-
-    if (resp.statusCode != 200)
-      throw Exception('Erreur API ${resp.statusCode}: ${resp.body}');
-    final data = jsonDecode(utf8.decode(resp.bodyBytes));
-    return (data['choices'][0]['message']['content'] as String).trim();
-  }
-
-  // ═════════════════════════════════════════════════════════════════════════
-  // ACTION : GÉNÉRER / RÉGÉNÉRER
-  // ═════════════════════════════════════════════════════════════════════════
-
-  Future<void> _generateChapter({
-    required int chapterNumber,
-    required _ContentMode mode,
-    required Set<String> sousThemeKeys,
-    required String customPrompt,
-    required bool isUpdate,
-  }) async {
-    if (_user == null || !mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() {
-      _generatingChapter = chapterNumber;
-      _pendingDiffs.remove(chapterNumber);
-    });
-    try {
-      final effectiveKeys = await _resolveEffectiveKeys(
-        mode: mode,
-        sousThemeKeys: sousThemeKeys,
-        customPrompt: customPrompt,
-      );
-      final fetchResult = await _fetchElements(
-        effectiveKeys: effectiveKeys,
-        onlyNew: isUpdate,
-      );
-      if (!mounted) return;
-      if (fetchResult.elements.isEmpty && customPrompt.isEmpty) {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              isUpdate ? 'Aucun nouvel élément.' : 'Aucun élément trouvé.',
-            ),
-          ),
-        );
-        setState(() => _generatingChapter = null);
-        return;
-      }
-      final formattedElements = _formatElementsForPrompt(fetchResult.elements);
-      final previousContent =
-          _chaptersData[chapterNumber - 1]?['content'] as String? ?? '';
-      final existingContent =
-          isUpdate
-              ? (_chaptersData[chapterNumber]?['content'] as String?)
-              : null;
-      final newContent = await _callGenerationApi(
-        chapterNumber: chapterNumber,
-        formattedElements: formattedElements,
-        previousChapterContent: previousContent,
-        existingContent: existingContent,
-        customPrompt: customPrompt,
-      );
-      if (!mounted) return;
-      // Régénération → pas de diff, on enregistre directement
-      final chapterDoc = {
-        'number': chapterNumber,
-        'content': newContent,
-        'themesUsed': effectiveKeys?.toList() ?? ['all'],
-        'lastUpdated': FieldValue.serverTimestamp(),
-      };
-      await _db
-          .collection('users')
-          .doc(_user!.uid)
-          .collection('chapters')
-          .doc('chapter_$chapterNumber')
-          .set(chapterDoc, SetOptions(merge: true));
-      if (fetchResult.refs.isNotEmpty) {
-        final batch = _db.batch();
-        for (final ref in fetchResult.refs)
-          batch.update(ref, {'lastAnalyzedAutobiographie': Timestamp.now()});
-        await batch.commit();
-      }
-      if (!_isVip) {
-        await _db.collection('users').doc(_user!.uid).set({
-          'lastAutobiographyUpdate': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true));
-        await _loadVipData();
-      }
-      if (mounted) {
-        setState(
-          () =>
-              _chaptersData[chapterNumber] = {
-                ...chapterDoc,
-                'lastUpdated': Timestamp.now(),
-              },
-        );
-        _checkThemesForUpdates();
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              'Chapitre $chapterNumber ${isUpdate ? "mis à jour" : "généré"} !',
-            ),
-            backgroundColor: Colors.green,
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted)
-        messenger.showSnackBar(
-          SnackBar(content: Text('Erreur: $e'), backgroundColor: Colors.red),
-        );
-    } finally {
-      if (mounted) setState(() => _generatingChapter = null);
-    }
-  }
-
-  // ═════════════════════════════════════════════════════════════════════════
-  // ACTION : COMPLÉTER (ajout de texte, proposé avant acceptation)
-  // ═════════════════════════════════════════════════════════════════════════
-
-  Future<void> _completeChapter({
-    required int chapterNumber,
-    required _ContentMode mode,
-    required Set<String> sousThemeKeys,
-    required String customPrompt,
-  }) async {
-    if (_user == null || !mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() {
-      _completingChapter = chapterNumber;
-      _pendingDiffs.remove(chapterNumber);
-    });
-
-    try {
-      final existingContent =
-          _chaptersData[chapterNumber]?['content'] as String? ?? '';
-      final effectiveKeys = await _resolveEffectiveKeys(
-        mode: mode,
-        sousThemeKeys: sousThemeKeys,
-        customPrompt: customPrompt,
-      );
-      final fetchResult = await _fetchElements(
-        effectiveKeys: effectiveKeys,
-        onlyNew: false,
-      );
-      final instrPart =
-          customPrompt.isNotEmpty
-              ? '\n\n**INSTRUCTION SPÉCIFIQUE :**\n"$customPrompt"'
-              : '';
-      final elemCtx =
-          fetchResult.elements.isNotEmpty
-              ? '\n\n**Éléments à intégrer :**\n${_formatElementsForPrompt(fetchResult.elements)}'
-              : '';
-
-      final prompt = '''
-Tu es un écrivain biographe.
-
-Voici le Chapitre $chapterNumber actuel :
-"""
-$existingContent
-"""
-
-**MISSION :** Écris un ajout de 2 à 5 paragraphes en FRANÇAIS, à la première personne ("je").
-Tu dois LIRE le chapitre actuel et CHOISIR le meilleur endroit chronologique ou thématique pour insérer cet ajout (ça peut être au milieu, entre deux paragraphes, ou à la toute fin).
-$elemCtx$instrPart
-
-RÉPONDS STRICTEMENT AVEC CE FORMAT EXACT (utilise bien les balises) :
-
-[ANCRAGE]
-Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels je dois insérer le nouveau texte. Ne change AUCUNE lettre, AUCUNE ponctuation.
-⚠️ RÈGLE ABSOLUE : Cet ancrage DOIT se terminer par un point (.), un point d'exclamation (!) ou un point d'interrogation (?). Ne coupe JAMAIS une phrase en plein milieu.
-(Si tu veux que l'ajout se fasse tout à la fin du chapitre, écris simplement "FIN").
-[NOUVEAU_TEXTE]
-(Rédige ton nouveau texte ici, sans guillemets ni commentaires).
-''';
-
-      debugPrint('⏳ Envoi de la requête à l\'IA...');
-
-      final resp = await http.post(
-        Uri.parse(_kApiUrl),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $DEEPSEEK_API_KEY',
-        },
-        body: jsonEncode({
-          'model': await resolveAiModel(isVip: _isVip),
-          'max_tokens': 2000,
-          'messages': [
-            {'role': 'user', 'content': prompt},
-          ],
-        }),
-      );
-
-      if (resp.statusCode != 200)
-        throw Exception('Erreur API ${resp.statusCode}');
-      final data = jsonDecode(utf8.decode(resp.bodyBytes));
-      final raw = (data['choices'][0]['message']['content'] as String).trim();
-
-      debugPrint('\n========== LOGS IA ==========');
-      debugPrint('📝 RÉPONSE BRUTE DE L\'IA :\n$raw\n');
-
-      String anchor = "FIN";
-      String newText = raw;
-
-      if (raw.contains('[ANCRAGE]') && raw.contains('[NOUVEAU_TEXTE]')) {
-        final startAnchor = raw.indexOf('[ANCRAGE]') + '[ANCRAGE]'.length;
-        final endAnchor = raw.indexOf('[NOUVEAU_TEXTE]');
-        final startText = endAnchor + '[NOUVEAU_TEXTE]'.length;
-
-        // On nettoie l'ancrage au cas où l'IA a mis des sauts de ligne dedans
-        anchor =
-            raw.substring(startAnchor, endAnchor).replaceAll('\n', ' ').trim();
-        newText = raw.substring(startText).trim();
-      }
-
-      debugPrint('🎯 ANCRAGE EXTRAIT : "$anchor"');
-
-      // ─── FONCTION DE RECHERCHE TOLÉRANTE (FUZZY MATCH) ───
-      int findInsertionIndex(String text, String searchAnchor) {
-        if (searchAnchor == 'FIN') return text.length;
-
-        String cleanAnchor = searchAnchor.trim();
-        if (text.contains(cleanAnchor))
-          return text.indexOf(cleanAnchor) + cleanAnchor.length;
-
-        // Si la phrase exacte n'est pas trouvée (ex: l'IA a ajouté un mot au début),
-        // on coupe l'ancrage mot par mot en partant du début, et on cherche la fin.
-        List<String> words = cleanAnchor.split(RegExp(r'\s+'));
-
-        // On exige au moins 3 mots correspondants pour éviter de couper n'importe où
-        for (int i = 0; i <= words.length - 3; i++) {
-          String subAnchor = words.sublist(i).join(' ');
-
-          // Recherche exacte du morceau
-          if (text.contains(subAnchor))
-            return text.indexOf(subAnchor) + subAnchor.length;
-
-          // Recherche en forçant la première lettre en minuscule
-          String lower = subAnchor[0].toLowerCase() + subAnchor.substring(1);
-          if (text.contains(lower)) return text.indexOf(lower) + lower.length;
-
-          // Recherche en forçant la première lettre en majuscule
-          String upper = subAnchor[0].toUpperCase() + subAnchor.substring(1);
-          if (text.contains(upper)) return text.indexOf(upper) + upper.length;
-        }
-
-        return -1; // Vraiment introuvable
-      }
-      // ────────────────────────────────────────────────────────
-
-      if (newText.isEmpty) throw Exception("L'IA n'a généré aucun texte.");
-
-      String newContent;
-      int insertPos =
-          existingContent.isEmpty
-              ? 0
-              : findInsertionIndex(existingContent, anchor);
-
-      debugPrint('🔎 INDEX D\'INSERTION TROUVÉ : $insertPos');
-      debugPrint('=============================\n');
-
-      if (insertPos == -1) {
-        debugPrint(
-          '⚠️ ATTENTION : L\'ancrage n\'a pas été trouvé du tout. Fallback -> ajout à la fin.',
-        );
-        insertPos = existingContent.length;
-        newContent =
-            existingContent.isEmpty ? newText : '$existingContent\n\n$newText';
-      } else if (insertPos == existingContent.length) {
-        debugPrint('✅ Ajout à la fin demandé ou calculé.');
-        newContent =
-            existingContent.isEmpty ? newText : '$existingContent\n\n$newText';
-      } else {
-        debugPrint(
-          '✅ SUCCÈS : Ancrage trouvé ! Découpage du texte en plein milieu...',
-        );
-        final before = existingContent.substring(0, insertPos).trimRight();
-        final after = existingContent.substring(insertPos).trimLeft();
-
-        // On insère le nouveau texte au milieu proprement
-        newContent = '$before\n\n$newText\n\n$after';
-      }
-
-      if (mounted)
-        setState(() {
-          _pendingDiffs[chapterNumber] = _ChapterDiff(
-            originalContent: existingContent,
-            newContent: newContent,
-            insertOffset: insertPos,
-            insertedText: newText,
-          );
-        });
-    } catch (e) {
-      if (mounted)
-        messenger.showSnackBar(
-          SnackBar(content: Text('Erreur : $e'), backgroundColor: Colors.red),
-        );
-    } finally {
-      if (mounted) setState(() => _completingChapter = null);
-    }
-  }
-
-  // ═════════════════════════════════════════════════════════════════════════
-  // ACTION : RÉÉCRIRE UN PASSAGE SÉLECTIONNÉ
-  // ═════════════════════════════════════════════════════════════════════════
-
-  String _norm(String s) =>
-      s.toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
-
-  Future<void> _rewriteSelection({
-    required int chapterNumber,
-    required String selectedText,
-    required _ContentMode mode,
-    required Set<String> sousThemeKeys,
-    required String customPrompt,
-  }) async {
-    if (_user == null) return;
-    setState(() {
-      _rewritingChapter = chapterNumber;
-      _pendingDiffs.remove(chapterNumber);
-    });
-
-    // MODIFICATION : J'ai supprimé le showDialog(...) bloquant qui prenait toute la page
-
-    try {
-      final existingContent =
-          _chaptersData[chapterNumber]?['content'] as String? ?? '';
-      final rawIdx = existingContent.indexOf(selectedText);
-      if (rawIdx == -1)
-        throw Exception('Passage introuvable. Veuillez resélectionner.');
-
-      final effectiveKeys = await _resolveEffectiveKeys(
-        mode: mode,
-        sousThemeKeys: sousThemeKeys,
-        customPrompt: customPrompt,
-      );
-      final fetchResult = await _fetchElements(
-        effectiveKeys: effectiveKeys,
-        onlyNew: false,
-      );
-      final elemCtx =
-          fetchResult.elements.isNotEmpty
-              ? '\n\n**Éléments de vie à intégrer :**\n${_formatElementsForPrompt(fetchResult.elements)}'
-              : '';
-      final instrLine =
-          customPrompt.isNotEmpty
-              ? '\n\n**INSTRUCTION SPÉCIFIQUE :**\n"$customPrompt"'
-              : '';
-
-      final ctxStart = (rawIdx - 300).clamp(0, existingContent.length);
-      final ctxEnd = (rawIdx + selectedText.length + 300).clamp(
-        0,
-        existingContent.length,
-      );
-      final ctxBefore = existingContent.substring(ctxStart, rawIdx).trim();
-      final ctxAfter =
-          existingContent
-              .substring(rawIdx + selectedText.length, ctxEnd)
-              .trim();
-
-      final systemMsg =
-          'Tu es un écrivain biographe en français. Réécris UNIQUEMENT le passage indiqué, à la première personne ("je"), en FRANÇAIS. Produis un texte NOUVEAU et ENRICHI. Réponds UNIQUEMENT avec le nouveau texte réécrit. Texte pur, pas de balises.';
-      final userMsg =
-          'Réécris et enrichis ce passage en FRANÇAIS :\n"$selectedText"\n\nContexte avant :\n$ctxBefore\n\nContexte après :\n$ctxAfter\n\nRédige UNIQUEMENT la réécriture.$elemCtx$instrLine';
-
-      String? replacement;
-      final temps = [0.4, 0.7, 1.0];
-      for (int attempt = 0; attempt < temps.length; attempt++) {
-        final resp = await http.post(
-          Uri.parse(_kApiUrl),
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer $DEEPSEEK_API_KEY',
-          },
-          body: jsonEncode({
-            'model': await resolveAiModel(isVip: _isVip),
-            'max_tokens': 2000,
-            'temperature': temps[attempt],
-            'messages': [
-              {'role': 'system', 'content': systemMsg},
-              {'role': 'user', 'content': userMsg},
-            ],
-          }),
-        );
-        if (resp.statusCode != 200)
-          throw Exception('Erreur API ${resp.statusCode}');
-        final respData = jsonDecode(utf8.decode(resp.bodyBytes));
-        final candidate =
-            (respData['choices'][0]['message']['content'] as String).trim();
-        final tooShort =
-            candidate.length <
-            (selectedText.length * 0.1).round().clamp(20, 80);
-        final isCopy = _norm(candidate) == _norm(selectedText);
-        if (!tooShort && !isCopy) {
-          replacement = candidate;
-          break;
-        }
-      }
-      if (replacement == null)
-        throw Exception('Réécriture invalide après 3 tentatives.');
-
-      final newContent =
-          existingContent.substring(0, rawIdx) +
-          replacement +
-          existingContent.substring(rawIdx + selectedText.length);
-
-      if (mounted) {
-        setState(() {
-          _pendingDiffs[chapterNumber] = _ChapterDiff(
-            originalContent: existingContent,
-            newContent: newContent,
-            replacedText: selectedText,
-            replacementText: replacement!,
-          );
-          _selectedTextByChapter.remove(chapterNumber);
-        });
-        // MODIFICATION : J'ai retiré le Navigator.pop() car il n'y a plus de dialog à fermer
-      }
-    } catch (e) {
-      if (mounted) {
-        // MODIFICATION : J'ai retiré le Navigator.pop() ici aussi
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erreur : $e'), backgroundColor: Colors.red),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _rewritingChapter = null);
-    }
-  }
-
-  // ═════════════════════════════════════════════════════════════════════════
-  // ACCEPTER / REFUSER LE DIFF
-  // ═════════════════════════════════════════════════════════════════════════
-
-  Future<void> _acceptDiff(int chapterNumber) async {
-    final diff = _pendingDiffs[chapterNumber];
-    if (diff == null || _user == null) return;
-    try {
-      await _db
-          .collection('users')
-          .doc(_user!.uid)
-          .collection('chapters')
-          .doc('chapter_$chapterNumber')
-          .set({
-            'content': diff.newContent,
-            'lastUpdated': FieldValue.serverTimestamp(),
-          }, SetOptions(merge: true));
-      if (!_isVip) {
-        await _db.collection('users').doc(_user!.uid).set({
-          'lastAutobiographyUpdate': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true));
-        await _loadVipData();
-      }
-      if (mounted) {
-        setState(() {
-          _chaptersData[chapterNumber] = {
-            ...(_chaptersData[chapterNumber] ?? {}),
-            'content': diff.newContent,
-          };
-          _pendingDiffs.remove(chapterNumber);
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Modification acceptée !'),
-            backgroundColor: Colors.green,
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted)
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erreur : $e'), backgroundColor: Colors.red),
-        );
-    }
-  }
-
-  void _rejectDiff(int chapterNumber) {
-    setState(() => _pendingDiffs.remove(chapterNumber));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Modification annulée.'),
-        backgroundColor: Colors.orange,
-      ),
-    );
-  }
-
-  // ═════════════════════════════════════════════════════════════════════════
-  // OUVERTURE DU DIALOG DE SÉLECTION DE THÈMES
-  // ═════════════════════════════════════════════════════════════════════════
-
-  void _openThemeDialog(int chapterNumber, {String? selectedText}) {
-    showDialog(
-      context: context,
-      builder:
-          (ctx) => _ThemeSelectionDialog(
-            chapterNumber: chapterNumber,
-            chapterExists: _chaptersData.containsKey(chapterNumber),
-            isDarkMode: Theme.of(context).brightness == Brightness.dark,
-            availableCategories: _availableCategories,
-            themeHasUpdates: _themeHasUpdates,
-            sousThemesParTheme: _sousThemesParTheme,
-            sousThemeHasUpdates: _sousThemeHasUpdates,
-            selectedText: selectedText,
-            messenger: ScaffoldMessenger.of(context),
-            onGenerate:
-                ({
-                  required mode,
-                  required sousThemeKeys,
-                  required customPrompt,
-                  required isUpdate,
-                }) => _generateChapter(
-                  chapterNumber: chapterNumber,
-                  mode: mode,
-                  sousThemeKeys: sousThemeKeys,
-                  customPrompt: customPrompt,
-                  isUpdate: isUpdate,
-                ),
-            onComplete:
-                ({
-                  required mode,
-                  required sousThemeKeys,
-                  required customPrompt,
-                }) => _completeChapter(
-                  chapterNumber: chapterNumber,
-                  mode: mode,
-                  sousThemeKeys: sousThemeKeys,
-                  customPrompt: customPrompt,
-                ),
-            onRewrite:
-                ({
-                  required selectedText,
-                  required mode,
-                  required sousThemeKeys,
-                  required customPrompt,
-                }) => _rewriteSelection(
-                  chapterNumber: chapterNumber,
-                  selectedText: selectedText,
-                  mode: mode,
-                  sousThemeKeys: sousThemeKeys,
-                  customPrompt: customPrompt,
-                ),
-          ),
-    );
-  }
-
-  // ═════════════════════════════════════════════════════════════════════════
-  // INSERTION DE TAG IMAGE AU CURSEUR
-  // ═════════════════════════════════════════════════════════════════════════
-
-  void _insertImageTagInText(int chapterNumber, String url) {
-    final controller = _editControllers[chapterNumber];
-    if (controller == null) return;
-
-    final tag = '\n\n[IMAGE:$url]\n\n';
-    final text = controller.text;
-    final selection = controller.selection;
-
-    if (selection.isValid && selection.start >= 0) {
-      // Insère la balise là où se trouve le curseur
-      final newText = text.replaceRange(selection.start, selection.end, tag);
-      controller.value = TextEditingValue(
-        text: newText,
-        selection: TextSelection.collapsed(
-          offset: selection.start + tag.length,
-        ),
-      );
-    } else {
-      // Si le curseur n'est pas placé, on ajoute à la fin
-      controller.text = text + tag;
-    }
-  }
-
-  // ═════════════════════════════════════════════════════════════════════════
-  // UPLOAD D'IMAGE (édition manuelle)
-  // ═════════════════════════════════════════════════════════════════════════
-
-  Future<void> _pickAndUploadImage(int chapterNumber) async {
-    final picker = ImagePicker();
-    final source = await showModalBottomSheet<ImageSource>(
-      context: context,
-      builder:
-          (ctx) => SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.photo_library),
-                  title: const Text('Galerie'),
-                  onTap: () => Navigator.pop(ctx, ImageSource.gallery),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.camera_alt),
-                  title: const Text('Appareil photo'),
-                  onTap: () => Navigator.pop(ctx, ImageSource.camera),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.cloud),
-                  title: const Text('Depuis Firebase (souvenirs/journées)'),
-                  onTap: () async {
-                    Navigator.pop(ctx);
-                    await _pickFirebaseImage(chapterNumber);
-                  },
-                ),
-              ],
-            ),
-          ),
-    );
-    if (source == null) return;
-    final XFile? file = await picker.pickImage(
-      source: source,
-      imageQuality: 85,
-    );
-    if (file == null) return;
-    try {
-      final ref = FirebaseStorage.instance.ref().child(
-        'autobio_images/${_user!.uid}/${DateTime.now().millisecondsSinceEpoch}.jpg',
-      );
-      await ref.putFile(File(file.path));
-      final url = await ref.getDownloadURL();
-      _insertImageTagInText(chapterNumber, url);
-    } catch (e) {
-      if (mounted)
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Erreur upload: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
-    }
-  }
-
-  Future<void> _pickFirebaseImage(int chapterNumber) async {
-    if (_user == null) return;
-    // Récupérer toutes les URLs photos des journées et souvenirs de l'utilisateur
-    final List<String> allUrls = [];
-    try {
-      final jSnap =
-          await _db
-              .collection('journees')
-              .where('userId', isEqualTo: _user!.uid)
-              .get();
-      for (final doc in jSnap.docs) {
-        final urls = doc.data()['photoUrls'];
-        if (urls is List) allUrls.addAll(List<String>.from(urls));
-      }
-      final sSnap =
-          await _db
-              .collection('souvenirs')
-              .where('userId', isEqualTo: _user!.uid)
-              .get();
-      for (final doc in sSnap.docs) {
-        final urls = doc.data()['photoUrls'];
-        if (urls is List) allUrls.addAll(List<String>.from(urls));
-      }
-    } catch (_) {}
-
-    if (!mounted) return;
-    if (allUrls.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Aucune photo trouvée dans Firebase.')),
-      );
-      return;
-    }
-
-    final String? selected = await showDialog<String>(
-      context: context,
-      builder:
-          (ctx) => AlertDialog(
-            title: const Text('Choisir une photo'),
-            content: SizedBox(
-              width: double.maxFinite,
-              height: 400,
-              child: GridView.builder(
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  crossAxisSpacing: 4,
-                  mainAxisSpacing: 4,
-                ),
-                itemCount: allUrls.length,
-                itemBuilder:
-                    (_, i) => GestureDetector(
-                      onTap: () => Navigator.pop(ctx, allUrls[i]),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Image.network(
-                          allUrls[i],
-                          fit: BoxFit.cover,
-                          errorBuilder:
-                              (_, __, ___) => const Icon(Icons.broken_image),
-                        ),
-                      ),
-                    ),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Annuler'),
-              ),
-            ],
-          ),
-    );
-    if (selected != null && mounted) {
-      _insertImageTagInText(chapterNumber, selected);
-    }
-  }
-
-  // ═════════════════════════════════════════════════════════════════════════
-  // BUILD PRINCIPAL
-  // ═════════════════════════════════════════════════════════════════════════
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? const Color(0xFF121212) : Colors.white;
-
-    return Dialog(
-      shape:
-          _isFullScreen
-              ? const RoundedRectangleBorder()
-              : RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      elevation: 8,
-      backgroundColor: Colors.transparent,
-      insetPadding:
-          _isFullScreen
-              ? EdgeInsets.zero
-              : const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-      child: Container(
-        constraints: BoxConstraints(
-          maxWidth:
-              _isFullScreen
-                  ? MediaQuery.of(context).size.width
-                  : MediaQuery.of(context).size.width * 0.9,
-          maxHeight:
-              _isFullScreen
-                  ? MediaQuery.of(context).size.height
-                  : MediaQuery.of(context).size.height * 0.85,
-        ),
-        padding:
-            _isFullScreen
-                ? const EdgeInsets.symmetric(horizontal: 20, vertical: 16)
-                : const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius:
-              _isFullScreen ? BorderRadius.zero : BorderRadius.circular(16),
-        ),
-        child: Column(
-          children: [
-            _buildHeader(isDark),
-            Divider(
-              height: 24,
-              color: isDark ? Colors.blue.shade700 : Colors.blueAccent,
-            ),
-            Expanded(
-              child:
-                  (_isLoadingChapters || _isLoadingCategories)
-                      ? const Center(
-                        child: CircularProgressIndicator(
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            Colors.blue,
-                          ),
-                        ),
-                      )
-                      : (_showThemesView
-                          ? _buildThemesView(isDark)
-                          : _buildChapterList(isDark)),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ── Header ────────────────────────────────────────────────────────────────
-
-  Widget _buildHeader(bool isDark) {
-    final tc = isDark ? Colors.blue.shade300 : Colors.blue;
-    final ic = isDark ? Colors.blue.shade400 : Colors.blue[700];
-    final closeColor = isDark ? Colors.red.shade300 : Colors.redAccent;
-    final secondary = isDark ? Colors.grey[400] : Colors.grey;
-
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Row(
-                children: [
-                  Icon(Icons.auto_stories, color: ic, size: 28),
-                  const SizedBox(width: 12),
-                  Flexible(
-                    child: Text(
-                      'Mon Autobiographie',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: tc,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            IconButton(
-              icon: Icon(
-                _isFullScreen ? Icons.close_fullscreen : Icons.open_in_full,
-                color: ic,
-              ),
-              onPressed: () => setState(() => _isFullScreen = !_isFullScreen),
-            ),
-            IconButton(
-              icon: Icon(Icons.close, color: closeColor),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        _isLoadingVisibility
-            ? const SizedBox(
-              height: 24,
-              width: 24,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-            : Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  'Privé',
-                  style: TextStyle(
-                    color: _isAutobiographiePublic ? secondary : Colors.red,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Switch(
-                  value: _isAutobiographiePublic,
-                  onChanged: _toggleVisibility,
-                  activeColor: Colors.green,
-                  inactiveThumbColor: Colors.red,
-                ),
-                Text(
-                  'Public',
-                  style: TextStyle(
-                    color: _isAutobiographiePublic ? Colors.green : secondary,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-        const SizedBox(height: 10),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            _viewTab(
-              Icons.auto_stories,
-              'Chapitres',
-              !_showThemesView,
-              isDark,
-              () => setState(() => _showThemesView = false),
-            ),
-            const SizedBox(width: 8),
-            _viewTab(
-              Icons.account_tree,
-              'Thèmes',
-              _showThemesView,
-              isDark,
-              () => setState(() => _showThemesView = true),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _viewTab(
-    IconData icon,
-    String label,
-    bool selected,
-    bool isDark,
-    VoidCallback onTap,
-  ) {
-    final sel = isDark ? Colors.blue.shade300 : Colors.blue;
-    final unsel = isDark ? Colors.grey.shade600 : Colors.grey.shade400;
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-        decoration: BoxDecoration(
-          color:
-              selected
-                  ? (isDark
-                      ? Colors.blue.shade900.withOpacity(0.4)
-                      : Colors.blue.shade50)
-                  : Colors.transparent,
-          border: Border.all(color: selected ? sel : unsel),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 15, color: selected ? sel : unsel),
-            const SizedBox(width: 5),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
-                color: selected ? sel : unsel,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ── Vue thèmes ────────────────────────────────────────────────────────────
-
-  Widget _buildThemesView(bool isDark) {
-    if (_availableCategories.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.account_tree_outlined,
-              size: 56,
-              color: Colors.grey[400],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Aucun thème biographique',
-              style: TextStyle(
-                color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              "Écris des journées pour que l'IA crée\nautomatiquement ton arborescence.",
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-                fontSize: 13,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-    final titleColor = isDark ? Colors.blue.shade300 : Colors.blue;
-    final subtitleColor = isDark ? Colors.grey.shade400 : Colors.grey.shade600;
-    final cardColor = isDark ? Colors.grey[800] : Colors.white;
-
-    return ListView.builder(
-      itemCount: _availableCategories.length,
-      itemBuilder: (context, i) {
-        final theme = _availableCategories[i];
-        final themeId = theme['id'] as String;
-        final themeNom = theme['nom'] as String;
-        final sousThemes = _sousThemesParTheme[themeId] ?? [];
-        final hasUpdates = _themeHasUpdates[themeId] ?? false;
-
-        return Card(
-          margin: const EdgeInsets.only(bottom: 10),
-          color: cardColor,
-          elevation: 2,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: ExpansionTile(
-            leading: CircleAvatar(
-              backgroundColor: Colors.blue.withOpacity(0.15),
-              radius: 18,
-              child: Text(
-                themeNom.isNotEmpty ? themeNom[0].toUpperCase() : '?',
-                style: TextStyle(
-                  color: titleColor,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 15,
-                ),
-              ),
-            ),
-            title: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    themeNom,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: titleColor,
-                      fontSize: 15,
-                    ),
-                  ),
-                ),
-                if (hasUpdates)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.green,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Text(
-                      'Nouveau',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            subtitle: Text(
-              '${sousThemes.length} sous-thème${sousThemes.length != 1 ? 's' : ''}',
-              style: TextStyle(color: subtitleColor, fontSize: 12),
-            ),
-            childrenPadding: const EdgeInsets.only(
-              left: 16,
-              right: 8,
-              bottom: 8,
-            ),
-            children:
-                sousThemes.isEmpty
-                    ? [
-                      Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: Text(
-                          'Aucun sous-thème',
-                          style: TextStyle(
-                            color: subtitleColor,
-                            fontStyle: FontStyle.italic,
-                          ),
-                        ),
-                      ),
-                    ]
-                    : sousThemes.map((st) {
-                      final stKey = '$themeId||${st['id']}';
-                      final stHasUpd = _sousThemeHasUpdates[stKey] ?? false;
-                      return ListTile(
-                        dense: true,
-                        leading: Icon(
-                          Icons.label_outline,
-                          size: 16,
-                          color: Colors.blue.shade300,
-                        ),
-                        title: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                st['nom'] as String,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color:
-                                      isDark
-                                          ? Colors.grey[300]
-                                          : Colors.grey[800],
-                                ),
-                              ),
-                            ),
-                            if (stHasUpd)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 5,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.green.shade400,
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: const Text(
-                                  'Nouveau',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                        ),
-                      );
-                    }).toList(),
-          ),
-        );
-      },
-    );
-  }
-
-  // ── Vue chapitres ─────────────────────────────────────────────────────────
-
-  Widget _buildChapterList(bool isDark) {
-    final chapterCount =
-        _chaptersData.keys.isNotEmpty
-            ? (_chaptersData.keys.reduce((a, b) => a > b ? a : b)) + 1
-            : 1;
-    return ListView.builder(
-      itemCount: chapterCount,
-      itemBuilder: (_, i) => _buildChapterCard(i + 1, isDark),
-    );
-  }
-
-  // ═════════════════════════════════════════════════════════════════════════
-  // CARTE DE CHAPITRE
-  // ═════════════════════════════════════════════════════════════════════════
-
-  Widget _buildChapterCard(int num, bool isDark) {
-    final data = _chaptersData[num];
-    final chapterExists = data != null;
-    final content = data?['content'] as String? ?? '';
-    final isGenerating = _generatingChapter == num;
-    final isCompleting = _completingChapter == num;
-    final isRewriting = _rewritingChapter == num;
-    final isBusy = isGenerating || isCompleting || isRewriting;
-    final isEditMode = _editModes[num] == true;
-    final selectedText = _selectedTextByChapter[num];
-    final themesUsed = data?['themesUsed'] as List<dynamic>?;
-    final pendingDiff = _pendingDiffs[num];
-    final hasPending = pendingDiff != null;
-
-    final titleColor = isDark ? Colors.blue.shade300 : Colors.blue;
-    final textColor = isDark ? Colors.grey[300] : Colors.grey[800];
-    final italicColor = isDark ? Colors.grey[500] : Colors.grey[600];
-    final chipBg = isDark ? Colors.blue.shade900 : Colors.lightBlue.shade100;
-    final chipTc = isDark ? Colors.white70 : Colors.black87;
-
-    final cardColor =
-        _isFullScreen
-            ? Colors.transparent
-            : (isDark ? Colors.grey[800] : Colors.white);
-    final cardElevation = _isFullScreen ? 0.0 : 4.0;
-    final cardMargin =
-        _isFullScreen ? EdgeInsets.zero : const EdgeInsets.only(bottom: 20);
-    final paddingVal =
-        _isFullScreen
-            ? const EdgeInsets.symmetric(horizontal: 4, vertical: 8)
-            : const EdgeInsets.all(20.0);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Card(
-          margin: cardMargin,
-          elevation: cardElevation,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          color: cardColor,
-          child: Padding(
-            padding: paddingVal,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // ── Titre + actions ──
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Chapitre $num',
-                        style: TextStyle(
-                          fontSize: _isFullScreen ? 24 : 20,
-                          fontWeight: FontWeight.bold,
-                          color: titleColor,
-                        ),
-                      ),
-                    ),
-                    if (chapterExists) ...[
-                      IconButton(
-                        icon: Icon(
-                          isEditMode ? Icons.check_circle : Icons.edit,
-                          color: isEditMode ? Colors.green : titleColor,
-                          size: 22,
-                        ),
-                        tooltip:
-                            isEditMode ? 'Sauvegarder' : 'Éditer manuellement',
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                        onPressed: () async {
-                          if (isEditMode) {
-                            final newText =
-                                _editControllers[num]?.text ?? content;
-                            try {
-                              await _db
-                                  .collection('users')
-                                  .doc(_user!.uid)
-                                  .collection('chapters')
-                                  .doc('chapter_$num')
-                                  .update({'content': newText});
-                              if (mounted) {
-                                setState(() {
-                                  _chaptersData[num] = {
-                                    ..._chaptersData[num]!,
-                                    'content': newText,
-                                  };
-                                  _editModes[num] = false;
-                                  _editControllers[num]?.dispose();
-                                  _editControllers.remove(num);
-                                  _editImages.remove(num);
-                                });
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text('Chapitre $num sauvegardé !'),
-                                    backgroundColor: Colors.green,
-                                  ),
-                                );
-                              }
-                            } catch (e) {
-                              if (mounted)
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text('Erreur : $e'),
-                                    backgroundColor: Colors.red,
-                                  ),
-                                );
-                            }
-                          } else {
-                            _editControllers[num] = TextEditingController(
-                              text: content,
-                            );
-                            setState(() => _editModes[num] = true);
-                          }
-                        },
-                      ),
-                      if (isEditMode)
-                        IconButton(
-                          icon: const Icon(
-                            Icons.cancel,
-                            color: Colors.red,
-                            size: 22,
-                          ),
-                          tooltip: 'Annuler',
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
-                          onPressed: () {
-                            _editControllers[num]?.dispose();
-                            _editControllers.remove(num);
-                            setState(() {
-                              _editModes[num] = false;
-                              _editImages.remove(num);
-                            });
-                          },
-                        ),
-                      if (!isEditMode)
-                        IconButton(
-                          icon: Icon(
-                            Icons.visibility,
-                            color: titleColor,
-                            size: 26,
-                          ),
-                          tooltip: 'Lire le chapitre',
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
-                          onPressed: () => _showFullScreen(num, isDark),
-                        ),
-                    ],
-                  ],
-                ),
-
-                const SizedBox(height: 12),
-
-                // ── Chips thèmes ──
-                if (themesUsed != null && themesUsed.isNotEmpty) ...[
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children:
-                        themesUsed.contains('all')
-                            ? [
-                              Chip(
-                                label: Text(
-                                  'Tous les thèmes',
-                                  style: TextStyle(color: chipTc),
-                                ),
-                                backgroundColor: chipBg,
-                              ),
-                            ]
-                            : themesUsed
-                                .map(
-                                  (id) => Chip(
-                                    label: Text(
-                                      _categoryNames[id as String] ?? id,
-                                      style: TextStyle(color: chipTc),
-                                    ),
-                                    backgroundColor: chipBg,
-                                  ),
-                                )
-                                .toList(),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-
-                // ══════════════════════════════════════════════════════════════════
-                // ZONE PRINCIPALE : loading / edit / diff / lecture
-                // ══════════════════════════════════════════════════════════════════
-                if (isBusy)
-                  Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32.0),
-                      child: Column(
-                        children: [
-                          const CircularProgressIndicator(
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              Colors.blue,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            isGenerating
-                                ? 'Génération en cours…'
-                                : isCompleting
-                                ? 'Complétion en cours…'
-                                : 'Réécriture en cours…',
-                            style: TextStyle(
-                              color: isDark ? Colors.white70 : Colors.black54,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                else if (isEditMode)
-                  _buildEditModeWidget(num, isDark, textColor)
-                else if (hasPending)
-                  _buildDiffWidget(num, pendingDiff!, isDark, textColor)
-                else if (chapterExists)
-                  _buildReadWidget(num, content, isDark, textColor)
-                else
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 20),
-                    child: Center(
-                      child: Text(
-                        "Ce chapitre n'a pas encore été généré.",
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: italicColor,
-                          fontStyle: FontStyle.italic,
-                        ),
-                      ),
-                    ),
-                  ),
-
-                // ── Bandeau sélection ──
-                if (selectedText != null &&
-                    !isEditMode &&
-                    chapterExists &&
-                    !hasPending) ...[
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.amber.withOpacity(0.14),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: Colors.amber.withOpacity(0.5)),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.text_fields,
-                          color: Colors.amber,
-                          size: 18,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Sélection : "${selectedText.length > 60 ? '${selectedText.substring(0, 60)}…' : selectedText}"',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color:
-                                  isDark
-                                      ? Colors.amber.shade200
-                                      : Colors.amber.shade800,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          icon: Icon(
-                            Icons.close,
-                            size: 16,
-                            color:
-                                isDark
-                                    ? Colors.amber.shade200
-                                    : Colors.amber.shade700,
-                          ),
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
-                          onPressed:
-                              () => setState(
-                                () => _selectedTextByChapter.remove(num),
-                              ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-
-                const SizedBox(height: 16),
-
-                // ── Bouton principal ──
-                if (!hasPending)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Tooltip(
-                        message:
-                            !_canUpdate && _lastAutobioUpdate != null
-                                ? 'Disponible dans ${_kNonVipAutobiographyCooldownDays - DateTime.now().difference(_lastAutobioUpdate!).inDays} jour(s)'
-                                : '',
-                        child: ElevatedButton.icon(
-                          icon: Icon(
-                            chapterExists
-                                ? Icons.edit_note
-                                : Icons.auto_fix_high,
-                          ),
-                          label: Text(chapterExists ? 'Thèmes' : 'Générer'),
-                          onPressed:
-                              (isBusy || !_canUpdate)
-                                  ? null
-                                  : () => _openThemeDialog(
-                                    num,
-                                    selectedText: selectedText,
-                                  ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.blue.shade700,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(25),
-                            ),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 20,
-                              vertical: 12,
-                            ),
-                            elevation: 5,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-              ],
-            ),
-          ),
-        ),
-        if (_isFullScreen)
-          Divider(
-            height: 32,
-            color: isDark ? Colors.grey[800] : Colors.grey[300],
-          ),
-      ],
-    );
-  }
-
-  // ═════════════════════════════════════════════════════════════════════════
-  // WIDGET : MODE LECTURE (texte sélectionnable)
-  // ═════════════════════════════════════════════════════════════════════════
-
-  Widget _buildReadWidget(
-    int num,
-    String content,
-    bool isDark,
-    Color? textColor,
-  ) {
-    // On cherche toutes les balises [IMAGE:url]
-    final RegExp imgRegExp = RegExp(r'\[IMAGE:(.*?)\]');
-    final matches = imgRegExp.allMatches(content);
-
-    // S'il n'y a pas d'image, on affiche le texte normalement
-    if (matches.isEmpty) {
-      return SelectableText(
-        content,
-        style: TextStyle(height: 1.6, fontSize: 15, color: textColor),
-        onSelectionChanged: (sel, _) {
-          if (sel.start == -1 || sel.end == -1) return;
-          final s = content.substring(
-            sel.start.clamp(0, content.length),
-            sel.end.clamp(0, content.length),
-          );
-          setState(() {
-            if (s.isNotEmpty)
-              _selectedTextByChapter[num] = s;
-            else
-              _selectedTextByChapter.remove(num);
-          });
-        },
-      );
-    }
-
-    // S'il y a des images, on construit une colonne avec du texte, puis l'image, puis du texte...
-    List<Widget> children = [];
-    int lastIndex = 0;
-
-    for (final match in matches) {
-      // 1. Le texte AVANT l'image
-      final textBefore = content.substring(lastIndex, match.start).trim();
-      if (textBefore.isNotEmpty) {
-        children.add(
-          SelectableText(
-            textBefore,
-            style: TextStyle(height: 1.6, fontSize: 15, color: textColor),
-            onSelectionChanged: (sel, _) {
-              if (sel.start == -1 || sel.end == -1) return;
-              final s = textBefore.substring(
-                sel.start.clamp(0, textBefore.length),
-                sel.end.clamp(0, textBefore.length),
-              );
-              setState(() {
-                if (s.isNotEmpty)
-                  _selectedTextByChapter[num] = s;
-                else
-                  _selectedTextByChapter.remove(num);
-              });
-            },
-          ),
-        );
-        children.add(const SizedBox(height: 16));
-      }
-
-      // 2. L'image en elle-même
-      final url = match.group(1);
-      if (url != null && url.isNotEmpty) {
-        children.add(
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Image.network(
-              url,
-              width: double.infinity,
-              fit: BoxFit.cover,
-              errorBuilder:
-                  (_, __, ___) => Container(
-                    width: double.infinity,
-                    height: 150,
-                    color: Colors.grey.shade300,
-                    child: const Icon(Icons.broken_image, color: Colors.grey),
-                  ),
-            ),
-          ),
-        );
-        children.add(const SizedBox(height: 16));
-      }
-      lastIndex = match.end;
-    }
-
-    // 3. Le texte restant APRÈS la dernière image
-    final textAfter = content.substring(lastIndex).trim();
-    if (textAfter.isNotEmpty) {
-      children.add(
-        SelectableText(
-          textAfter,
-          style: TextStyle(height: 1.6, fontSize: 15, color: textColor),
-          onSelectionChanged: (sel, _) {
-            if (sel.start == -1 || sel.end == -1) return;
-            final s = textAfter.substring(
-              sel.start.clamp(0, textAfter.length),
-              sel.end.clamp(0, textAfter.length),
-            );
-            setState(() {
-              if (s.isNotEmpty)
-                _selectedTextByChapter[num] = s;
-              else
-                _selectedTextByChapter.remove(num);
-            });
-          },
-        ),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: children,
-    );
-  }
-
-  // ═════════════════════════════════════════════════════════════════════════
-  // WIDGET : MODE ÉDITION MANUELLE (avec galerie d'images)
-  // ═════════════════════════════════════════════════════════════════════════
-
-  Widget _buildEditModeWidget(int num, bool isDark, Color? textColor) {
-    final images = _editImages[num] ?? [];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        TextField(
-          controller: _editControllers[num],
-          maxLines: null,
-          keyboardType: TextInputType.multiline,
-          style: TextStyle(fontSize: 15, height: 1.6, color: textColor),
-          decoration: InputDecoration(
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-            hintText: 'Éditez votre chapitre…',
-          ),
-        ),
-        const SizedBox(height: 12),
-        // Galerie d'images insérées
-        if (images.isNotEmpty) ...[
-          Text(
-            'Images insérées :',
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: isDark ? Colors.blue.shade300 : Colors.blue,
-              fontSize: 13,
-            ),
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 90,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              itemCount: images.length,
-              itemBuilder: (_, i) {
-                return Stack(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: Image.network(
-                          images[i],
-                          width: 90,
-                          height: 90,
-                          fit: BoxFit.cover,
-                          errorBuilder:
-                              (_, __, ___) => Container(
-                                width: 90,
-                                height: 90,
-                                color: Colors.grey[300],
-                                child: const Icon(Icons.broken_image),
-                              ),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      top: 0,
-                      right: 8,
-                      child: GestureDetector(
-                        onTap:
-                            () => setState(
-                              () => (_editImages[num] ??= []).removeAt(i),
-                            ),
-                        child: Container(
-                          decoration: const BoxDecoration(
-                            color: Colors.red,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.close,
-                            size: 16,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 8),
-        ],
-        OutlinedButton.icon(
-          icon: const Icon(Icons.add_photo_alternate),
-          label: const Text('Ajouter une image'),
-          onPressed: () => _pickAndUploadImage(num),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: isDark ? Colors.blue.shade300 : Colors.blue,
-            side: BorderSide(
-              color: isDark ? Colors.blue.shade300 : Colors.blue,
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
-          ),
-        ),
-        if (images.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Text(
-            '💡 Les images sont sauvegardées. Pour les intégrer dans le texte, copiez leur URL et insérez-la manuellement dans le texte si besoin.',
-            style: TextStyle(
-              fontSize: 11,
-              color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-              fontStyle: FontStyle.italic,
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  // ═════════════════════════════════════════════════════════════════════════
-  // WIDGET : AFFICHAGE DU DIFF (rouge = supprimé, jaune = ajouté)
-  // + boutons Accepter / Refuser
-  // ═════════════════════════════════════════════════════════════════════════
-
-  Widget _buildDiffWidget(
-    int num,
-    _ChapterDiff diff,
-    bool isDark,
-    Color? textColor,
-  ) {
-    final isComplete = diff.insertedText.isNotEmpty; // mode complétion
-    final isRewrite = diff.replacedText.isNotEmpty; // mode réécriture
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // ── Titre du diff ──
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: (isDark ? Colors.blue.shade900 : Colors.blue.shade50)
-                .withOpacity(0.5),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: Colors.blue.shade300.withOpacity(0.5)),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.preview, color: Colors.blue.shade400, size: 18),
-              const SizedBox(width: 8),
-              Text(
-                isComplete
-                    ? 'Aperçu de la complétion'
-                    : 'Aperçu de la réécriture',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: Colors.blue,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        // ── Légende ──
-        Row(
-          children: [
-            _legendChip(
-              'Supprimé',
-              const Color(0xFFFF4444),
-              const Color(0x22FF4444),
-            ),
-            const SizedBox(width: 8),
-            _legendChip(
-              'Ajouté',
-              const Color(0xFFE6A817),
-              const Color(0x22E6A817),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-
-        // ── Contenu avec diff ──
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: isDark ? Colors.grey.shade900 : Colors.grey.shade50,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: isDark ? Colors.grey.shade700 : Colors.grey.shade200,
-            ),
-          ),
-          child: _buildDiffRichText(
-            diff,
-            isComplete,
-            isRewrite,
-            isDark,
-            textColor,
-          ),
-        ),
-
-        const SizedBox(height: 16),
-
-        // ── Boutons Accepter / Refuser ──
-        Row(
-          children: [
-            Expanded(
-              child: ElevatedButton.icon(
-                icon: const Icon(Icons.check_circle_outline),
-                label: const Text('Accepter'),
-                onPressed: () => _acceptDiff(num),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green.shade600,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: OutlinedButton.icon(
-                icon: const Icon(Icons.cancel_outlined),
-                label: const Text('Refuser'),
-                onPressed: () => _rejectDiff(num),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.red,
-                  side: const BorderSide(color: Colors.red),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _legendChip(String label, Color fg, Color bg) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: fg.withOpacity(0.4)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 10,
-            height: 10,
-            decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              color: fg,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDiffRichText(
-    _ChapterDiff diff,
-    bool isComplete,
-    bool isRewrite,
-    bool isDark,
-    Color? textColor,
-  ) {
-    final spans = <InlineSpan>[];
-    final baseStyle = TextStyle(height: 1.65, fontSize: 15, color: textColor);
-
-    if (isComplete) {
-      // ── Mode complétion : Couper le texte original à l'endroit exact de l'ancrage ──
-      final int offset = diff.insertOffset ?? diff.originalContent.length;
-
-      // Sécuriser l'offset pour éviter un crash si l'index est hors limites
-      final safeOffset = offset.clamp(0, diff.originalContent.length);
-
-      final before = diff.originalContent.substring(0, safeOffset);
-      final after = diff.originalContent.substring(safeOffset);
-
-      // 1. Afficher le texte AVANT l'insertion
-      if (before.isNotEmpty) {
-        spans.add(TextSpan(text: before, style: baseStyle));
-      }
-
-      // 2. Afficher le NOUVEAU texte en JAUNE
-      if (diff.insertedText.isNotEmpty) {
-        // Ajouter un saut de ligne propre seulement s'il y a du texte avant
-        if (before.isNotEmpty && !before.endsWith('\n'))
-          spans.add(TextSpan(text: '\n\n', style: baseStyle));
-
-        spans.add(
-          TextSpan(
-            text: diff.insertedText,
-            style: baseStyle.copyWith(
-              backgroundColor: const Color(0x55E6A817),
-              color: isDark ? Colors.amber.shade100 : Colors.brown.shade800,
-            ),
-          ),
-        );
-
-        // Ajouter un saut de ligne propre s'il y a du texte après
-        if (after.isNotEmpty && !after.startsWith('\n'))
-          spans.add(TextSpan(text: '\n\n', style: baseStyle));
-      }
-
-      // 3. Afficher le texte APRÈS l'insertion
-      if (after.isNotEmpty) {
-        spans.add(TextSpan(text: after, style: baseStyle));
-      }
-    } else if (isRewrite) {
-      // ── Mode réécriture : rechercher le passage supprimé et afficher rouge+jaune ──
-      final original = diff.originalContent;
-      final removedText = diff.replacedText;
-      final replacedWith = diff.replacementText;
-      final idx = original.indexOf(removedText);
-
-      if (idx != -1) {
-        if (idx > 0)
-          spans.add(
-            TextSpan(text: original.substring(0, idx), style: baseStyle),
-          );
-        spans.add(
-          TextSpan(
-            text: removedText,
-            style: baseStyle.copyWith(
-              backgroundColor: const Color(0x33FF4444),
-              color: const Color(0xFFFF4444),
-              decoration: TextDecoration.lineThrough,
-              decorationColor: const Color(0xFFFF4444),
-            ),
-          ),
-        );
-        spans.add(TextSpan(text: '\n', style: baseStyle));
-        spans.add(
-          TextSpan(
-            text: replacedWith,
-            style: baseStyle.copyWith(
-              backgroundColor: const Color(0x55E6A817),
-              color: isDark ? Colors.amber.shade100 : Colors.brown.shade800,
-            ),
-          ),
-        );
-        final afterStart = idx + removedText.length;
-        if (afterStart < original.length)
-          spans.add(
-            TextSpan(text: original.substring(afterStart), style: baseStyle),
-          );
-      } else {
-        spans.add(
-          TextSpan(
-            text: diff.newContent,
-            style: baseStyle.copyWith(backgroundColor: const Color(0x55E6A817)),
-          ),
-        );
-      }
-    } else {
-      spans.add(TextSpan(text: diff.newContent, style: baseStyle));
-    }
-
-    return RichText(text: TextSpan(children: spans));
-  }
-
-  // ── Plein écran ───────────────────────────────────────────────────────────
-
-  // ── Plein écran ───────────────────────────────────────────────────────────
-
-  void _showFullScreen(int initialChapterNum, bool isDark) {
-    final chapters = _chaptersData.keys.toList()..sort();
-    final initialIndex = chapters.indexOf(initialChapterNum);
-    if (initialIndex == -1) return;
-
-    // 👇 MODIFICATION ICI : On utilise Navigator.push au lieu de showDialog
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder:
-            (ctx) => _ChapterReaderScreen(
-              initialIndex: initialIndex,
-              chapters: chapters,
-              chaptersData: _chaptersData,
-              isDark: isDark,
-              buildReadWidget: _buildReadWidget,
-            ),
-      ),
-    );
-  }
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// SECTION 6 – MODE LECTURE IMMERSIVE (AVEC SWIPE)
-// ═══════════════════════════════════════════════════════════════════════════
-// ═══════════════════════════════════════════════════════════════════════════
-// SECTION 6 – MODE LECTURE IMMERSIVE (AVEC SWIPE HORIZONTAL)
-// ═══════════════════════════════════════════════════════════════════════════
-
-class _ChapterReaderScreen extends StatefulWidget {
-  final int initialIndex;
-  final List<int> chapters;
-  final Map<int, Map<String, dynamic>> chaptersData;
-  final bool isDark;
-  final Widget Function(int, String, bool, Color?) buildReadWidget;
-
-  const _ChapterReaderScreen({
-    Key? key,
-    required this.initialIndex,
-    required this.chapters,
-    required this.chaptersData,
-    required this.isDark,
-    required this.buildReadWidget,
-  }) : super(key: key);
-
-  @override
-  State<_ChapterReaderScreen> createState() => _ChapterReaderScreenState();
-}
-
-class _ChapterReaderScreenState extends State<_ChapterReaderScreen> {
-  late PageController _pageController;
-
-  @override
-  void initState() {
-    super.initState();
-    _pageController = PageController(initialPage: widget.initialIndex);
-  }
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    // 👇 Utilisation d'un Scaffold pour un vrai mode plein écran
-    return Scaffold(
-      backgroundColor: widget.isDark ? Colors.grey[900] : Colors.white,
-      body: SafeArea(
-        child: Stack(
-          children: [
-            PageView.builder(
-              controller: _pageController,
-              itemCount: widget.chapters.length,
-              // 👇 MODIFICATION ICI : On passe en horizontal pour ne plus bloquer le scroll du texte
-              scrollDirection: Axis.horizontal,
-              itemBuilder: (context, index) {
-                final num = widget.chapters[index];
-                final content =
-                    widget.chaptersData[num]?['content'] as String? ?? '';
-                final textColor =
-                    widget.isDark ? Colors.grey[300] : Colors.grey[800];
-
-                return Column(
-                  children: [
-                    const SizedBox(height: 24),
-                    Text(
-                      'Chapitre $num',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: widget.isDark ? Colors.white : Colors.black87,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.only(
-                          left: 28,
-                          right: 28,
-                          bottom: 76,
-                        ),
-                        child: widget.buildReadWidget(
-                          num,
-                          content,
-                          widget.isDark,
-                          textColor,
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-            Positioned(
-              top: 8,
-              right: 8,
-              child: IconButton(
-                icon: const Icon(Icons.close, size: 28),
-                color: widget.isDark ? Colors.white54 : Colors.black54,
-                onPressed: () => Navigator.pop(context),
-              ),
-            ),
-            if (widget.chapters.length > 1)
-              Positioned(
-                bottom: 12,
-                left: 0,
-                right: 0,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.keyboard_arrow_left_rounded,
-                      size: 18,
-                      color: widget.isDark ? Colors.white30 : Colors.black26,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Glissez pour changer de chapitre',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: widget.isDark ? Colors.white30 : Colors.black26,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Icon(
-                      Icons.keyboard_arrow_right_rounded,
-                      size: 18,
-                      color: widget.isDark ? Colors.white30 : Colors.black26,
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// SECTION 5 – CLASSE DE DONNÉES INTERNE
-// ═══════════════════════════════════════════════════════════════════════════
-
-class _FetchResult {
-  final List<Map<String, dynamic>> elements;
-  final List<DocumentReference> refs;
-  const _FetchResult(this.elements, this.refs);
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// SECTION 2 – DIALOG DE SÉLECTION DE THÈME (refonte complète)
-// ═══════════════════════════════════════════════════════════════════════════
 
 class MovingContentCard extends StatefulWidget {
   final dynamic data;
@@ -3414,7 +161,7 @@ class _MovingContentCardState extends State<MovingContentCard>
 
   // --- État de l'animation ---
   int _collisionCount = 0;
-  final Random _random = Random();
+  final math.Random _random = math.Random();
   String _animationSpeed = 'normal';
   bool _isStaticMode = false;
 
@@ -3955,8 +702,8 @@ class HomePage extends StatefulWidget {
 
 class HomePageState extends State<HomePage>
     with SingleTickerProviderStateMixin, AutomaticKeepAliveClientMixin {
-  // ... Le reste de HomePageState reste inchangé ...
   TabController? _tabController;
+  StreamSubscription<QuerySnapshot>? _friendsSubscription;
   List<JourneeModel> _myJournees = [];
   List<SouvenirModel> _mySouvenirs = [];
   ValueNotifier<String> journeeFilterNotifier = ValueNotifier<String>('tout');
@@ -3974,17 +721,17 @@ class HomePageState extends State<HomePage>
   List<JourneeModel> _globalJournees = [];
   List<SouvenirModel> _souvenirs = [];
   List<String> _friendIds = [];
+  List<String> _blockedUserIds = [];
+  StreamSubscription<DocumentSnapshot>? _blockedUsersSubscription;
   final _firestore = FirebaseFirestore.instance;
   DateTime _today = DateTime.now();
   bool _isLoading = false;
-  ValueNotifier<Brightness> appBrightnessNotifier = ValueNotifier<Brightness>(
-    Brightness.light,
-  );
 
   late PageController _verticalMainPageController;
   late PageController _journeePageController;
   StreamSubscription<QuerySnapshot>? _myJourneesSubscription;
   StreamSubscription<QuerySnapshot>? _friendsJourneesSubscription;
+  List<StreamSubscription<QuerySnapshot>> _friendsJourneesSubscriptions = [];
   StreamSubscription<QuerySnapshot>? _globalJourneesSubscription;
   StreamSubscription<QuerySnapshot>? _mySouvenirsSubscription;
   Map<String, double> _journeeZOrders = {};
@@ -3993,7 +740,34 @@ class HomePageState extends State<HomePage>
   List<String> _motsCles = [];
   int? _note;
   bool _isNoteObtained = false;
-  static const int _maxDisplayedCards = 100;
+  static const int _maxDisplayedCards = 8;
+  bool _isCalmGridMode = false;
+  String _journeeSortOrder = 'recent'; // 'recent' ou 'ancien'
+  String _souvenirSortOrder = 'recent';
+
+  Color _getCustomCardColor(String colorKey, bool isDark) {
+    switch (colorKey) {
+      case 'noir':
+        return isDark ? Colors.grey.shade900 : Colors.black87;
+      case 'rouge':
+        return isDark ? Colors.red.shade900 : Colors.red.shade400;
+      case 'vert':
+        return isDark ? Colors.green.shade900 : Colors.green.shade400;
+      case 'orange':
+        return isDark ? Colors.orange.shade900 : Colors.orange.shade400;
+      case 'jaune':
+        return isDark ? Colors.yellow.shade900 : Colors.yellow.shade600;
+      case 'violet':
+        return isDark ? Colors.purple.shade900 : Colors.purple.shade300;
+      case 'rose':
+        return isDark ? Colors.pink.shade900 : Colors.pink.shade300;
+      case 'blanc':
+        return isDark ? Colors.grey.shade300 : Colors.white;
+      case 'bleu':
+      default:
+        return isDark ? Colors.blue.shade900 : Colors.blue.shade300;
+    }
+  }
 
   // Futures pour la personnalisation
   late Future<String> _journeeCardDesignFuture;
@@ -4029,7 +803,6 @@ class HomePageState extends State<HomePage>
     _verticalMainPageController = PageController(initialPage: 0);
     _journeePageController = PageController(viewportFraction: 0.85);
     _scheduleMidnightUpdate();
-    _loadAppBrightness();
     _loadGlobalPreferences(); // <-- NOUVEL APPEL
     _setupRealtimeListeners();
     _listenToFriendRequests();
@@ -4171,6 +944,38 @@ class HomePageState extends State<HomePage>
     return prefs.getString(key) ?? defaultValue;
   }
 
+  Future<void> _preloadUsers(List<String> userIds) async {
+    final missingIds = userIds
+        .where((id) => id.isNotEmpty && !_userCache.containsKey(id))
+        .toSet()
+        .toList();
+    if (missingIds.isEmpty) return;
+
+    const chunkSize = 30;
+    for (var i = 0; i < missingIds.length; i += chunkSize) {
+      final chunk = missingIds.sublist(
+        i,
+        i + chunkSize > missingIds.length ? missingIds.length : i + chunkSize,
+      );
+      try {
+        final snap = await _firestore
+            .collection('users')
+            .where(FieldPath.documentId, whereIn: chunk)
+            .get();
+
+        if (mounted) {
+          setState(() {
+            for (var doc in snap.docs) {
+              _userCache[doc.id] = doc.data();
+            }
+          });
+        }
+      } catch (e) {
+        debugPrint('[USER_CACHE] Preload error: $e');
+      }
+    }
+  }
+
   Future<Map<String, dynamic>> _getUserData(String userId) async {
     if (_userCache.containsKey(userId)) {
       return _userCache[userId]!;
@@ -4188,7 +993,7 @@ class HomePageState extends State<HomePage>
         return userData;
       }
     } catch (e) {
-      print("Erreur de récupération des données utilisateur pour $userId: $e");
+      debugPrint("Erreur de récupération des données utilisateur pour $userId: $e");
     }
     return {'username': 'Utilisateur Inconnu'};
   }
@@ -4208,6 +1013,7 @@ class HomePageState extends State<HomePage>
       // ----------------------------------------------
 
       _displayedJournees = listeMelangee.take(_maxDisplayedCards).toList();
+      _preloadUsers(_displayedJournees.map((j) => j.userId).whereType<String>().toList());
 
       _journeeZOrders.clear();
       for (var i = 0; i < _displayedJournees.length; i++) {
@@ -4232,6 +1038,7 @@ class HomePageState extends State<HomePage>
       // ----------------------------------------------
 
       _displayedSouvenirs = listeMelangee.take(_maxDisplayedCards).toList();
+      _preloadUsers(_displayedSouvenirs.map((s) => s.userId).whereType<String>().toList());
 
       _souvenirZOrders.clear();
       for (var i = 0; i < _displayedSouvenirs.length; i++) {
@@ -4244,97 +1051,152 @@ class HomePageState extends State<HomePage>
   }
 
   void _setupRealtimeListeners() {
-    if (!mounted) return;
+  if (!mounted) return;
+  User? currentUser = FirebaseAuth.instance.currentUser;
+  if (currentUser == null) return;
 
-    User? currentUser = FirebaseAuth.instance.currentUser;
-    if (currentUser == null) return;
+  // 1. Écoute en temps réel de MES journées
+  _myJourneesSubscription = _firestore
+      .collection('journees')
+      .where('userId', isEqualTo: currentUser.uid)
+      .snapshots()
+      .listen((snapshot) {
+    if (mounted) {
+      setState(() {
+        _myJournees = snapshot.docs.map((doc) => JourneeModel.fromFirestore(doc)).toList();
+        _isLoading = false;
+        _updateDisplayedJournees();
+      });
+    }
+  }, onError: (e) {
+    print('Erreur lors de l\'écoute des journées: $e');
+    if (mounted) setState(() => _isLoading = false);
+  });
 
-    _myJourneesSubscription = _firestore
+  // Écoute des utilisateurs bloqués pour filtrer immédiatement leur contenu
+  _blockedUsersSubscription?.cancel();
+  _blockedUsersSubscription = _firestore
+      .collection('users')
+      .doc(currentUser.uid)
+      .snapshots()
+      .listen((snapshot) {
+    if (mounted && snapshot.exists) {
+      final data = snapshot.data();
+      final blocked = List<String>.from(data?['blockedUsers'] ?? []);
+      setState(() {
+        _blockedUserIds = blocked;
+      });
+      _setupFriendsJourneesListener();
+      _setupGlobalJourneesListener();
+    }
+  });
+
+  // 2. NOUVEAU : Écoute en temps réel de la liste d'amis
+  // Cela garantit que si un ami est ajouté/supprimé, l'interface se met à jour immédiatement
+  _friendsSubscription?.cancel();
+  _friendsSubscription = _firestore
+      .collection('friends')
+      .where('users', arrayContains: currentUser.uid)
+      .snapshots()
+      .listen((snapshot) {
+    if (mounted) {
+      setState(() {
+        _friendIds = snapshot.docs.map((doc) {
+          List<String> users = List<String>.from(doc['users']);
+          return users.firstWhere((id) => id != currentUser.uid);
+        }).toList();
+      });
+      // À chaque modification de la liste d'amis, on met à jour l'écoute des journées des amis
+      _setupFriendsJourneesListener();
+    }
+  }, onError: (e) {
+    print('Erreur lors de l\'écoute des amis: $e');
+  });
+
+  // Initialisation immédiate de l'écoute des journées des amis au démarrage
+  _setupFriendsJourneesListener();
+
+  // 3. Écoute en temps réel des journées mondiales
+  _setupGlobalJourneesListener();
+
+  // 4. Écoute en temps réel de MES souvenirs
+  _mySouvenirsSubscription = _firestore
+      .collection('souvenirs')
+      .where('userId', isEqualTo: currentUser.uid)
+      .snapshots()
+      .listen((snapshot) {
+    if (mounted) {
+      setState(() {
+        _mySouvenirs = snapshot.docs.map((doc) => SouvenirModel.fromFirestore(doc)).toList();
+        _updateDisplayedSouvenirs();
+      });
+    }
+  }, onError: (e) {
+    print('Erreur lors de l\'écoute des souvenirs: $e');
+  });
+}
+void _setupFriendsJourneesListener() {
+  for (var sub in _friendsJourneesSubscriptions) {
+    sub.cancel();
+  }
+  _friendsJourneesSubscriptions.clear();
+  _friendsJourneesSubscription?.cancel();
+
+  final currentUser = FirebaseAuth.instance.currentUser;
+  
+  // Si pas d'amis, on vide la liste et on arrête ici proprement
+  if (currentUser == null || _friendIds.isEmpty) {
+    if (mounted) {
+      setState(() => _friendsJournees = []);
+    }
+    return;
+  }
+
+  final _fNow = DateTime.now();
+  final _fStartOfToday = DateTime(_fNow.year, _fNow.month, _fNow.day);
+  final _fEndOfToday = _fStartOfToday.add(const Duration(days: 1));
+
+  const chunkSize = 30;
+  final Map<int, List<JourneeModel>> chunkResults = {};
+
+  for (var i = 0; i < _friendIds.length; i += chunkSize) {
+    final chunkIndex = i ~/ chunkSize;
+    final chunk = _friendIds.sublist(
+      i,
+      (i + chunkSize > _friendIds.length) ? _friendIds.length : i + chunkSize,
+    );
+
+    final sub = _firestore
         .collection('journees')
-        .where('userId', isEqualTo: currentUser.uid)
+        .where('userId', whereIn: chunk)
+        .where('estPublic', isEqualTo: true)
+        .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(_fStartOfToday))
+        .where('date', isLessThan: Timestamp.fromDate(_fEndOfToday))
+        .orderBy('date', descending: true)
+        .limit(50)
         .snapshots()
-        .listen(
-          (snapshot) {
-            if (mounted) {
-              setState(() {
-                _myJournees =
-                    snapshot.docs
-                        .map((doc) => JourneeModel.fromFirestore(doc))
-                        .toList();
-                _isLoading = false;
-                _updateDisplayedJournees();
-              });
-            }
-          },
-          onError: (e) {
-            print('Erreur lors de l\'écoute des journées: $e');
-            if (mounted) {
-              setState(() {
-                _isLoading = false;
-              });
-            }
-          },
-        );
+        .listen((snapshot) {
+      if (!mounted) return;
+      chunkResults[chunkIndex] = snapshot.docs
+          .map((doc) => JourneeModel.fromFirestore(doc))
+          .toList();
 
-    _loadFriends().then((_) {
-      if (_friendIds.isNotEmpty) {
-        final _fNow = DateTime.now();
-        final _fStartOfToday = DateTime(_fNow.year, _fNow.month, _fNow.day);
-        final _fEndOfToday = _fStartOfToday.add(const Duration(days: 1));
-        _friendsJourneesSubscription = _firestore
-            .collection('journees')
-            .where('userId', whereIn: _friendIds)
-            .where('estPublic', isEqualTo: true)
-            .where(
-              'date',
-              isGreaterThanOrEqualTo: Timestamp.fromDate(_fStartOfToday),
-            )
-            .where('date', isLessThan: Timestamp.fromDate(_fEndOfToday))
-            .orderBy('date', descending: true)
-            .limit(50)
-            .snapshots()
-            .listen(
-              (snapshot) {
-                if (mounted) {
-                  setState(() {
-                    _friendsJournees =
-                        snapshot.docs
-                            .map((doc) => JourneeModel.fromFirestore(doc))
-                            .toList();
-                  });
-                }
-              },
-              onError: (e) {
-                print('Erreur lors de l\'écoute des journées des amis: $e');
-              },
-            );
-      }
+      final allFriendsJournees = chunkResults.values
+          .expand((x) => x)
+          .where((j) => !_blockedUserIds.contains(j.userId))
+          .toList();
+      allFriendsJournees.sort((a, b) => b.date.compareTo(a.date));
+
+      setState(() {
+        _friendsJournees = allFriendsJournees;
+      });
+    }, onError: (e) {
+      debugPrint('Erreur lors de l\'écoute des journées des amis (chunk $chunkIndex): $e');
     });
 
-    // Remplacé par une méthode dynamique pour permettre le filtrage
-    _setupGlobalJourneesListener();
-
-    _mySouvenirsSubscription = _firestore
-        .collection('souvenirs')
-        .where('userId', isEqualTo: currentUser.uid)
-        .snapshots()
-        .listen(
-          (snapshot) {
-            if (mounted) {
-              setState(() {
-                _mySouvenirs =
-                    snapshot.docs
-                        .map((doc) => SouvenirModel.fromFirestore(doc))
-                        .toList();
-                _updateDisplayedSouvenirs();
-              });
-            }
-          },
-          onError: (e) {
-            print('Erreur lors de l\'écoute des souvenirs: $e');
-          },
-        );
+    _friendsJourneesSubscriptions.add(sub);
   }
+}
 
   // --- NOUVELLE MÉTHODE POUR LE LISTENER DYNAMIQUE MONDIAL ---
   void _setupGlobalJourneesListener() {
@@ -4350,7 +1212,9 @@ class HomePageState extends State<HomePage>
         .collection('journees')
         .where('estPublic', isEqualTo: true)
         .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfToday))
-        .where('date', isLessThan: Timestamp.fromDate(endOfToday));
+        .where('date', isLessThan: Timestamp.fromDate(endOfToday))
+        .orderBy('date', descending: true)
+        .limit(30);
 
     _globalJourneesSubscription = query.snapshots().listen(
       (snapshot) {
@@ -4358,6 +1222,7 @@ class HomePageState extends State<HomePage>
           List<JourneeModel> fetchedJournees =
               snapshot.docs
                   .map((doc) => JourneeModel.fromFirestore(doc))
+                  .where((j) => !_blockedUserIds.contains(j.userId))
                   .toList();
 
           if (_globalFilter == 'mon_pays' &&
@@ -4405,8 +1270,14 @@ class HomePageState extends State<HomePage>
     _verticalMainPageController.dispose();
     _journeePageController.dispose();
     _friendRequestsSubscription?.cancel();
+    _friendsSubscription?.cancel();
+    _blockedUsersSubscription?.cancel();
     _myJourneesSubscription?.cancel();
     _friendsJourneesSubscription?.cancel();
+    for (var sub in _friendsJourneesSubscriptions) {
+      sub.cancel();
+    }
+    _friendsJourneesSubscriptions.clear();
     _globalJourneesSubscription?.cancel();
     _mySouvenirsSubscription?.cancel();
     _controller.dispose();
@@ -4488,148 +1359,78 @@ class HomePageState extends State<HomePage>
   }
 
   Future<void> _showConseilsDialog(JourneeModel journee) async {
-    // 1. Vérifier si les conseils existent déjà dans Firestore pour éviter de régénérer
-    if (journee.id != null) {
-      try {
-        DocumentSnapshot doc =
-            await FirebaseFirestore.instance
-                .collection('journees')
-                .doc(journee.id)
-                .get();
-        if (doc.exists) {
-          Map<String, dynamic>? data = doc.data() as Map<String, dynamic>?;
-          if (data != null &&
-              data.containsKey('conseilsIA') &&
-              data['conseilsIA'] is List) {
-            List<String> savedConseils = List<String>.from(data['conseilsIA']);
-            if (savedConseils.isNotEmpty) {
-              _afficherPopupConseils(savedConseils);
-              return; // On arrête ici, pas besoin d'appeler l'API !
-            }
-          }
-        }
-      } catch (e) {
-        print("Erreur lors de la vérification du cache des conseils: $e");
-      }
-    }
+    bool isCancelled = false;
+    final loc = AppLocalizations.of(context);
 
-    // 2. Si aucun conseil n'est sauvegardé, on affiche le loader et on appelle l'IA
     showDialog(
       context: context,
-      barrierDismissible: false,
-      builder: (context) => const Center(child: CircularProgressIndicator()),
+      barrierDismissible: true, // L'utilisateur peut toucher l'extérieur pour fermer
+      builder: (ctx) => AlertDialog(
+        title: Text(loc?.aiAdvice ?? "Conseils IA"),
+        content: Row(
+          children: [
+            const CircularProgressIndicator(strokeWidth: 2.5),
+            const SizedBox(width: 16),
+            Expanded(child: Text(loc?.generatingAdvice ?? "Génération de vos conseils...")),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              isCancelled = true;
+              Navigator.of(ctx).pop();
+            },
+            child: Text(loc?.cancel ?? "Annuler"),
+          ),
+        ],
+      ),
     );
 
     try {
-      const url = 'https://api.deepinfra.com/v1/openai/chat/completions';
-      String texteAnalyse =
-          journee.texte1 ?? journee.commentaire ?? 'Aucun détail fourni.';
-
+      String texteAnalyse = journee.texte1 ?? journee.commentaire ?? (loc?.noDetailsProvided ?? 'Aucun détail fourni.');
+      
+      // Prompt simple qui demande juste du texte
       String prompt = '''
-Tu es un coach de vie bienveillant et un psychologue expert. 
-Lis attentivement le récit de la journée suivante.
-
-Récit :
-"$texteAnalyse"
-
-Génère EXACTEMENT 3 conseils courts, personnalisés, constructifs et réconfortants basés EXCLUSIVEMENT sur ce récit. 
-Ne donne pas de conseils génériques hors contexte. Formule les conseils directement à la deuxième personne ("Tu", "Pense à...").
-
-IMPORTANT: Tu DOIS renvoyer UNIQUEMENT un objet JSON valide.
-Format attendu:
-{
-  "conseils": [
-    "Premier conseil ici.",
-    "Deuxième conseil ici.",
-    "Troisième conseil ici."
-  ]
-}
+Tu es un coach de vie bienveillant. Lis ce récit de journée : "$texteAnalyse"
+Donne-moi 3 conseils courts et encourageants basés sur ce texte. 
+Réponds simplement avec les conseils, un par ligne.
 ''';
 
-      final response = await http.post(
-        Uri.parse(url),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $DEEPSEEK_API_KEY',
-        },
-        body: jsonEncode({
-          'model': await resolveAiModel(isVip: _isVip),
-          'max_tokens': 300,
-          'messages': [
-            {'role': 'user', 'content': prompt},
-          ],
-        }),
+      final content = await AiService.generateCompletion(
+        maxTokens: 300,
+        temperature: 0.7,
+        messages: [
+          {'role': 'user', 'content': prompt},
+        ],
       );
 
-      Navigator.pop(context); // Fermer le loader
-
-      if (response.statusCode == 200) {
-        final responseData = jsonDecode(utf8.decode(response.bodyBytes));
-        String content = responseData['choices'][0]['message']['content'];
-
-        // --- NETTOYAGE ROBUSTE ---
-        // Supprimer les balises de réflexion de l'IA (ex: <think> ... </think> ou <thought> ... </thought>)
-        content = content.replaceAll(
-          RegExp(r'<think>[\s\S]*?<\/think>', dotAll: true),
-          '',
-        );
-        content = content.replaceAll(
-          RegExp(r'<thought>[\s\S]*?<\/thought>', dotAll: true),
-          '',
-        );
-
-        // Enlever les balises markdown (```json)
-        content =
-            content
-                .replaceAll(
-                  RegExp(r'^```(?:json)?\s*|\s*```$', multiLine: true),
-                  '',
-                )
-                .trim();
-
-        // Extraire uniquement l'objet JSON
-        final jsonMatch = RegExp(r'\{[\s\S]*\}').firstMatch(content);
-        if (jsonMatch != null) {
-          content = jsonMatch.group(0)!;
-        }
-
-        List<String> conseilsList = [];
-        try {
-          final parsed = jsonDecode(content);
-          if (parsed['conseils'] is List) {
-            conseilsList = List<String>.from(parsed['conseils']);
-          } else {
-            conseilsList = [content]; // Fallback si le format est étrange
-          }
-        } catch (e) {
-          // En cas d'échec total du JSON, on affiche le contenu nettoyé
-          conseilsList = [content];
-        }
-
-        // 3. Sauvegarder les conseils générés dans Firebase pour ne pas rappeler l'IA la prochaine fois
-        if (journee.id != null && conseilsList.isNotEmpty) {
-          await FirebaseFirestore.instance
-              .collection('journees')
-              .doc(journee.id)
-              .update({'conseilsIA': conseilsList});
-        }
-
-        _afficherPopupConseils(conseilsList);
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Impossible de générer les conseils')),
-        );
+      if (!mounted || isCancelled) return;
+      if (Navigator.of(context).canPop()) {
+        Navigator.pop(context); // Fermer le loader
       }
+
+      // Nettoyage basique des balises markdown si l'IA en met
+      final contentClean = content
+          .replaceAll(RegExp(r'```', multiLine: true), '')
+          .replaceAll(RegExp(r'<think>[\s\S]*?<\/think>', dotAll: true), '')
+          .trim();
+
+      // Affichage direct dans un popup
+      _afficherPopupConseils(contentClean.split('\n').where((s) => s.trim().isNotEmpty).toList()); 
     } catch (e) {
-      Navigator.pop(context); // Fermer loader
+      if (!mounted || isCancelled) return;
+      if (Navigator.of(context).canPop()) {
+        Navigator.pop(context);
+      }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Erreur inattendue de génération IA')),
+        SnackBar(content: Text('${loc?.errorPrefix ?? "Erreur : "}$e'), backgroundColor: Colors.red),
       );
     }
   }
 
   // --- SOUS-MÉTHODE POUR AFFICHER LE POPUP ---
   void _afficherPopupConseils(List<String> conseilsList) {
+    final loc = AppLocalizations.of(context);
     showDialog(
       context: context,
       builder:
@@ -4641,9 +1442,9 @@ Format attendu:
               children: [
                 Icon(Icons.psychology, color: Colors.blue.shade700),
                 const SizedBox(width: 10),
-                const Text(
-                  'Conseils IA',
-                  style: TextStyle(color: Colors.blue, fontSize: 18),
+                Text(
+                  loc?.aiAdvice ?? 'Conseils IA',
+                  style: const TextStyle(color: Colors.blue, fontSize: 18),
                 ),
               ],
             ),
@@ -4675,7 +1476,7 @@ Format attendu:
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Fermer'),
+                child: Text(loc?.close ?? 'Fermer'),
               ),
             ],
           ),
@@ -4683,6 +1484,7 @@ Format attendu:
   }
 
   void _showReactionsDetailsDialog(JourneeModel journee) {
+    final loc = AppLocalizations.of(context);
     showDialog(
       context: context,
       builder: (context) {
@@ -4690,7 +1492,7 @@ Format attendu:
         return AlertDialog(
           backgroundColor: isDark ? Colors.grey[900] : Colors.white,
           title: Text(
-            'Réactions',
+            loc?.reactions ?? 'Réactions',
             style: TextStyle(color: isDark ? Colors.white : Colors.black),
           ),
           content: SizedBox(
@@ -4716,7 +1518,7 @@ Format attendu:
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Fermer'),
+              child: Text(loc?.close ?? 'Fermer'),
             ),
           ],
         );
@@ -4827,12 +1629,15 @@ Format attendu:
       await _firestore.collection('journees').doc(docId).update(updateData);
 
       if (mounted) {
+        final loc = AppLocalizations.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
               value
-                  ? 'Votre journée est maintenant visible dans le fil mondial.'
-                  : 'Votre journée n\'est plus visible dans le fil mondial.',
+                  ? (loc?.journeeVisibleGlobal ??
+                      'Votre journée est maintenant visible dans le fil mondial.')
+                  : (loc?.journeeNotVisibleGlobal ??
+                      'Votre journée n\'est plus visible dans le fil mondial.'),
             ),
             backgroundColor: value ? Colors.green : Colors.orange,
           ),
@@ -4841,10 +1646,12 @@ Format attendu:
     } else {
       // Si aucune journée n'a été postée aujourd'hui
       if (value && mounted) {
+        final loc = AppLocalizations.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Postez votre journée d\'aujourd\'hui pour qu\'elle apparaisse dans le fil mondial.',
+              loc?.postJourneeFirst ??
+                  'Postez votre journée d\'aujourd\'hui pour qu\'elle apparaisse dans le fil mondial.',
             ),
             backgroundColor: Colors.blue,
           ),
@@ -4938,9 +1745,11 @@ Format attendu:
                         size: 28,
                       ),
                       onPressed: () {
-                        showDialog(
-                          context: context,
-                          builder: (context) => const AutobiographieDialog(),
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const AutobiographiePage(),
+                          ),
                         );
                       },
                     ),
@@ -5023,11 +1832,15 @@ Format attendu:
                   ValueListenableBuilder<String>(
                     valueListenable: _tabTitleNotifier,
                     builder: (context, tabTitle, _) {
-                      return Tab(text: tabTitle);
+                      final l10n = AppLocalizations.of(context);
+                      final displayTitle = tabTitle == 'Mes Souvenirs'
+                          ? (l10n?.mySouvenirs ?? 'Mes Souvenirs')
+                          : (l10n?.myJournees ?? 'Mes Journées');
+                      return Tab(text: displayTitle);
                     },
                   ),
-                  const Tab(text: 'Amis'),
-                  const Tab(text: 'Mondial'),
+                  Tab(text: AppLocalizations.of(context)?.friends ?? 'Amis'),
+                  Tab(text: AppLocalizations.of(context)?.world ?? 'Mondial'),
                 ],
                 onTap: (index) {
                   if (index == 0) {
@@ -5073,6 +1886,7 @@ Format attendu:
   Widget _buildMyJourneesTab(bool hasPostedToday) {
     return LayoutBuilder(
       builder: (context, constraints) {
+
         return Stack(
           children: [
             // --- 1. CONTENU PRINCIPAL ---
@@ -5106,24 +1920,43 @@ Format attendu:
             // CAS 3 : Message vide
             else
               _buildEmptyMessage(
-                "Aucune journée à afficher. \nCréez-en une pour commencer !",
+                AppLocalizations.of(context)?.emptyJourneesMessage ??
+                    "Aucune journée à afficher. \nCréez-en une pour commencer !",
               ),
 
-            // --- 2. BOUTON FILTRE (En haut à droite) ---
+            // --- 2. BOUTONS EN HAUT À DROITE (Filtre + Mode Calme/Flottant) ---
             if (!hasPostedToday)
               Positioned(
-                top: 12,
-                right: 12,
-                child: IconButton(
-                  icon: Icon(
-                    Icons.filter_list,
-                    color:
-                        appBrightnessNotifier.value == Brightness.dark
-                            ? Colors.white
-                            : Colors.blue.shade700,
-                  ),
-                  onPressed:
-                      () => _showJourneeFilterDialog(journeeFilterNotifier),
+                top: 8,
+                right: 8,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      icon: Icon(
+                        _isCalmGridMode ? Icons.bubble_chart : Icons.grid_view_rounded,
+                        color:
+                            appBrightnessNotifier.value == Brightness.dark
+                                ? Colors.white
+                                : Colors.blue.shade700,
+                      ),
+                      tooltip: _isCalmGridMode
+                          ? (AppLocalizations.of(context)?.floatingMode ?? 'Mode flottant')
+                          : (AppLocalizations.of(context)?.calmMode ?? 'Mode calme'),
+                      onPressed: () => setState(() => _isCalmGridMode = !_isCalmGridMode),
+                    ),
+                    IconButton(
+                      icon: Icon(
+                        Icons.filter_list,
+                        color:
+                            appBrightnessNotifier.value == Brightness.dark
+                                ? Colors.white
+                                : Colors.blue.shade700,
+                      ),
+                      onPressed:
+                          () => _showJourneeFilterDialog(journeeFilterNotifier),
+                    ),
+                  ],
                 ),
               ),
 
@@ -5200,7 +2033,8 @@ Format attendu:
     } else {
       // Message Vide
       return _buildEmptyMessage(
-        "Aucune journée à afficher. \nCréez-en une pour commencer !",
+        AppLocalizations.of(context)?.emptyJourneesMessage ??
+            "Aucune journée à afficher. \nCréez-en une pour commencer !",
       );
     }
   }
@@ -5222,17 +2056,22 @@ Format attendu:
           if (todayJournee != null && todayJournee.note != null) {
             _showSimilarJourneesDialog();
           } else {
+            final loc = AppLocalizations.of(context);
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
+              SnackBar(
                 content: Text(
-                  'Confirmez votre journée d\'abord pour activer la recherche de similaires.',
+                  loc?.confirmJourneeFirst ??
+                      'Confirmez votre journée d\'abord pour activer la recherche de similaires.',
                 ),
                 backgroundColor: Colors.orange,
               ),
             );
           }
         } else {
-          showVipPromotionPopup(context, "Journées Similaires");
+          showVipPromotionPopup(
+            context,
+            AppLocalizations.of(context)?.similarJournees ?? "Journées Similaires",
+          );
         }
       },
       child: Container(
@@ -5270,8 +2109,44 @@ Format attendu:
     );
   }
 
-  // Helper pour gérer la cascade de FutureBuilder des cartes
   Widget _buildFloatingCards(BoxConstraints constraints) {
+    if (_isCalmGridMode) {
+      final isDark = Theme.of(context).brightness == Brightness.dark;
+      final cardBgColor = isDark ? const Color(0xFF18181B) : Colors.white;
+
+      return GridView.builder(
+        // 54px en haut pour placer la grille juste en-dessous des boutons
+        padding: const EdgeInsets.fromLTRB(12, 54, 12, 12),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          crossAxisSpacing: 12,
+          mainAxisSpacing: 12,
+          childAspectRatio: 0.85,
+        ),
+        itemCount: _filteredJournees.length,
+        itemBuilder: (context, index) {
+          final journee = _filteredJournees[index];
+
+          return Card(
+            elevation: isDark ? 0 : 2,
+            color: cardBgColor, // Ignore la couleur personnalisée en mode calme
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: isDark ? BorderSide(color: Colors.grey.shade900) : BorderSide.none,
+            ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => _showJourneeDetailDialog(journee),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: _buildJourneeCardContent(journee),
+              ),
+            ),
+          );
+        },
+      );
+    }
+
     return FutureBuilder<String>(
       future: _cardSizeFuture,
       builder: (context, sizeSnapshot) {
@@ -5307,10 +2182,11 @@ Format attendu:
                             _journeeZOrders[b.id] ?? 0.0,
                           ),
                         );
+                        final visibleJournees = sortedJournees.take(_maxDisplayedCards).toList();
 
                         return Stack(
                           children:
-                              sortedJournees.map((journee) {
+                              visibleJournees.map((journee) {
                                 final actualColor =
                                     (forceSnapshot.data! ||
                                             journee.cardColor == null)
@@ -5358,58 +2234,98 @@ Format attendu:
             if (_isLoading)
               const Center(child: CircularProgressIndicator())
             else if (_displayedSouvenirs.isNotEmpty)
-              FutureBuilder<String>(
-                future: _cardSizeFuture,
-                builder: (context, sizeSnapshot) {
-                  if (!sizeSnapshot.hasData)
-                    return const Center(child: CircularProgressIndicator());
-                  final cardSize = sizeSnapshot.data!;
+              _isCalmGridMode
+                  ? Builder(
+                      builder: (context) {
+                        final isDark = Theme.of(context).brightness == Brightness.dark;
+                        final cardBgColor = isDark ? const Color(0xFF18181B) : Colors.white;
 
-                  return FutureBuilder<String>(
-                    future: _souvenirCardDesignFuture,
-                    builder: (context, designSnapshot) {
-                      if (!designSnapshot.hasData)
-                        return const Center(child: CircularProgressIndicator());
-                      final cardDesign = designSnapshot.data!;
+                        return GridView.builder(
+                          padding: const EdgeInsets.fromLTRB(12, 54, 12, 12),
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 12,
+                            childAspectRatio: 0.85,
+                          ),
+                          itemCount: _filteredSouvenirs.length,
+                          itemBuilder: (context, index) {
+                            final souvenir = _filteredSouvenirs[index];
 
-                      return FutureBuilder<String>(
-                        future: _souvenirCardAnimationFuture,
-                        builder: (context, animationSnapshot) {
-                          if (!animationSnapshot.hasData)
-                            return const Center(
-                              child: CircularProgressIndicator(),
+                            return Card(
+                              elevation: isDark ? 0 : 2,
+                              color: cardBgColor,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                side: isDark ? BorderSide(color: Colors.grey.shade900) : BorderSide.none,
+                              ),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(16),
+                                onTap: () => _showSouvenirDetailDialog(souvenir),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(12),
+                                  child: _buildSouvenirCardContent(souvenir),
+                                ),
+                              ),
                             );
-                          final cardAnimation = animationSnapshot.data!;
+                          },
+                        );
+                      },
+                    )
+                  : FutureBuilder<String>(
+                      future: _cardSizeFuture,
+                      builder: (context, sizeSnapshot) {
+                        if (!sizeSnapshot.hasData)
+                          return const Center(child: CircularProgressIndicator());
+                        final cardSize = sizeSnapshot.data!;
 
-                          return FutureBuilder<String>(
-                            future: _souvenirCardColorFuture,
-                            builder: (context, colorSnapshot) {
-                              if (!colorSnapshot.hasData)
-                                return const Center(
-                                  child: CircularProgressIndicator(),
-                                );
-                              final globalCardColor = colorSnapshot.data!;
+                        return FutureBuilder<String>(
+                          future: _souvenirCardDesignFuture,
+                          builder: (context, designSnapshot) {
+                            if (!designSnapshot.hasData)
+                              return const Center(child: CircularProgressIndicator());
+                            final cardDesign = designSnapshot.data!;
 
-                              return FutureBuilder<bool>(
-                                future: _forceGlobalSouvenirColorFuture,
-                                builder: (context, forceSnapshot) {
-                                  if (!forceSnapshot.hasData)
-                                    return const Center(
-                                      child: CircularProgressIndicator(),
-                                    );
-                                  final forceGlobal = forceSnapshot.data!;
+                            return FutureBuilder<String>(
+                              future: _souvenirCardAnimationFuture,
+                              builder: (context, animationSnapshot) {
+                                if (!animationSnapshot.hasData)
+                                  return const Center(
+                                    child: CircularProgressIndicator(),
+                                  );
+                                final cardAnimation = animationSnapshot.data!;
 
-                                  final sortedSouvenirs = List<
-                                    SouvenirModel
-                                  >.from(_displayedSouvenirs)..sort((a, b) {
-                                    final zA = _souvenirZOrders[a.id] ?? 0.0;
-                                    final zB = _souvenirZOrders[b.id] ?? 0.0;
-                                    return zA.compareTo(zB);
-                                  });
+                                return FutureBuilder<String>(
+                                  future: _souvenirCardColorFuture,
+                                  builder: (context, colorSnapshot) {
+                                    if (!colorSnapshot.hasData)
+                                      return const Center(
+                                        child: CircularProgressIndicator(),
+                                      );
+                                    final globalCardColor = colorSnapshot.data!;
 
-                                  return Stack(
-                                    children:
-                                        sortedSouvenirs.map((souvenir) {
+                                    return FutureBuilder<bool>(
+                                      future: _forceGlobalSouvenirColorFuture,
+                                      builder: (context, forceSnapshot) {
+                                        if (!forceSnapshot.hasData)
+                                          return const Center(
+                                            child: CircularProgressIndicator(),
+                                          );
+                                        final forceGlobal = forceSnapshot.data!;
+
+                                        final sortedSouvenirs = List<
+                                          SouvenirModel
+                                        >.from(_displayedSouvenirs)..sort((a, b) {
+                                          final zA = _souvenirZOrders[a.id] ?? 0.0;
+                                          final zB = _souvenirZOrders[b.id] ?? 0.0;
+                                          return zA.compareTo(zB);
+                                        });
+                                        final visibleSouvenirs = sortedSouvenirs.take(_maxDisplayedCards).toList();
+
+                                        return Stack(
+                                          children:
+                                              visibleSouvenirs.map((souvenir) {
                                           final actualColor =
                                               (forceGlobal ||
                                                       souvenir.cardColor ==
@@ -5455,21 +2371,42 @@ Format attendu:
                 },
               )
             else
-              _buildEmptyMessage("Vous n'avez aucun souvenir pour le moment."),
+              _buildEmptyMessage(
+                AppLocalizations.of(context)?.emptySouvenirsMessage ??
+                    "Vous n'avez aucun souvenir pour le moment.",
+              ),
 
             Positioned(
-              top: 12,
-              right: 12,
-              child: IconButton(
-                icon: Icon(
-                  Icons.filter_list,
-                  color:
-                      appBrightnessNotifier.value == Brightness.dark
-                          ? Colors.white
-                          : Colors.blue.shade700,
-                ),
-                onPressed:
-                    () => _showSouvenirFilterDialog(souvenirFilterNotifier),
+              top: 8,
+              right: 8,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    icon: Icon(
+                      _isCalmGridMode ? Icons.bubble_chart : Icons.grid_view_rounded,
+                      color:
+                          appBrightnessNotifier.value == Brightness.dark
+                              ? Colors.white
+                              : Colors.blue.shade700,
+                    ),
+                    tooltip: _isCalmGridMode
+                        ? (AppLocalizations.of(context)?.floatingMode ?? 'Mode flottant')
+                        : (AppLocalizations.of(context)?.calmMode ?? 'Mode calme'),
+                    onPressed: () => setState(() => _isCalmGridMode = !_isCalmGridMode),
+                  ),
+                  IconButton(
+                    icon: Icon(
+                      Icons.filter_list,
+                      color:
+                          appBrightnessNotifier.value == Brightness.dark
+                              ? Colors.white
+                              : Colors.blue.shade700,
+                    ),
+                    onPressed:
+                        () => _showSouvenirFilterDialog(souvenirFilterNotifier),
+                  ),
+                ],
               ),
             ),
           ],
@@ -5490,6 +2427,9 @@ Format attendu:
   Widget _buildJourneeCardContent(JourneeModel journee) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        final isDarkCalm = Theme.of(context).brightness == Brightness.dark && _isCalmGridMode;
+        final textColor = isDarkCalm ? Colors.white : Colors.black87;
+
         return Center(
           child: Padding(
             padding: const EdgeInsets.all(8.0),
@@ -5505,11 +2445,11 @@ Format attendu:
                     width:
                         150, // Permet le retour à la ligne avant le scaleDown
                     child: Text(
-                      journee.texte1 ?? 'Aucune description',
+                      journee.texte1 ?? (AppLocalizations.of(context)?.noDescription ?? 'Aucune description'),
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
-                        color: Colors.black87,
+                        color: textColor,
                         fontWeight: FontWeight.w600,
                         height: 1.3,
                       ),
@@ -5520,10 +2460,10 @@ Format attendu:
                   const SizedBox(height: 8),
                   if (journee.note != null)
                     Text(
-                      'Note: ${journee.note}',
-                      style: const TextStyle(
+                      '${AppLocalizations.of(context)?.ratingPrefix ?? "Note: "}${journee.note}',
+                      style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        color: Colors.blueGrey,
+                        color: isDarkCalm ? Colors.blue.shade200 : Colors.blueGrey,
                         fontSize: 12,
                       ),
                     ),
@@ -5540,6 +2480,9 @@ Format attendu:
   Widget _buildSouvenirCardContent(SouvenirModel souvenir) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        final isDarkCalm = Theme.of(context).brightness == Brightness.dark && _isCalmGridMode;
+        final textColor = isDarkCalm ? Colors.white : Colors.black87;
+
         return Center(
           child: Padding(
             padding: const EdgeInsets.all(8.0),
@@ -5553,10 +2496,10 @@ Format attendu:
                     child: Text(
                       souvenir.texte,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         height: 1.3,
-                        color: Colors.black87,
+                        color: textColor,
                         fontWeight: FontWeight.w600,
                       ),
                       overflow: TextOverflow.ellipsis,
@@ -5596,7 +2539,7 @@ Format attendu:
   Widget _buildFriendsJourneesTab(bool hasPostedToday) {
     return _buildJourneeList(
       _friendsJournees,
-      'Journées de mes amis',
+      AppLocalizations.of(context)?.friendsJourneesTitle ?? 'Journées de mes amis',
       showRepublishButton: true,
       hasUserPostedToday: hasPostedToday,
     );
@@ -5619,7 +2562,7 @@ Format attendu:
               children: [
                 ActionChip(
                   label: Text(
-                    'Mon Pays',
+                    AppLocalizations.of(context)?.myCountry ?? 'Mon Pays',
                     style: TextStyle(
                       fontSize: 11,
                       color: _globalFilter == 'mon_pays' ? Colors.white : null,
@@ -5634,7 +2577,7 @@ Format attendu:
                 const SizedBox(width: 6),
                 ActionChip(
                   label: Text(
-                    'Tous les Pays',
+                    AppLocalizations.of(context)?.allCountries ?? 'Tous les Pays',
                     style: TextStyle(
                       fontSize: 11,
                       color:
@@ -5653,9 +2596,9 @@ Format attendu:
                 TextButton.icon(
                   onPressed: () => _toggleGlobalSharing(false),
                   icon: const Icon(Icons.visibility_off, size: 13),
-                  label: const Text(
-                    'Désactiver',
-                    style: TextStyle(fontSize: 11),
+                  label: Text(
+                    AppLocalizations.of(context)?.disableFilter ?? 'Désactiver',
+                    style: const TextStyle(fontSize: 11),
                   ),
                   style: TextButton.styleFrom(
                     foregroundColor: Colors.grey,
@@ -5676,7 +2619,7 @@ Format attendu:
             children: [
               _buildJourneeList(
                 _globalJournees,
-                'Journées mondiales',
+                AppLocalizations.of(context)?.worldJourneesTitle ?? 'Journées mondiales',
                 showRepublishButton: true,
                 hasUserPostedToday: hasPostedToday,
               ),
@@ -5708,17 +2651,21 @@ Format attendu:
                                 color: Colors.blue,
                               ),
                               const SizedBox(height: 12),
-                              const Text(
-                                'Activez le partage pour voir les journées du monde entier.',
+                              Text(
+                                AppLocalizations.of(context)?.enableSharingToSeeWorld ??
+                                    'Activez le partage pour voir les journées du monde entier.',
                                 textAlign: TextAlign.center,
-                                style: TextStyle(
+                                style: const TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
                               const SizedBox(height: 16),
                               SwitchListTile(
-                                title: const Text('Partager ma journée'),
+                                title: Text(
+                                  AppLocalizations.of(context)?.shareMyJournee ??
+                                      'Partager ma journée',
+                                ),
                                 value: _shareInGlobalFeed,
                                 onChanged: _toggleGlobalSharing,
                                 activeColor: Colors.blue,
@@ -5743,85 +2690,141 @@ Format attendu:
     List<SouvenirModel> souvenirs,
     String filter,
   ) {
-    return souvenirs.where((souvenir) {
+    var filtered = souvenirs.where((souvenir) {
       switch (filter) {
         case 'public':
           return souvenir.estPublic;
         case 'prive':
           return !souvenir.estPublic;
         case 'nostalgie':
-          return souvenir.qualite == sm.SouvenirQualite.nostalgie;
+          return souvenir.qualite == SouvenirQualite.nostalgie;
         case 'bonheur':
-          return souvenir.qualite == sm.SouvenirQualite.bonheur;
+          return souvenir.qualite == SouvenirQualite.bonheur;
         case 'jamais_oublie':
-          return souvenir.qualite == sm.SouvenirQualite.jamaisOublie;
+          return souvenir.qualite == SouvenirQualite.jamaisOublie;
         default:
           return true;
       }
     }).toList();
+
+    filtered.sort((a, b) => _souvenirSortOrder == 'recent'
+        ? b.date.compareTo(a.date)
+        : a.date.compareTo(b.date));
+
+    return filtered;
   }
 
   void _showSouvenirFilterDialog(ValueNotifier<String> filterNotifier) {
     showDialog(
       context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text(
-            'Filtrer les souvenirs',
-            style: TextStyle(color: Colors.blue),
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _buildFilterRadioListTile(filterNotifier, 'tout', 'Tous'),
-                _buildFilterRadioListTile(filterNotifier, 'public', 'Public'),
-                _buildFilterRadioListTile(filterNotifier, 'prive', 'Privé'),
-                const Divider(),
-                _buildFilterRadioListTile(
-                  filterNotifier,
-                  'nostalgie',
-                  'Nostalgie',
-                ),
-                _buildFilterRadioListTile(filterNotifier, 'bonheur', 'Bonheur'),
-                _buildFilterRadioListTile(
-                  filterNotifier,
-                  'jamais_oublie',
-                  'Jamais oublié',
-                ),
-              ],
+      builder: (context) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        return Dialog(
+          backgroundColor: isDark ? const Color(0xFF18181B) : Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        AppLocalizations.of(context)?.souvenirsFilters ?? 'Filtres Souvenirs',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close, size: 20),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Ordre temporel',
+                    style: TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: Text(
+                          AppLocalizations.of(context)?.mostRecent ?? 'Plus récente',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        selected: _souvenirSortOrder == 'recent',
+                        onSelected: (selected) {
+                          if (selected) {
+                            setState(() => _souvenirSortOrder = 'recent');
+                            _updateDisplayedSouvenirs();
+                            Navigator.pop(context);
+                          }
+                        },
+                      ),
+                      ChoiceChip(
+                        label: Text(
+                          AppLocalizations.of(context)?.leastRecent ?? 'Moins récente',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        selected: _souvenirSortOrder == 'ancien',
+                        onSelected: (selected) {
+                          if (selected) {
+                            setState(() => _souvenirSortOrder = 'ancien');
+                            _updateDisplayedSouvenirs();
+                            Navigator.pop(context);
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                  const Divider(height: 20),
+                  const Text(
+                    'Type & Émotion',
+                    style: TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      _buildChipFilter(filterNotifier, 'tout', 'Tous'),
+                      _buildChipFilter(filterNotifier, 'public', 'Public'),
+                      _buildChipFilter(filterNotifier, 'prive', 'Privé'),
+                      _buildChipFilter(filterNotifier, 'nostalgie', 'Nostalgie'),
+                      _buildChipFilter(filterNotifier, 'bonheur', 'Bonheur'),
+                      _buildChipFilter(filterNotifier, 'jamais_oublie', 'Jamais oublié'),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Fermer', style: TextStyle(color: Colors.blue)),
-            ),
-          ],
         );
       },
     );
   }
 
-  Widget _buildFilterRadioListTile(
-    ValueNotifier<String> filterNotifier,
-    String value,
-    String title,
-  ) {
+  Widget _buildChipFilter(ValueNotifier<String> notifier, String key, String label) {
     return ValueListenableBuilder<String>(
-      valueListenable: filterNotifier,
-      builder: (context, currentFilter, child) {
-        return RadioListTile<String>(
-          title: Text(title),
-          value: value,
-          groupValue: currentFilter,
-          onChanged: (val) {
-            if (val != null) {
-              filterNotifier.value = val;
-              Navigator.pop(context);
-            }
+      valueListenable: notifier,
+      builder: (context, current, _) {
+        final isSelected = current == key;
+        return FilterChip(
+          label: Text(label, style: TextStyle(fontSize: 12, color: isSelected ? Colors.white : null)),
+          selected: isSelected,
+          selectedColor: Colors.blue.shade700,
+          onSelected: (_) {
+            notifier.value = key;
+            Navigator.pop(context);
           },
-          activeColor: Colors.blue,
+          visualDensity: VisualDensity.compact,
         );
       },
     );
@@ -5832,91 +2835,133 @@ Format attendu:
     if (currentUser == null) return 0;
 
     try {
-      final journeesSnapshot =
-          await FirebaseFirestore.instance
-              .collection('journees')
-              .where('userId', isEqualTo: currentUser.uid)
-              .get();
-
-      final souvenirsSnapshot =
-          await FirebaseFirestore.instance
-              .collection('souvenirs')
-              .where('userId', isEqualTo: currentUser.uid)
-              .get();
-
-      final journeesDates =
-          journeesSnapshot.docs
-              .map((doc) => (doc['date'] as Timestamp).toDate())
-              .toList();
-
-      final souvenirsDates =
-          souvenirsSnapshot.docs
-              .map((doc) => (doc['date'] as Timestamp).toDate())
-              .toList();
-
-      final Set<DateTime> uniquePostDates = {};
-
-      for (final date in journeesDates) {
-        uniquePostDates.add(DateTime(date.year, date.month, date.day));
-      }
-
-      for (final date in souvenirsDates) {
-        uniquePostDates.add(DateTime(date.year, date.month, date.day));
-      }
-
-      final int activeDaysCount = uniquePostDates.length;
-
       final creationDate = currentUser.metadata.creationTime;
       if (creationDate == null) {
         return 0;
       }
 
-      final int totalDaysSinceRegistration =
+      final totalDaysSinceRegistration =
           DateTime.now().difference(creationDate.toLocal()).inDays + 1;
+      if (totalDaysSinceRegistration <= 0) return 0;
 
-      if (totalDaysSinceRegistration <= 0) {
-        return activeDaysCount > 0 ? 100 : 0;
-      }
+      final journeesCountSnap = await _firestore
+          .collection('journees')
+          .where('userId', isEqualTo: currentUser.uid)
+          .count()
+          .get();
+
+      final totalJournees = journeesCountSnap.count ?? 0;
 
       final double reliabilityPercentage =
-          (activeDaysCount / totalDaysSinceRegistration) * 100;
+          (totalJournees / totalDaysSinceRegistration) * 100;
 
       return reliabilityPercentage.clamp(0, 100).round();
     } catch (e) {
-      print('Erreur lors du calcul du pourcentage de fiabilité : $e');
-      return 0;
+      debugPrint('Erreur lors du calcul du pourcentage de fidélité : $e');
+      return 50;
     }
   }
 
   Future<void> _showNiveauDeVieDialog() async {
-    User? currentUser = FirebaseAuth.instance.currentUser;
+    final currentUser = FirebaseAuth.instance.currentUser;
     if (currentUser == null) return;
 
-    try {
-      final userSubscriptionData = await getUserSubscriptionData();
-      final isVip = userSubscriptionData['isVip'];
-      final lastIaUpdateTimestamp =
-          userSubscriptionData['lastIaUpdate'] as Timestamp?;
-      final lastIaUpdate = lastIaUpdateTimestamp?.toDate();
+    // Ouvrir immédiatement la boîte de dialogue
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        final bgColor = isDark ? const Color(0xFF121212) : Colors.white;
 
-      DocumentSnapshot userDoc =
-          await FirebaseFirestore.instance
-              .collection('users')
-              .doc(currentUser.uid)
-              .get();
+        return FutureBuilder<Map<String, dynamic>>(
+          future: _fetchQolData(currentUser.uid),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return Dialog(
+                backgroundColor: bgColor,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                child: Padding(
+                  padding: const EdgeInsets.all(32.0),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const CircularProgressIndicator(),
+                      const SizedBox(height: 16),
+                      Text(
+                        AppLocalizations.of(context)?.loadingQualityOfLife ??
+                            "Chargement de votre qualité de vie...",
+                        style: const TextStyle(fontSize: 14),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
 
-      Map<String, dynamic> userData = userDoc.data() as Map<String, dynamic>;
+            if (snapshot.hasError || !snapshot.hasData) {
+              return AlertDialog(
+                title: Text(AppLocalizations.of(context)?.error ?? "Erreur"),
+                content: Text(
+                  AppLocalizations.of(context)?.unableToLoadData ??
+                      "Impossible de charger les données.",
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(AppLocalizations.of(context)?.close ?? "Fermer"),
+                  ),
+                ],
+              );
+            }
 
-      bool isIAAnalysisActive = userData['isIAAnalysisActive'] ?? false;
-      bool isTruthAdjustmentActive =
-          userData['isTruthAdjustmentActive'] ?? false;
+            final data = snapshot.data!;
+            return _buildQolDialogContent(context, data, currentUser.uid);
+          },
+        );
+      },
+    );
+  }
 
-      int truthPercentage = await _calculateTruthPercentage();
-      debugPrint(
-        '[FIDELITE] Pourcentage de fiabilité calculé : $truthPercentage%',
-      );
+  // Fonction séparée pour le chargement des données en tâche de fond
+  Future<Map<String, dynamic>> _fetchQolData(String uid) async {
+    final results = await Future.wait([
+      getUserSubscriptionData(),
+      FirebaseFirestore.instance.collection('users').doc(uid).get(),
+      _calculateTruthPercentage(),
+    ]);
 
-      int qualiteDeVieActuelle = userData['qualiteDeVieActuelle'] ?? 50;
+    return {
+      'subData': results[0] as Map<String, dynamic>,
+      'userDoc': results[1] as DocumentSnapshot,
+      'truthPercentage': results[2] as int,
+    };
+  }
+
+  Widget _buildQolDialogContent(
+    BuildContext context,
+    Map<String, dynamic> data,
+    String uid,
+  ) {
+    final currentUser = FirebaseAuth.instance.currentUser;
+    if (currentUser == null) return const SizedBox.shrink();
+
+    final userSubscriptionData = data['subData'] as Map<String, dynamic>;
+    final isVip = userSubscriptionData['isVip'] == true;
+    final lastIaUpdateTimestamp =
+        (userSubscriptionData['lastIaAnalysisUpdate'] ??
+                userSubscriptionData['lastIaUpdate'])
+            as Timestamp?;
+    final lastIaUpdate = lastIaUpdateTimestamp?.toDate();
+
+    final userDoc = data['userDoc'] as DocumentSnapshot;
+    final userData =
+        Map<String, dynamic>.from(userDoc.data() as Map<String, dynamic>? ?? {});
+
+    bool isIAAnalysisActive = userData['isIAAnalysisActive'] ?? false;
+    bool isTruthAdjustmentActive =
+        userData['isTruthAdjustmentActive'] ?? false;
+    final int truthPercentage = data['truthPercentage'] as int? ?? 50;
+    int qualiteDeVieActuelle = userData['qualiteDeVieActuelle'] ?? 50;
 
       int adjustNoteWithTruth(int note, int truthPercentage) {
         int adjusted = (note * truthPercentage / 100).round();
@@ -5927,9 +2972,6 @@ Format attendu:
       }
 
       Future<Map<String, dynamic>> analyseEmotionsEtSouvenirsParIA() async {
-        final url = Uri.parse(
-          'https://api.deepinfra.com/v1/openai/chat/completions',
-        );
         if (currentUser == null)
           return {
             'qualiteDeVie': 50,
@@ -6005,19 +3047,12 @@ Format attendu:
         };
 
         try {
-          final response = await http.post(
-            url,
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $DEEPSEEK_API_KEY',
-            },
-            body: jsonEncode({
-              'model': await resolveAiModel(isVip: _isVip),
-              'max_tokens': 800,
-              'messages': [
-                {
-                  'role': 'user',
-                  'content': '''
+          final content = await AiService.generateCompletion(
+            maxTokens: 800,
+            messages: [
+              {
+                'role': 'user',
+                'content': '''
                       Tu es un psychologue. Mets à jour la note de qualité de vie d'un utilisateur en te basant sur de NOUVEAUX événements.
                       Contexte :
                       1. Qualité de vie PRÉCÉDENTE : $previousQualityOfLife/100.
@@ -6034,69 +3069,48 @@ Format attendu:
                         "recommandations": ["Rec 1", "Rec 2"]
                       }
                       ''',
-                },
-              ],
-            }),
+              },
+            ],
           );
 
-          if (response.statusCode == 200) {
-            final data = jsonDecode(utf8.decode(response.bodyBytes));
-            final content = data['choices'][0]['message']['content'] as String;
-
-            Map<String, dynamic>? parsedJson;
-            try {
-              final codeBlockMatch = RegExp(
-                r'```(?:json)?\s*'
-                r'([\s\S]*?)'
-                r'\s*```',
-              ).firstMatch(content);
-              if (codeBlockMatch != null) {
-                final block = codeBlockMatch.group(1)!.trim();
-                parsedJson = jsonDecode(block) as Map<String, dynamic>;
-              }
-            } catch (_) {}
-
-            if (parsedJson == null) {
-              final jsonMatch = RegExp(
-                r'\{[\s\S]*\}',
-                dotAll: true,
-              ).firstMatch(content);
+          Map<String, dynamic>? parsedJson;
+          try {
+            final codeBlockMatch = RegExp(
+              r'```(?:json)?\s*'
+              r'([\s\S]*?)'
+              r'\s*```',
+            ).firstMatch(content);
+            if (codeBlockMatch != null) {
+              final block = codeBlockMatch.group(1)!.trim();
+              parsedJson = jsonDecode(block) as Map<String, dynamic>;
+            } else {
+              final jsonMatch = RegExp(r'\{[\s\S]*\}', dotAll: true).firstMatch(content);
               if (jsonMatch != null) {
-                try {
-                  parsedJson =
-                      jsonDecode(jsonMatch.group(0)!) as Map<String, dynamic>;
-                } catch (_) {
-                  try {
-                    final sanitized = jsonMatch
-                        .group(0)!
-                        .replaceAllMapped(RegExp(r'[\x00-\x1F]'), (m) => ' ');
-                    parsedJson = jsonDecode(sanitized) as Map<String, dynamic>;
-                  } catch (_) {}
-                }
+                parsedJson = jsonDecode(jsonMatch.group(0)!) as Map<String, dynamic>;
               }
             }
+          } catch (_) {}
 
-            if (parsedJson != null) {
-              final int qualiteDeVieCalculee =
-                  parsedJson['qualiteDeVie'] is int
-                      ? parsedJson['qualiteDeVie']
-                      : int.tryParse(parsedJson['qualiteDeVie'].toString()) ??
-                          previousQualityOfLife;
+          if (parsedJson != null) {
+            final int qualiteDeVieCalculee =
+                parsedJson['qualiteDeVie'] is int
+                    ? parsedJson['qualiteDeVie']
+                    : int.tryParse(parsedJson['qualiteDeVie'].toString()) ??
+                        previousQualityOfLife;
 
-              WriteBatch batch = _firestore.batch();
-              for (final docRef in elementsToUpdateRefs) {
-                batch.update(docRef, {'lastAnalyzed': Timestamp.now()});
-              }
-              await batch.commit();
-
-              return {
-                'qualiteDeVie': qualiteDeVieCalculee,
-                'analyse': parsedJson['analyse'] ?? 'Analyse non disponible.',
-                'recommandations': List<String>.from(
-                  parsedJson['recommandations'] ?? [],
-                ),
-              };
+            WriteBatch batch = _firestore.batch();
+            for (final docRef in elementsToUpdateRefs) {
+              batch.update(docRef, {'lastAnalyzed': Timestamp.now()});
             }
+            await batch.commit();
+
+            return {
+              'qualiteDeVie': qualiteDeVieCalculee,
+              'analyse': parsedJson['analyse'] ?? 'Analyse non disponible.',
+              'recommandations': List<String>.from(
+                parsedJson['recommandations'] ?? [],
+              ),
+            };
           }
           return {
             'qualiteDeVie': previousQualityOfLife,
@@ -6108,14 +3122,11 @@ Format attendu:
         }
       }
 
-      showDialog(
-        context: context,
-        builder: (BuildContext context) {
-          final isDark = Theme.of(context).brightness == Brightness.dark;
-          final bgColor = isDark ? Colors.grey[900] : Colors.white;
-          final textColor = isDark ? Colors.white : Colors.black87;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? const Color(0xFF121212) : Colors.white;
+    final textColor = isDark ? Colors.white : Colors.black87;
 
-          return StatefulBuilder(
+    return StatefulBuilder(
             builder: (context, setStateDialog) {
               bool isUpdatingIA = false;
               bool canUpdateIA = false;
@@ -6153,7 +3164,7 @@ Format attendu:
               String displayAnalyse =
                   isIAAnalysisActive
                       ? (userData['iaAnalyse'] ?? 'Analyse IA non disponible')
-                      : _getQualiteDeVieMessage(displayQualiteDeVie);
+                      : _getQualiteDeVieMessage(displayQualiteDeVie, context);
               List<String> recommandations =
                   isIAAnalysisActive
                       ? List<String>.from(userData['iaRecommendations'] ?? [])
@@ -6198,7 +3209,8 @@ Format attendu:
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Votre Qualité de Vie',
+                          AppLocalizations.of(context)?.yourQualityOfLife ??
+                              'Votre Qualité de Vie',
                           style: TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.w800,
@@ -6275,7 +3287,7 @@ Format attendu:
                               ),
                               const SizedBox(width: 8),
                               Text(
-                                'Fiabilité des données : $truthPercentage%',
+                                '${AppLocalizations.of(context)?.dataReliability ?? "Fiabilité des données : "}$truthPercentage%',
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
@@ -6316,7 +3328,8 @@ Format attendu:
                           Align(
                             alignment: Alignment.centerLeft,
                             child: Text(
-                              'Recommandations',
+                              AppLocalizations.of(context)?.recommendationsTitle ??
+                                  'Recommandations',
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 16,
@@ -6402,7 +3415,7 @@ Format attendu:
                                               context,
                                             ).showSnackBar(
                                               SnackBar(
-                                                content: Text('Erreur: $e'),
+                                                content: Text('${AppLocalizations.of(context)?.errorPrefix ?? "Erreur : "}$e'),
                                               ),
                                             );
                                         } finally {
@@ -6435,8 +3448,8 @@ Format attendu:
                                       )
                                       : Text(
                                         !canUpdateIA
-                                            ? "Disponible dans $remainingDays jour(s)"
-                                            : "Mettre à jour l'analyse",
+                                            ? "${AppLocalizations.of(context)?.availableInDays ?? 'Disponible dans quelques jours'} ($remainingDays)"
+                                            : (AppLocalizations.of(context)?.updateAnalysis ?? "Mettre à jour l'analyse"),
                                         style: const TextStyle(
                                           fontWeight: FontWeight.bold,
                                           fontSize: 16,
@@ -6490,8 +3503,8 @@ Format attendu:
                                 ),
                                 child: Text(
                                   isTruthAdjustmentActive
-                                      ? 'Fidélité ON'
-                                      : 'Fidélité OFF',
+                                      ? (AppLocalizations.of(context)?.loyaltyOn ?? 'Fidélité ON')
+                                      : (AppLocalizations.of(context)?.loyaltyOff ?? 'Fidélité OFF'),
                                   style: TextStyle(
                                     color:
                                         isTruthAdjustmentActive
@@ -6584,7 +3597,9 @@ Format attendu:
                                           : Colors.transparent,
                                 ),
                                 child: Text(
-                                  isIAAnalysisActive ? 'IA ON' : 'IA OFF',
+                                  isIAAnalysisActive
+                                      ? (AppLocalizations.of(context)?.aiOn ?? 'IA ON')
+                                      : (AppLocalizations.of(context)?.aiOff ?? 'IA OFF'),
                                   style: TextStyle(
                                     color:
                                         isIAAnalysisActive
@@ -6605,30 +3620,25 @@ Format attendu:
               );
             },
           );
-        },
-      );
-    } catch (e) {
-      print('Erreur lors de la récupération de la qualité de vie : $e');
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Impossible de récupérer votre niveau de vie'),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
   }
 
-  String _getQualiteDeVieMessage(int qualiteDeVie) {
+  String _getQualiteDeVieMessage(int qualiteDeVie, [BuildContext? ctx]) {
+    final loc = ctx != null ? AppLocalizations.of(ctx) : null;
     if (qualiteDeVie < 20) {
-      return "Votre qualité de vie est actuellement très basse. Il est important de prendre soin de vous, de vous entourer et de chercher du soutien.";
+      return loc?.qolVeryLowDesc ??
+          "Votre qualité de vie est actuellement très basse. Il est important de prendre soin de vous, de vous entourer et de chercher du soutien.";
     } else if (qualiteDeVie < 40) {
-      return "Votre qualité de vie peut être améliorée. Concentrez-vous sur des activités positives et prenez soin de votre bien-être mental et physique.";
+      return loc?.qolLowDesc ??
+          "Votre qualité de vie peut être améliorée. Concentrez-vous sur des activités positives et prenez soin de votre bien-être mental et physique.";
     } else if (qualiteDeVie < 60) {
-      return "Votre qualité de vie est moyenne. Il y a des opportunités d'amélioration et de croissance personnelle.";
+      return loc?.qolMediumDesc ??
+          "Votre qualité de vie est moyenne. Il y a des opportunités d'amélioration et de croissance personnelle.";
     } else if (qualiteDeVie < 80) {
-      return "Votre qualité de vie est bonne ! Continuez à maintenir un équilibre positif dans votre vie.";
+      return loc?.qolGoodDesc ??
+          "Votre qualité de vie est bonne ! Continuez à maintenir un équilibre positif dans votre vie.";
     } else {
-      return "Votre qualité de vie est excellente ! Continuez à cultiver les habitudes qui vous apportent du bonheur et de la satisfaction.";
+      return loc?.qolExcellentDesc ??
+          "Votre qualité de vie est excellente ! Continuez à cultiver les habitudes qui vous apportent du bonheur et de la satisfaction.";
     }
   }
 
@@ -6672,23 +3682,24 @@ Format attendu:
     bool isLive = journee.note == null;
     final wordCount = _countWords(journee.texte1 ?? '');
 
-    return FutureBuilder<DocumentSnapshot>(
-      future: _firestore.collection('users').doc(journee.userId).get(),
-      builder: (context, userSnapshot) {
-        final isDark = appBrightnessNotifier.value == Brightness.dark;
-        Map<String, dynamic> personalizationPreferences =
-            (userSnapshot.data?.data()
-                as Map<String, dynamic>?)?['personalizationPreferences'] ??
-            {};
+    final cachedUser = _userCache[journee.userId];
+    final Map<String, dynamic> personalizationPreferences =
+        cachedUser?['personalizationPreferences'] ?? {};
 
-        bool forceGlobal =
-            personalizationPreferences['forceGlobalJourneeColor'] ?? false;
-        String colorPref =
-            forceGlobal
-                ? (personalizationPreferences['journeeCardColor'] ?? 'bleu')
-                : (journee.cardColor ??
-                    personalizationPreferences['journeeCardColor'] ??
-                    'bleu');
+    if (cachedUser == null && journee.userId != null) {
+      _getUserData(journee.userId!);
+    }
+
+    final isDark = appBrightnessNotifier.value == Brightness.dark;
+
+    bool forceGlobal =
+        personalizationPreferences['forceGlobalJourneeColor'] ?? false;
+    String colorPref =
+        forceGlobal
+            ? (personalizationPreferences['journeeCardColor'] ?? 'bleu')
+            : (journee.cardColor ??
+                personalizationPreferences['journeeCardColor'] ??
+                'bleu');
 
         Color cardColor;
         switch (colorPref) {
@@ -6781,7 +3792,7 @@ Format attendu:
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 4.0),
                                 child: Text(
-                                  'De ${journee.repostedFromUserName ?? 'un ami'}',
+                                  '${AppLocalizations.of(context)?.fromUser ?? "De "}${journee.repostedFromUserName ?? 'un ami'}',
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontStyle: FontStyle.italic,
@@ -6829,13 +3840,37 @@ Format attendu:
                           },
                           itemBuilder:
                               (BuildContext context) => [
-                                const PopupMenuItem(
+                                PopupMenuItem(
                                   value: 'modifier',
-                                  child: Text('Modifier'),
+                                  child: Text(AppLocalizations.of(context)?.edit ?? 'Modifier'),
                                 ),
-                                const PopupMenuItem(
+                                PopupMenuItem(
                                   value: 'supprimer',
-                                  child: Text('Supprimer'),
+                                  child: Text(AppLocalizations.of(context)?.delete ?? 'Supprimer'),
+                                ),
+                              ],
+                        )
+                      else
+                        PopupMenuButton<String>(
+                          icon: Icon(Icons.more_vert, color: mainTextColor),
+                          onSelected: (value) {
+                            if (value == 'signaler') {
+                              _signalerPublication(
+                                targetId: journee.id ?? '',
+                                targetType: 'journee',
+                                authorId: journee.userId ?? '',
+                                contentSnippet: journee.texte1 ?? journee.commentaire ?? '',
+                              );
+                            }
+                          },
+                          itemBuilder:
+                              (BuildContext context) => [
+                                PopupMenuItem(
+                                  value: 'signaler',
+                                  child: Text(
+                                    AppLocalizations.of(context)?.reportPost ?? 'Signaler ce post',
+                                    style: const TextStyle(color: Colors.red),
+                                  ),
                                 ),
                               ],
                         ),
@@ -6887,7 +3922,8 @@ Format attendu:
                                 ),
                                 padding: const EdgeInsets.all(20),
                                 child: Text(
-                                  'Postez votre journée pour voir le contenu complet des autres utilisateurs.',
+                                  AppLocalizations.of(context)?.postJourneeToSeeContent ??
+                                      'Postez votre journée pour voir le contenu complet des autres utilisateurs.',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     color: mainTextColor,
@@ -6980,7 +4016,10 @@ Format attendu:
                               Center(
                                 child: ElevatedButton.icon(
                                   icon: const Icon(Icons.repeat, size: 18),
-                                  label: const Text('Republier cette journée'),
+                                  label: Text(
+                                    AppLocalizations.of(context)?.republishJournee ??
+                                        'Republier cette journée',
+                                  ),
                                   onPressed: () => _republierJournee(journee),
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: Colors.indigo,
@@ -7115,9 +4154,9 @@ Format attendu:
                                     elevation: 3,
                                   ),
                                   child: Text(
-                                    wordCount >= 4
-                                        ? 'Confirmer ma journée'
-                                        : 'Écrivez pour confirmer',
+                                     wordCount >= 4
+                                         ? (AppLocalizations.of(context)?.confirmMyJournee ?? 'Confirmer ma journée')
+                                         : 'Écrivez pour confirmer',
                                     style: const TextStyle(
                                       fontWeight: FontWeight.bold,
                                     ),
@@ -7147,7 +4186,7 @@ Format attendu:
                         ),
                       if (journee.note != null)
                         Text(
-                          'Note: ${journee.note}',
+                          '${AppLocalizations.of(context)?.ratingPrefix ?? "Note: "}${journee.note}',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             color: secondaryTextColor,
@@ -7216,7 +4255,7 @@ Format attendu:
                             Icons.add_reaction_outlined,
                             color: secondaryTextColor,
                           ),
-                          tooltip: 'Réagir',
+                          tooltip: AppLocalizations.of(context)?.react ?? 'Réagir',
                           onPressed: () => _showReactionPicker(journee),
                         ),
                       const SizedBox(width: 8),
@@ -7227,7 +4266,7 @@ Format attendu:
                           Icons.chat_bubble_outline,
                           color: secondaryTextColor,
                         ),
-                        tooltip: 'Commenter',
+                        tooltip: AppLocalizations.of(context)?.comment ?? 'Commenter',
                         onPressed:
                             () => _showCommentsDialog(
                               journee,
@@ -7254,14 +4293,14 @@ Format attendu:
                             } else {
                               showVipPromotionPopup(
                                 context,
-                                "Conseils de l'IA",
+                                AppLocalizations.of(context)?.aiAdvice ?? "Conseils de l'IA",
                               );
                             }
                           },
                           tooltip:
                               _isVip
-                                  ? 'Voir les conseils de l\'IA'
-                                  : 'Fonctionnalité VIP',
+                                  ? (AppLocalizations.of(context)?.seeAiAdvice ?? 'Voir les conseils de l\'IA')
+                                  : (AppLocalizations.of(context)?.vipFeature ?? 'Fonctionnalité VIP'),
                         ),
                       ],
                     ],
@@ -7281,8 +4320,6 @@ Format attendu:
             ),
           ),
         );
-      },
-    );
   }
 
   Widget _buildJourneeList(
@@ -7308,9 +4345,10 @@ Format attendu:
       ..sort((a, b) => b.date.compareTo(a.date));
 
     final displayItems = sortedJournees.take(50).toList();
+    _preloadUsers(displayItems.map((j) => j.userId).whereType<String>().toList());
 
     if (displayItems.isEmpty) {
-      return _buildEmptyMessage('Aucune journée disponible pour le moment.');
+      return _buildEmptyMessage(AppLocalizations.of(context)?.noJourneesAvailable ?? 'Aucune journée disponible pour le moment.');
     }
 
     return Padding(
@@ -7327,121 +4365,103 @@ Format attendu:
                 final isMyJournees = title == 'Mes Journées';
                 final isOwner = journee.userId == currentUser?.uid;
 
+                final userData =
+                    _userCache[journee.userId] ??
+                    {'username': 'Utilisateur Inconnu'};
+                final username =
+                    userData['username'] ?? 'Utilisateur Inconnu';
+                final trailingWidget =
+                    !isMyJournees
+                        ? PopupMenuButton<String>(
+                          icon: const Icon(
+                            Icons.more_vert,
+                            color: Colors.blueGrey,
+                          ),
+                          onSelected: (value) {
+                            if (value == 'signaler') {
+                              _signalerJournee(journee);
+                            }
+                          },
+                          itemBuilder: (BuildContext context) {
+                            return [
+                              PopupMenuItem(
+                                value: 'signaler',
+                                child: Text(AppLocalizations.of(context)?.report ?? 'Signaler'),
+                              ),
+                            ];
+                          },
+                        )
+                        : const SizedBox.shrink();
+
                 return Column(
                   children: [
-                    FutureBuilder<Map<String, dynamic>>(
-                      future: _getUserData(journee.userId ?? ''),
-                      builder: (context, userSnapshot) {
-                        String username;
-                        Widget trailingWidget;
-
-                        if (userSnapshot.connectionState ==
-                                ConnectionState.waiting &&
-                            !userSnapshot.hasData) {
-                          username = '';
-                          trailingWidget = const _BlinkingDots();
-                        } else {
-                          final userData =
-                              userSnapshot.data ??
-                              {'username': 'Utilisateur Inconnu'};
-                          username =
-                              userData['username'] ?? 'Utilisateur Inconnu';
-                          trailingWidget =
-                              !isMyJournees
-                                  ? PopupMenuButton<String>(
-                                    icon: const Icon(
-                                      Icons.more_vert,
-                                      color: Colors.blueGrey,
-                                    ),
-                                    onSelected: (value) {
-                                      if (value == 'signaler') {
-                                        _signalerJournee(journee);
-                                      }
-                                    },
-                                    // --- MODIFICATION ---
-                                    // Le itemBuilder ne retourne plus que l'option "Signaler"
-                                    itemBuilder: (BuildContext context) {
-                                      return [
-                                        const PopupMenuItem(
-                                          value: 'signaler',
-                                          child: Text('Signaler'),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        16.0,
+                        10.0,
+                        4.0,
+                        5.0,
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(
+                            child:
+                                isMyJournees
+                                    ? Center(
+                                      child: Text(
+                                        _formatDate(journee.date),
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.blue.shade700,
                                         ),
-                                      ];
-                                    },
-                                    // --- FIN DE LA MODIFICATION ---
-                                  )
-                                  : const SizedBox.shrink();
-                        }
-
-                        return Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            16.0,
-                            10.0,
-                            4.0,
-                            5.0,
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Expanded(
-                                child:
-                                    isMyJournees
-                                        ? Center(
+                                      ),
+                                    )
+                                    : Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        GestureDetector(
+                                          onTap: () {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder:
+                                                    (context) =>
+                                                        ProfileUserPage(
+                                                          userId:
+                                                              journee
+                                                                  .userId ??
+                                                              '',
+                                                        ),
+                                              ),
+                                            );
+                                          },
                                           child: Text(
-                                            _formatDate(journee.date),
-                                            style: TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.bold,
-                                              color: Colors.blue.shade700,
+                                            '@$username',
+                                            style: const TextStyle(
+                                              fontSize: 15,
+                                              color: Colors.blue,
+                                              fontWeight: FontWeight.w600,
                                             ),
                                           ),
-                                        )
-                                        : Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          children: [
-                                            GestureDetector(
-                                              onTap: () {
-                                                Navigator.push(
-                                                  context,
-                                                  MaterialPageRoute(
-                                                    builder:
-                                                        (context) =>
-                                                            ProfileUserPage(
-                                                              userId:
-                                                                  journee
-                                                                      .userId ??
-                                                                  '',
-                                                            ),
-                                                  ),
-                                                );
-                                              },
-                                              child: Text(
-                                                '@$username',
-                                                style: const TextStyle(
-                                                  fontSize: 15,
-                                                  color: Colors.blue,
-                                                  fontWeight: FontWeight.w600,
-                                                ),
-                                              ),
-                                            ),
-                                            Text(
-                                              _formatDate(journee.date),
-                                              style: const TextStyle(
-                                                color: Colors.grey,
-                                                fontSize: 11,
-                                              ),
-                                            ),
-                                          ],
                                         ),
-                              ),
-                              trailingWidget,
-                            ],
+                                        Text(
+                                          _formatDate(journee.date),
+                                          style: const TextStyle(
+                                            color: Colors.grey,
+                                            fontSize: 11,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                           ),
-                        );
-                      },
+                          trailingWidget,
+                        ],
+                      ),
                     ),
                     Expanded(
                       child: _buildJourneeCard(
@@ -7517,11 +4537,11 @@ Format attendu:
 
   void _republierSouvenir(JourneeModel journee) async {
     final tempSouvenir = SouvenirModel(
-      texte: journee.texte1 ?? journee.commentaire ?? 'Souvenir de ma journée',
+      texte: journee.displayContent.isNotEmpty ? journee.displayContent : (AppLocalizations.of(context)?.souvenirOfDay ?? 'Souvenir de ma journée'),
       date: journee.date,
       estPublic: journee.estPublic,
-      qualite: sm.SouvenirQualite.nostalgie,
-      noteQualite: int.tryParse(journee.note?.split('/').first ?? '50') ?? 50,
+      qualite: SouvenirQualite.nostalgie,
+      noteQualite: journee.note ?? 50,
       photoUrls: journee.photoUrls,
       userId: journee.userId!,
       isRepost: true,
@@ -7558,7 +4578,7 @@ Format attendu:
   Future<void> _confirmerJournee(JourneeModel journee) async {
     if (journee.id == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Erreur : Journée non valide')),
+        SnackBar(content: Text(AppLocalizations.of(context)?.invalidJourneeError ?? 'Erreur : Journée non valide')),
       );
       return;
     }
@@ -7572,138 +4592,40 @@ Format attendu:
     if (wasModified == true && mounted) setState(() {});
   }
 
-  Future<void> _obtenirNote(String texte) async {
-    if (texte.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Aucun texte à évaluer')));
-      return;
-    }
-
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    String iaPreference = prefs.getString('iaPreference') ?? 'ressenti';
-
-    String prompt;
-    if (iaPreference == 'ressenti') {
-      prompt =
-          'Analyse ce texte et donne une note sur 100 basée sur le ressenti global de la journée. Réponds uniquement avec un nombre entier entre 0 et 100 suivi de "/100", par exemple "75/100". Texte : $texte';
-    } else {
-      prompt =
-          'Analyse ce texte et donne une note sur 100 basée sur la qualité globale des événements de la journée. Réponds uniquement avec un nombre entier entre 0 et 100 suivi de "/100", par exemple "75/100". Texte : $texte';
-    }
-
-    const url = 'https://api.deepinfra.com/v1/openai/chat/completions';
+  Future<void> _extraireMotsCles(String texte) async {
     try {
-      final response = await http.post(
-        Uri.parse(url),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $DEEPSEEK_API_KEY',
-        },
-        body: jsonEncode({
-          'model': await resolveAiModel(isVip: _isVip),
-          'messages': [
-            {'role': 'user', 'content': prompt},
-          ],
-          'max_tokens': 50,
-        }),
+      final motsClesText = await AiService.generateCompletion(
+        maxTokens: 100,
+        messages: [
+          {
+            'role': 'user',
+            'content':
+                '''Analyse ce texte et extrais exactement 5 mots-clés qui résument les thèmes principaux de la journée. Réponds uniquement avec une liste JSON de 5 mots, sans texte supplémentaire, ni préambule, ni postface. Assure-toi que la liste 'mots_cles' est toujours présente, même vide si aucun mot-clé n'est pertinent:
+              {
+                "mots_cles": ["mot1", "mot2", "mot3", "mot4", "mot5"]
+              }
+              Texte à analyser : $texte''',
+          },
+        ],
       );
 
-      print('Réponse brute _obtenirNote: ${response.body}');
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-
-        if (data.containsKey('choices') &&
-            data['choices'] is List &&
-            data['choices'].isNotEmpty) {
-          final noteText =
-              data['choices'][0]['message']['content']?.toString() ?? '';
-
-          if (noteText.isEmpty) {
-            print('Contenu vide dans choices');
-            setState(() {
-              _note = 50;
-              _isNoteObtained = true;
-            });
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Réponse vide de l\'API pour la note.'),
-                backgroundColor: Colors.orange,
-              ),
-            );
-            return;
-          }
-
-          final standardMatch = RegExp(r'(\d+)/100').firstMatch(noteText);
-          if (standardMatch != null) {
-            _note = int.parse(standardMatch.group(1)!);
-          } else {
-            final numberMatch = RegExp(r'(\d+)').firstMatch(noteText);
-            if (numberMatch != null) {
-              final extractedNumber = int.parse(numberMatch.group(1)!);
-              _note = extractedNumber.clamp(0, 100);
-            } else {
-              _note = 50;
-            }
-          }
-          setState(() {
-            _isNoteObtained = true;
-          });
-
-          _motsCles = await _extraireMotsCles(texte);
-          setState(() {});
-
-          await _enregistrerElementsInteressants(texte);
-
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Note obtenue : $_note/100'),
-              backgroundColor: Colors.green,
-            ),
-          );
-        } else {
-          print('Structure de réponse invalide : $data');
-          setState(() {
-            _note = 50;
-            _isNoteObtained = true;
-          });
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'La réponse de l\'API ne contient pas de contenu valide.',
-              ),
-              backgroundColor: Colors.orange,
-            ),
-          );
-        }
-      } else {
-        print('Erreur API : ${response.statusCode} - ${response.body}');
-        setState(() {
-          _note = -1;
-          _isNoteObtained = true;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Erreur lors de l\'obtention de la note : ${response.statusCode}',
-            ),
-            backgroundColor: Colors.red,
-          ),
+      if (motsClesText.isNotEmpty) {
+        String elementsText = motsClesText.trim().replaceAll(
+          RegExp(r'^```json\s*|\s*```$'),
+          '',
         );
+        
+        Map<String, dynamic>? parsed;
+        try {
+          parsed = jsonDecode(elementsText);
+        } catch (_) {}
+
+        if (parsed != null && parsed.containsKey('mots_cles')) {
+          _motsCles = List<String>.from(parsed['mots_cles']);
+        }
       }
     } catch (e) {
-      print('Erreur de connexion _obtenirNote : $e');
-      setState(() {
-        _note = -1;
-        _isNoteObtained = true;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Erreur de connexion : $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      print('Erreur _extraireMotsCles : $e');
     }
   }
 
@@ -7780,64 +4702,43 @@ Format attendu:
     if (currentUser == null) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Vous devez être connecté')));
-      return;
-    }
-    if (DEEPSEEK_API_KEY == 'VOTRE_CLÉ_API_DEEPSEEK') {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Clé API DeepSeek non configurée pour la catégorisation.',
-          ),
-        ),
-      );
+      ).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)?.mustBeLoggedIn ?? 'Vous devez être connecté')));
       return;
     }
 
     print('Début de l\'analyse pour catégorisation...');
     print('Texte à analyser: $texte');
 
-    const url = 'https://api.deepinfra.com/v1/openai/chat/completions';
     try {
-      final response = await http.post(
-        Uri.parse(url),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $DEEPSEEK_API_KEY',
-        },
-        body: jsonEncode({
-          'model': await resolveAiModel(isVip: _isVip),
-          'messages': [
-            {
-              'role': 'user',
-              'content':
-                  '''Analyse ce texte et extrais les éléments intéressants qui pourraient être expliqués dans une biographie.
-          Pour chaque élément, détermine une catégorie thématique générale (comme "amis", "travail", "famille", "loisirs", "santé", "voyage", "éducation", "événements").
-          Utilise uniquement des mots simples et des catégories générales.
-          Réponds STRICTEMENT au format JSON suivant, sans aucun texte supplémentaire, ni préambule, ni postface. Assure-toi que la liste 'elements' est toujours présente, même vide:
+      final elementsTextRaw = await AiService.generateCompletion(
+        maxTokens: 500,
+        messages: [
           {
-            "elements": [
-              {
-                "texte": "texte intéressant",
-                "explication": "explication de l'élément",
-                "categorie": "catégorie thématique"
-              }
-            ]
-          }
+            'role': 'user',
+            'content':
+                '''Analyse ce texte et extrais les éléments intéressants qui pourraient être expliqués dans une biographie.
+        Pour chaque élément, détermine une catégorie thématique générale (comme "amis", "travail", "famille", "loisirs", "santé", "voyage", "éducation", "événements").
+        Utilise uniquement des mots simples et des catégories générales.
+        Réponds STRICTEMENT au format JSON suivant, sans aucun texte supplémentaire, ni préambule, ni postface. Assure-toi que la liste 'elements' est toujours présente, même vide:
+        {
+          "elements": [
+            {
+              "texte": "texte intéressant",
+              "explication": "explication de l'élément",
+              "categorie": "catégorie thématique"
+            }
+          ]
+        }
 
-          Texte à analyser : $texte''',
-            },
-          ],
-          'max_tokens': 500,
-        }),
+        Texte à analyser : $texte''',
+          },
+        ],
       );
 
-      print('Statut de la réponse: ${response.statusCode}');
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        String elementsText =
-            data['choices']?[0]['message']['content']?.toString() ?? '';
+      String elementsText = elementsTextRaw.trim().replaceAll(
+        RegExp(r'^```json\s*|\s*```$'),
+        '',
+      );
 
         print('Réponse brute: $elementsText');
 
@@ -8024,100 +4925,13 @@ Format attendu:
             ),
           );
         }
-      } else {
-        print('Erreur API: ${response.statusCode} - ${response.reasonPhrase}');
-        print('Body: ${response.body}');
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Erreur API: ${response.statusCode}'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
     } catch (e) {
       print(
         'Erreur globale lors de l\'enregistrement des éléments intéressants : $e',
       );
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erreur: $e'), backgroundColor: Colors.red),
+        SnackBar(content: Text('${AppLocalizations.of(context)?.errorPrefix ?? "Erreur : "}$e'), backgroundColor: Colors.red),
       );
-    }
-  }
-
-  Future<List<String>> _extraireMotsCles(String texte) async {
-    if (DEEPSEEK_API_KEY == 'VOTRE_CLÉ_API_DEEPSEEK') {
-      print("ERREUR : Clé API DeepSeek non configurée pour les mots-clés.");
-      return ['default1', 'default2', 'default3', 'default4', 'default5'];
-    }
-    const url = 'https://api.deepinfra.com/v1/openai/chat/completions';
-    try {
-      final response = await http.post(
-        Uri.parse(url),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $DEEPSEEK_API_KEY',
-        },
-        body: jsonEncode({
-          'model': await resolveAiModel(isVip: _isVip),
-          'messages': [
-            {
-              'role': 'user',
-              'content':
-                  '''Analyse ce texte et extrais exactement 5 mots-clés qui résument les thèmes principaux de la journée. Réponds uniquement avec une liste JSON de 5 mots, sans texte supplémentaire, ni préambule, ni postface. Assure-toi que la liste 'mots_cles' est toujours présente, même vide si aucun mot-clé n'est pertinent:
-                {
-                  "mots_cles": ["mot1", "mot2", "mot3", "mot4", "mot5"]
-                }
-                Texte à analyser : $texte''',
-            },
-          ],
-          'max_tokens': 100,
-        }),
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        String content =
-            data['choices']?[0]['message']['content']?.toString() ?? '';
-
-        if (content.isEmpty) {
-          print('Contenu vide dans la réponse des mots-clés');
-          return ['default1', 'default2', 'default3', 'default4', 'default5'];
-        }
-
-        content = content.trim().replaceAll(RegExp(r'^```json\s*|\s*```$'), '');
-
-        try {
-          final motsClesParsed = jsonDecode(content);
-          if (motsClesParsed.containsKey('mots_cles') &&
-              motsClesParsed['mots_cles'] is List) {
-            List<String> extracted = List<String>.from(
-              motsClesParsed['mots_cles'],
-            );
-            if (extracted.length > 5) {
-              return extracted.sublist(0, 5);
-            } else if (extracted.length < 5) {
-              while (extracted.length < 5) {
-                extracted.add('defaut${extracted.length + 1}');
-              }
-            }
-            return extracted;
-          } else {
-            print('Format de réponse invalide pour mots-clés: $content');
-            return ['default1', 'default2', 'default3', 'default4', 'default5'];
-          }
-        } catch (e) {
-          print(
-            'Erreur de parsing JSON pour mots-clés : $e, contenu : $content',
-          );
-          return ['default1', 'default2', 'default3', 'default4', 'default3'];
-        }
-      } else {
-        print('Erreur API DeepSeek pour mots-clés : ${response.statusCode}');
-        return ['erreur1', 'erreur2', 'erreur3', 'erreur4', 'erreur5'];
-      }
-    } catch (e) {
-      print('Erreur lors de l\'extraction des mots-clés : $e');
-      return ['erreur1', 'erreur2', 'erreur3', 'erreur4', 'erreur5'];
     }
   }
 
@@ -8209,7 +5023,7 @@ Format attendu:
       print('Erreur lors de la gestion de la réaction: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erreur lors de la réaction: $e')),
+          SnackBar(content: Text('${AppLocalizations.of(context)?.errorPrefix ?? "Erreur : "}$e')),
         );
       }
     }
@@ -8333,7 +5147,7 @@ Format attendu:
                                 ),
                                 if (isMySouvenir)
                                   IconButton(
-                                    tooltip: 'Modifier',
+                                    tooltip: AppLocalizations.of(context)?.edit ?? 'Modifier',
                                     icon: Icon(
                                       Icons.edit_outlined,
                                       color:
@@ -8344,6 +5158,23 @@ Format attendu:
                                     onPressed: () {
                                       Navigator.of(ctx).pop();
                                       _modifierSouvenir(souvenir);
+                                    },
+                                  )
+                                else
+                                  IconButton(
+                                    tooltip: AppLocalizations.of(context)?.report ?? 'Signaler',
+                                    icon: const Icon(
+                                      Icons.flag_outlined,
+                                      color: Colors.redAccent,
+                                    ),
+                                    onPressed: () {
+                                      Navigator.of(ctx).pop();
+                                      _signalerPublication(
+                                        targetId: souvenir.id ?? '',
+                                        targetType: 'souvenir',
+                                        authorId: souvenir.userId,
+                                        contentSnippet: souvenir.texte,
+                                      );
                                     },
                                   ),
                                 IconButton(
@@ -8465,8 +5296,8 @@ Format attendu:
       }
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Vous avez déjà modifié ce souvenir aujourd\'hui.'),
+        SnackBar(
+          content: Text(AppLocalizations.of(context)?.alreadyModifiedSouvenirToday ?? 'Vous avez déjà modifié ce souvenir aujourd\'hui.'),
           backgroundColor: Colors.orange,
         ),
       );
@@ -8580,7 +5411,7 @@ Format attendu:
                                 ),
                                 if (isMyJournee)
                                   IconButton(
-                                    tooltip: 'Modifier',
+                                    tooltip: AppLocalizations.of(context)?.edit ?? 'Modifier',
                                     icon: Icon(
                                       Icons.edit_outlined,
                                       color:
@@ -8591,6 +5422,18 @@ Format attendu:
                                     onPressed: () {
                                       Navigator.of(ctx).pop();
                                       _modifierJournee(journee);
+                                    },
+                                  )
+                                else
+                                  IconButton(
+                                    tooltip: AppLocalizations.of(context)?.report ?? 'Signaler',
+                                    icon: const Icon(
+                                      Icons.flag_outlined,
+                                      color: Colors.redAccent,
+                                    ),
+                                    onPressed: () {
+                                      Navigator.of(ctx).pop();
+                                      _signalerJournee(journee);
                                     },
                                   ),
                                 IconButton(
@@ -8647,7 +5490,7 @@ Format attendu:
                                         ),
                                         const SizedBox(width: 6),
                                         Text(
-                                          'Note : ${journee.note}',
+                                          '${AppLocalizations.of(context)?.ratingPrefix ?? "Note : "}${journee.note}',
                                           style: TextStyle(
                                             fontWeight: FontWeight.bold,
                                             color: Colors.blueGrey.shade700,
@@ -8742,17 +5585,91 @@ Format attendu:
       }
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Vous avez déjà modifié cette journée aujourd\'hui.'),
+        SnackBar(
+          content: Text(AppLocalizations.of(context)?.alreadyModifiedJourneeToday ?? 'Vous avez déjà modifié cette journée aujourd\'hui.'),
           backgroundColor: Colors.orange,
         ),
       );
     }
   }
 
+  Future<void> _signalerPublication({
+    required String targetId,
+    required String targetType, // 'journee', 'souvenir', 'user'
+    required String authorId,
+    String? contentSnippet,
+  }) async {
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+    if (currentUserId == null) return;
+
+    final controller = TextEditingController();
+    final motif = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(AppLocalizations.of(context)?.reportContent ?? 'Signaler ce contenu'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(AppLocalizations.of(context)?.reportReasonPrompt ?? 'Précisez la raison de votre signalement pour notre équipe de modération :'),
+            const SizedBox(height: 10),
+            TextField(
+              controller: controller,
+              maxLines: 3,
+              decoration: InputDecoration(
+                hintText: AppLocalizations.of(context)?.reportReasonHint ?? 'Contenu inapproprié, spam, harcèlement...',
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocalizations.of(context)?.cancel ?? 'Annuler')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+            child: Text(AppLocalizations.of(context)?.sendReport ?? 'Envoyer le signalement'),
+          ),
+        ],
+      ),
+    );
+
+    if (motif == null || motif.isEmpty) return;
+
+    try {
+      await FirebaseFirestore.instance.collection('reports').add({
+        'reporterUserId': currentUserId,
+        'reportedAuthorId': authorId,
+        'targetId': targetId,
+        'targetType': targetType,
+        'contentSnippet': contentSnippet ?? '',
+        'reason': motif,
+        'status': 'pending',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context)?.reportSentSuccess ?? 'Signalement transmis à la modération. Merci.'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${AppLocalizations.of(context)?.sendError ?? "Erreur d\'envoi : "}$e'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
   void _signalerJournee(JourneeModel journee) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Journée de ${journee.userId} signalée.')),
+    _signalerPublication(
+      targetId: journee.id ?? '',
+      targetType: 'journee',
+      authorId: journee.userId ?? '',
+      contentSnippet: journee.texte1 ?? journee.commentaire ?? '',
     );
   }
 
@@ -8788,27 +5705,25 @@ Format attendu:
     bool showRepublishButton = false,
     required bool hasUserPostedToday,
   }) {
-    return FutureBuilder<DocumentSnapshot>(
-      future:
-          _firestore
-              .collection('users')
-              .doc(FirebaseAuth.instance.currentUser?.uid)
-              .get(),
-      builder: (context, userSnapshot) {
-        final isDark = appBrightnessNotifier.value == Brightness.dark;
-        Map<String, dynamic> personalizationPreferences =
-            (userSnapshot.data?.data()
-                as Map<String, dynamic>?)?['personalizationPreferences'] ??
-            {};
+    final currentUid = FirebaseAuth.instance.currentUser?.uid;
+    final cachedUser = currentUid != null ? _userCache[currentUid] : null;
+    final Map<String, dynamic> personalizationPreferences =
+        cachedUser?['personalizationPreferences'] ?? {};
 
-        bool forceGlobal =
-            personalizationPreferences['forceGlobalSouvenirColor'] ?? false;
-        String colorPref =
-            forceGlobal
-                ? (personalizationPreferences['cardColor'] ?? 'bleu')
-                : (souvenir.cardColor ??
-                    personalizationPreferences['cardColor'] ??
-                    'bleu');
+    if (cachedUser == null && currentUid != null) {
+      _getUserData(currentUid);
+    }
+
+    final isDark = appBrightnessNotifier.value == Brightness.dark;
+
+    bool forceGlobal =
+        personalizationPreferences['forceGlobalSouvenirColor'] ?? false;
+    String colorPref =
+        forceGlobal
+            ? (personalizationPreferences['cardColor'] ?? 'bleu')
+            : (souvenir.cardColor ??
+                personalizationPreferences['cardColor'] ??
+                'bleu');
 
         Color cardColor;
         switch (colorPref) {
@@ -9006,28 +5921,26 @@ Format attendu:
             ),
           ),
         );
-      },
-    );
   }
 
-  String _getQualiteLabel(sm.SouvenirQualite qualite) {
+  String _getQualiteLabel(SouvenirQualite qualite) {
     switch (qualite) {
-      case sm.SouvenirQualite.nostalgie:
+      case SouvenirQualite.nostalgie:
         return "Nostalgie";
-      case sm.SouvenirQualite.jamaisOublie:
+      case SouvenirQualite.jamaisOublie:
         return "Jamais Oublié";
-      case sm.SouvenirQualite.bonheur:
+      case SouvenirQualite.bonheur:
         return "Bonheur";
     }
   }
 
-  Color _getQualiteColor(sm.SouvenirQualite qualite) {
+  Color _getQualiteColor(SouvenirQualite qualite) {
     switch (qualite) {
-      case sm.SouvenirQualite.nostalgie:
+      case SouvenirQualite.nostalgie:
         return Colors.purple;
-      case sm.SouvenirQualite.jamaisOublie:
+      case SouvenirQualite.jamaisOublie:
         return Colors.blue;
-      case sm.SouvenirQualite.bonheur:
+      case SouvenirQualite.bonheur:
         return Colors.green;
     }
   }
@@ -9069,11 +5982,11 @@ Format attendu:
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Souvenir supprimé avec succès')),
+        SnackBar(content: Text(AppLocalizations.of(context)?.souvenirDeletedSuccess ?? 'Souvenir supprimé avec succès')),
       );
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erreur lors de la suppression : $e')),
+        SnackBar(content: Text('${AppLocalizations.of(context)?.deleteError ?? "Erreur lors de la suppression : "}$e')),
       );
     }
   }
@@ -9099,50 +6012,30 @@ Format attendu:
   }
 
   Future<double> _calculateSimilarity(String text1, String text2) async {
-    if (DEEPSEEK_API_KEY == 'VOTRE_CLÉ_API_DEEPSEEK') return 0.0;
-    const String url = 'https://api.deepinfra.com/v1/openai/chat/completions';
-
     if (text1.trim().isEmpty || text2.trim().isEmpty) return 0.0;
 
     try {
-      final response = await http
-          .post(
-            Uri.parse(url),
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $DEEPSEEK_API_KEY',
-            },
-            body: jsonEncode({
-              'model': await resolveAiModel(isVip: _isVip),
-              'messages': [
-                {
-                  'role': 'user',
-                  'content':
-                      '''Compare les deux textes suivants et donne un pourcentage de similarité basé sur leur contenu, leur ton et leurs thèmes principaux.
-              Tu DOIS répondre STRICTEMENT et UNIQUEMENT avec un objet JSON valide contenant une seule clé "similarite" avec un nombre entier entre 0 et 100. Ne mets AUCUN texte avant ou après.
-              Exemple de réponse attendue: {"similarite": 75}
+      final rawContent = await AiService.generateCompletion(
+        maxTokens: 50,
+        messages: [
+          {
+            'role': 'user',
+            'content':
+                '''Compare les deux textes suivants et donne un pourcentage de similarité basé sur leur contenu, leur ton et leurs thèmes principaux.
+        Tu DOIS répondre STRICTEMENT et UNIQUEMENT avec un objet JSON valide contenant une seule clé "similarite" avec un nombre entier entre 0 et 100. Ne mets AUCUN texte avant ou après.
+        Exemple de réponse attendue: {"similarite": 75}
 
-              Texte 1: $text1
-              Texte 2: $text2''',
-                },
-              ],
-              'max_tokens': 50,
-            }),
-          )
-          .timeout(
-            const Duration(seconds: 15),
-          ); // <-- TIMEOUT AJOUTÉ (15 sec max)
+        Texte 1: $text1
+        Texte 2: $text2''',
+          },
+        ],
+      );
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        String content =
-            data['choices']?[0]['message']['content']?.toString().trim() ?? '';
+      String content = rawContent.trim();
+      if (content.isEmpty) return 0.0;
 
-        if (content.isEmpty) return 0.0;
-
-        // Nettoyage au cas où l'IA rajoute des balises Markdown (ex: ```json ... ```)
-        content =
-            content.replaceAll(RegExp(r'^```(?:json)?\s*|\s*```$'), '').trim();
+      content =
+          content.replaceAll(RegExp(r'^```(?:json)?\s*|\s*```$'), '').trim();
 
         try {
           final parsed = jsonDecode(content);
@@ -9160,12 +6053,6 @@ Format attendu:
           }
         }
         return 0.0;
-      } else {
-        print(
-          'Erreur API DeepSeek pour similarité: ${response.statusCode} - ${response.body}',
-        );
-        return 0.0;
-      }
     } on TimeoutException {
       print('Erreur : Timeout lors du calcul de similarité (API trop longue).');
       return 0.0;
@@ -9179,110 +6066,104 @@ Format attendu:
     JourneeModel todayJournee, {
     DateTime? searchAfter,
   }) async {
-    print('--- DÉBUT DE LA RECHERCHE DE JOURNÉES SIMILAIRES ---');
     final user = FirebaseAuth.instance.currentUser;
     if (user == null || todayJournee.id == null) return {};
 
-    final todayDocSnapshot =
-        await _firestore.collection('journees').doc(todayJournee.id).get();
-    if (!todayDocSnapshot.exists) return {};
+    final todayText = todayJournee.displayContent;
+    if (todayText.trim().isEmpty) return {};
 
-    final todayData = todayDocSnapshot.data() as Map<String, dynamic>? ?? {};
-    final keywordsList =
-        todayData['motsCles'] is List ? List.from(todayData['motsCles']) : [];
-    final todayKeywords =
-        keywordsList.map((k) => k.toString().toLowerCase()).toSet();
-    final todayText = todayJournee.texte1 ?? todayJournee.commentaire ?? '';
+    final todayKeywords = (todayJournee.motsCles ?? [])
+        .map((k) => k.toLowerCase().trim())
+        .where((k) => k.isNotEmpty)
+        .toSet();
 
-    // Gestion propre de l'absence de mots-clés
-    if (todayKeywords.isEmpty) {
-      print('[FIN] La journée n\'a pas encore de mots-clés.');
-      throw Exception(
-        'L\'IA est encore en train d\'analyser les mots-clés de cette journée. Veuillez réessayer dans quelques instants.',
-      );
+    // 1. Récupération des journées passées
+    final allJourneesSnap = await _firestore
+        .collection('journees')
+        .where('userId', isEqualTo: user.uid)
+        .get();
+
+    // 2. Pré-filtrage local par intersection de mots-clés (Score Jaccard)
+    final List<MapEntry<JourneeModel, double>> scoredCandidates = [];
+
+    for (var doc in allJourneesSnap.docs) {
+      if (doc.id == todayJournee.id) continue;
+      final journee = JourneeModel.fromFirestore(doc);
+      final text = journee.displayContent;
+      if (text.trim().isEmpty) continue;
+
+      final otherKeywords = (journee.motsCles ?? [])
+          .map((k) => k.toLowerCase().trim())
+          .where((k) => k.isNotEmpty)
+          .toSet();
+
+      double keywordScore = 0.0;
+      if (todayKeywords.isNotEmpty && otherKeywords.isNotEmpty) {
+        final intersection = todayKeywords.intersection(otherKeywords).length;
+        final union = todayKeywords.union(otherKeywords).length;
+        keywordScore = union > 0 ? (intersection / union) : 0.0;
+      }
+
+      scoredCandidates.add(MapEntry(journee, keywordScore));
     }
 
-    final allJourneesQuery =
-        await _firestore
-            .collection('journees')
-            .where('userId', isEqualTo: user.uid)
-            .get();
+    if (scoredCandidates.isEmpty) return {};
 
-    // 1. PHASE DE PRÉ-FILTRAGE LOCAL (Ultra rapide, gratuit)
-    List<JourneeModel> candidates = [];
+    // Trier par pertinence de mots-clés et garder seulement les 5 meilleures
+    scoredCandidates.sort((a, b) => b.value.compareTo(a.value));
+    final topCandidates = scoredCandidates.take(5).map((e) => e.key).toList();
 
-    for (var doc in allJourneesQuery.docs) {
-      if (doc.id == todayJournee.id) continue;
+    // 3. UN SEUL APPEL IA pour évaluer l'ensemble du lot
+    final buffer = StringBuffer();
+    for (int i = 0; i < topCandidates.length; i++) {
+      buffer.writeln('JOURNEE_$i: "${topCandidates[i].displayContent}"');
+    }
 
-      final journee = JourneeModel.fromFirestore(doc);
-      final journeeData = doc.data() as Map<String, dynamic>? ?? {};
-      final otherKeywordsList =
-          journeeData['motsCles'] is List
-              ? List.from(journeeData['motsCles'])
-              : [];
-      final journeeKeywords =
-          otherKeywordsList.map((k) => k.toString().toLowerCase()).toSet();
+    final prompt = '''
+Tu es un comparateur sémantique de textes.
+Texte de référence d'aujourd'hui :
+"$todayText"
 
-      final journeeText = journee.texte1 ?? journee.commentaire ?? '';
+Textes passés à comparer :
+${buffer.toString()}
 
-      if (journeeText.isNotEmpty) {
-        final hasCommonKeyword = todayKeywords.any(
-          (keyword) => journeeKeywords.contains(keyword),
-        );
-        if (hasCommonKeyword) {
-          candidates.add(journee);
+Attribue à chaque texte un pourcentage de similarité sémantique et thématique entre 0 et 100 avec le texte de référence.
+Réponds STRICTEMENT avec du JSON valide sous ce format :
+{
+  "scores": [
+    {"index": 0, "similarity": 75},
+    {"index": 1, "similarity": 20}
+  ]
+}
+''';
+
+    try {
+      final raw = await AiService.generateCompletion(
+        maxTokens: 300,
+        temperature: 0.1,
+        messages: [
+          {'role': 'user', 'content': prompt},
+        ],
+      );
+
+      final cleanJson = raw.replaceAll(RegExp(r'^```json\s*|\s*```$'), '').trim();
+      final parsed = jsonDecode(cleanJson) as Map<String, dynamic>;
+      final scoresList = parsed['scores'] as List<dynamic>? ?? [];
+
+      final Map<JourneeModel, double> results = {};
+      for (var item in scoresList) {
+        final idx = item['index'] as int?;
+        final sim = (item['similarity'] as num?)?.toDouble() ?? 0.0;
+        if (idx != null && idx >= 0 && idx < topCandidates.length && sim >= 30.0) {
+          results[topCandidates[idx]] = sim;
         }
       }
-    }
 
-    if (candidates.isEmpty) {
-      print(
-        '[FIN] Aucune journée n\'a de mots-clés en commun avec aujourd\'hui.',
-      );
+      return results;
+    } catch (e) {
+      debugPrint('Erreur lors du calcul IA de similarité groupée : $e');
       return {};
     }
-
-    print(
-      '\n[API] Lancement des calculs IA pour ${candidates.length} candidats...',
-    );
-
-    // 2. PHASE D'APPEL IA PAR LOTS (BATCH) POUR ÉVITER LE RATE LIMIT (Erreur 429)
-    List<MapEntry<JourneeModel, double>> finalResults = [];
-    const int chunkSize =
-        5; // On ne lance que 5 requêtes IA en même temps maximum.
-
-    for (int i = 0; i < candidates.length; i += chunkSize) {
-      int end =
-          (i + chunkSize < candidates.length)
-              ? i + chunkSize
-              : candidates.length;
-      List<JourneeModel> chunk = candidates.sublist(i, end);
-
-      print(
-        ' -> Traitement du lot ${i ~/ chunkSize + 1} (${chunk.length} requêtes)...',
-      );
-
-      // Création des futures pour ce lot
-      var futures = chunk.map((journee) async {
-        final journeeText = journee.texte1 ?? journee.commentaire ?? '';
-        double similarity = await _calculateSimilarity(todayText, journeeText);
-        return MapEntry(journee, similarity);
-      });
-
-      // On attend que les 5 requêtes de ce lot soient terminées avant de passer au lot suivant
-      var chunkResults = await Future.wait(futures);
-
-      // On filtre directement ceux qui dépassent le seuil (30%)
-      finalResults.addAll(chunkResults.where((entry) => entry.value > 30));
-    }
-
-    // 3. TRI PAR POURCENTAGE LE PLUS ÉLEVÉ
-    finalResults.sort((a, b) => b.value.compareTo(a.value));
-
-    print(
-      '--- FIN DE LA RECHERCHE (${finalResults.length} résultats > 30%) ---',
-    );
-    return Map.fromEntries(finalResults);
   }
 
   void _showSimilarJourneesDialog() async {
@@ -9290,7 +6171,7 @@ Format attendu:
     if (user == null) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Vous n'êtes pas connecté.")),
+        SnackBar(content: Text(AppLocalizations.of(context)?.notLoggedIn ?? "Vous n'êtes pas connecté.")),
       );
       return;
     }
@@ -9316,8 +6197,8 @@ Format attendu:
     if (todayQuery.docs.isEmpty) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Vous n'avez pas encore posté de journée aujourd'hui."),
+        SnackBar(
+          content: Text(AppLocalizations.of(context)?.haventPostedJourneeToday ?? "Vous n'avez pas encore posté de journée aujourd'hui."),
         ),
       );
       return;
@@ -9326,38 +6207,46 @@ Format attendu:
     final todayJourneeDoc = todayQuery.docs.first;
     final todayJournee = JourneeModel.fromFirestore(todayJourneeDoc);
 
-    // Affichage du loader
+    // Affichage du loader annulable
+    bool isSearchCancelled = false;
+
     showDialog(
       context: context,
-      barrierDismissible: false,
+      barrierDismissible: true,
       builder:
-          (context) => const AlertDialog(
+          (ctx) => AlertDialog(
             backgroundColor: Colors.white,
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                CircularProgressIndicator(
+                const CircularProgressIndicator(
                   valueColor: AlwaysStoppedAnimation<Color>(Colors.blue),
                 ),
-                SizedBox(height: 16),
+                const SizedBox(height: 16),
                 Text(
-                  "Recherche de journées similaires...",
-                  style: TextStyle(
+                  AppLocalizations.of(context)?.searchingSimilarJournees ?? "Recherche de journées similaires...",
+                  style: const TextStyle(
                     color: Colors.blue,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                SizedBox(height: 8),
-                Text(
-                  "Cela peut prendre quelques secondes.",
-                  style: TextStyle(
-                    color: Colors.grey,
-                    fontSize: 12,
-                    fontStyle: FontStyle.italic,
-                  ),
+                const SizedBox(height: 8),
+                const Text(
+                  "Touchez l'extérieur ou cliquez sur Annuler pour quitter.",
+                  style: TextStyle(fontSize: 11, color: Colors.grey),
+                  textAlign: TextAlign.center,
                 ),
               ],
             ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  isSearchCancelled = true;
+                  Navigator.of(ctx).pop();
+                },
+                child: Text(AppLocalizations.of(context)?.cancel ?? "Annuler"),
+              ),
+            ],
           ),
     );
 
@@ -9370,12 +6259,14 @@ Format attendu:
       // Nettoyage du message d'erreur si c'est notre Exception personnalisée
       errorMessage = e.toString().replaceAll('Exception: ', '');
     } finally {
-      if (mounted) {
-        Navigator.pop(context); // Fermer la boite de chargement
+      if (mounted && !isSearchCancelled) {
+        if (Navigator.of(context).canPop()) {
+          Navigator.pop(context); // Fermer la boite de chargement
+        }
       }
     }
 
-    if (!mounted) return;
+    if (!mounted || isSearchCancelled) return;
 
     // Si on a attrapé une erreur (ex: Pas encore de mots clés)
     if (errorMessage != null) {
@@ -9387,9 +6278,9 @@ Format attendu:
 
     if (similarJournees.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Aucune journée similaire trouvée (basé sur les mots-clés et l\'IA).',
+            AppLocalizations.of(context)?.noSimilarJourneesFound ?? 'Aucune journée similaire trouvée (basé sur les mots-clés et l\'IA).',
           ),
           backgroundColor: Colors.blue,
         ),
@@ -9413,8 +6304,8 @@ Format attendu:
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text(
-            'Vos Journées Similaires',
+          title: Text(
+            AppLocalizations.of(context)?.yourSimilarJournees ?? 'Vos Journées Similaires',
             style: TextStyle(color: Colors.blue, fontWeight: FontWeight.bold),
           ),
           content: SizedBox(
@@ -9424,8 +6315,8 @@ Format attendu:
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    "Journée d'aujourd'hui :",
+                  Text(
+                    AppLocalizations.of(context)?.todayJournee ?? "Journée d'aujourd'hui :",
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
@@ -9451,8 +6342,8 @@ Format attendu:
                     ),
                   ),
                   const Divider(height: 24, thickness: 1),
-                  const Text(
-                    "Journées similaires trouvées :",
+                  Text(
+                    AppLocalizations.of(context)?.similarJourneesFound ?? "Journées similaires trouvées :",
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
@@ -9542,8 +6433,8 @@ Format attendu:
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text(
-                'Fermer',
+              child: Text(
+                AppLocalizations.of(context)?.close ?? 'Fermer',
                 style: TextStyle(
                   color: Colors.blue,
                   fontWeight: FontWeight.bold,
@@ -9585,105 +6476,99 @@ Format attendu:
   void _showJourneeFilterDialog(ValueNotifier<String> filterNotifier) {
     showDialog(
       context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text(
-            'Filtrer mes journées',
-            style: TextStyle(color: Colors.blue),
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _buildJourneeFilterOption(
-                  filterNotifier,
-                  'tout',
-                  'Toutes les journées',
-                ),
-                const Divider(),
-                _buildJourneeFilterOption(
-                  filterNotifier,
-                  'note_plus_80',
-                  'Note > 80%',
-                ),
-                _buildJourneeFilterOption(
-                  filterNotifier,
-                  'note_50_80',
-                  'Note 50%-80%',
-                ),
-                _buildJourneeFilterOption(
-                  filterNotifier,
-                  'note_moins_50',
-                  'Note < 50%',
-                ),
-                _buildJourneeFilterOption(
-                  filterNotifier,
-                  'note_moins_30',
-                  'Note < 30%',
-                ),
-                const Divider(),
-                _buildJourneeFilterOption(
-                  filterNotifier,
-                  'avec_emoji',
-                  'Avec emoji',
-                ),
-                _buildJourneeFilterOption(
-                  filterNotifier,
-                  'sans_emoji',
-                  'Sans emoji',
-                ),
-                _buildJourneeFilterOption(
-                  filterNotifier,
-                  'avec_commentaire',
-                  'Avec commentaire',
-                ),
-                _buildJourneeFilterOption(
-                  filterNotifier,
-                  'sans_commentaire',
-                  'Sans commentaire',
-                ),
-                const Divider(),
-                _buildJourneeFilterOption(
-                  filterNotifier,
-                  'public',
-                  'Publiques',
-                ),
-                _buildJourneeFilterOption(filterNotifier, 'prive', 'Privées'),
-              ],
+      builder: (context) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        return Dialog(
+          backgroundColor: isDark ? const Color(0xFF18181B) : Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        AppLocalizations.of(context)?.journeesFilters ?? 'Filtres Journées',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close, size: 20),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Ordre temporel',
+                    style: TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: Text(
+                          AppLocalizations.of(context)?.mostRecent ?? 'Plus récente',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        selected: _journeeSortOrder == 'recent',
+                        onSelected: (selected) {
+                          if (selected) {
+                            setState(() => _journeeSortOrder = 'recent');
+                            _updateDisplayedJournees();
+                            Navigator.pop(context);
+                          }
+                        },
+                      ),
+                      ChoiceChip(
+                        label: Text(
+                          AppLocalizations.of(context)?.leastRecent ?? 'Moins récente',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        selected: _journeeSortOrder == 'ancien',
+                        onSelected: (selected) {
+                          if (selected) {
+                            setState(() => _journeeSortOrder = 'ancien');
+                            _updateDisplayedJournees();
+                            Navigator.pop(context);
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                  const Divider(height: 20),
+                  const Text(
+                    'Statut & Note',
+                    style: TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      _buildChipFilter(filterNotifier, 'tout', 'Toutes'),
+                      _buildChipFilter(filterNotifier, 'note_plus_80', 'Note > 80%'),
+                      _buildChipFilter(filterNotifier, 'note_50_80', 'Note 50-80%'),
+                      _buildChipFilter(filterNotifier, 'note_moins_50', 'Note < 50%'),
+                      _buildChipFilter(filterNotifier, 'note_moins_30', 'Note < 30%'),
+                      _buildChipFilter(filterNotifier, 'avec_emoji', 'Avec emoji'),
+                      _buildChipFilter(filterNotifier, 'sans_emoji', 'Sans emoji'),
+                      _buildChipFilter(filterNotifier, 'avec_commentaire', 'Avec comm.'),
+                      _buildChipFilter(filterNotifier, 'public', 'Public'),
+                      _buildChipFilter(filterNotifier, 'prive', 'Privé'),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
-          actions: [
-            TextButton(
-              child: const Text('Annuler', style: TextStyle(color: Colors.red)),
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildJourneeFilterOption(
-    ValueNotifier<String> filterNotifier,
-    String filterValue,
-    String label,
-  ) {
-    return ValueListenableBuilder<String>(
-      valueListenable: filterNotifier,
-      builder: (context, currentFilter, child) {
-        return RadioListTile<String>(
-          title: Text(label),
-          value: filterValue,
-          groupValue: currentFilter,
-          onChanged: (String? value) {
-            if (value != null) {
-              filterNotifier.value = value;
-              Navigator.of(context).pop();
-            }
-          },
-          activeColor: Colors.blue,
         );
       },
     );
@@ -9693,18 +6578,10 @@ Format attendu:
     List<JourneeModel> journees,
     String filter,
   ) {
-    return journees.where((journee) {
+    var filtered = journees.where((journee) {
       if (filter == 'tout') return true;
 
-      int? note;
-      try {
-        if (journee.note != null && journee.note!.contains('/')) {
-          note = int.tryParse(journee.note!.split('/').first);
-        }
-      } catch (e) {
-        print('Erreur conversion note: $e');
-        note = null;
-      }
+      final int? note = journee.note;
 
       switch (filter) {
         case 'note_plus_80':
@@ -9731,6 +6608,12 @@ Format attendu:
           return true;
       }
     }).toList();
+
+    filtered.sort((a, b) => _journeeSortOrder == 'recent'
+        ? b.date.compareTo(a.date)
+        : a.date.compareTo(b.date));
+
+    return filtered;
   }
 
   bool _isDifferentDate(DateTime date1, DateTime date2) {
@@ -9740,24 +6623,36 @@ Format attendu:
   }
 
   Widget _buildEmptyMessage(String message) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 20.0, horizontal: 20.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.book_outlined, size: 100, color: Colors.grey),
-            const SizedBox(height: 20),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 18, color: Colors.grey),
+  // Détecte automatiquement si le mode sombre est actif
+  final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+  
+  return Center(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 20.0, horizontal: 20.0),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.book_outlined, 
+            size: 100, 
+            // Couleur adaptée au thème
+            color: isDarkMode ? Colors.grey.shade600 : Colors.grey,
+          ),
+          const SizedBox(height: 20),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            // Couleur de texte adaptée au thème
+            style: TextStyle(
+              fontSize: 18, 
+              color: isDarkMode ? Colors.grey.shade400 : Colors.grey,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
-    );
-  }
+    ),
+  );
+}
 
   String _formatDate(DateTime date) {
     return '${_getWeekday(date.weekday)} ${date.day} ${_getMonth(date.month)} ${date.year}';
@@ -9835,14 +6730,7 @@ Format attendu:
                   50
               : 50;
 
-      int noteJournee = 50;
-      if (journee.note != null && journee.note!.contains('/')) {
-        try {
-          noteJournee = int.parse(journee.note!.split('/').first);
-        } catch (e) {
-          noteJournee = 50;
-        }
-      }
+      int noteJournee = journee.note ?? 50;
 
       int nouvelleQualiteDeVie =
           ((qualiteDeVieActuelle * 2 - noteJournee) / 3).round();
@@ -9852,6 +6740,25 @@ Format attendu:
           .collection('journees')
           .doc(journee.id)
           .delete();
+
+      final List<dynamic> pinnedJournees = List<dynamic>.from(
+        userDoc.data() is Map<String, dynamic>
+            ? (userDoc.data() as Map<String, dynamic>)['pinnedJournees'] ?? []
+            : [],
+      );
+      final updatedPinnedJournees = pinnedJournees
+          .map((pinned) {
+            if (pinned is Map && pinned['id'] == journee.id) {
+              return null;
+            }
+            return pinned;
+          })
+          .toList();
+
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(currentUser.uid)
+          .update({'pinnedJournees': updatedPinnedJournees});
 
       await FirebaseFirestore.instance
           .collection('users')
@@ -9863,11 +6770,11 @@ Format attendu:
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Journée supprimée avec succès')),
+        SnackBar(content: Text(AppLocalizations.of(context)?.journeeDeletedSuccess ?? 'Journée supprimée avec succès')),
       );
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erreur lors de la suppression : $e')),
+        SnackBar(content: Text('${AppLocalizations.of(context)?.deleteError ?? "Erreur lors de la suppression : "}$e')),
       );
     }
   }
@@ -9958,7 +6865,7 @@ Format attendu:
                                 children: [
                                   if (souvenir.isRepost)
                                     Text(
-                                      'Republié de ${souvenir.repostedFromUserName ?? 'un ami'}',
+                                      '${AppLocalizations.of(context)?.repostedFrom ?? "Republié de "}${souvenir.repostedFromUserName ?? 'un ami'}',
                                       style: const TextStyle(
                                         fontSize: 12,
                                         color: Colors.white70,
@@ -10017,7 +6924,7 @@ Format attendu:
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
-                                    'Note: ${souvenir.noteQualite}/100',
+                                    '${AppLocalizations.of(context)?.ratingPrefix ?? "Note: "}${souvenir.noteQualite}/100',
                                     style: const TextStyle(
                                       fontSize: 16,
                                       color: Colors.black87,
@@ -10235,7 +7142,7 @@ Format attendu:
                                           ),
                                           const SizedBox(height: 10),
                                           Text(
-                                            journee.texte1 ?? 'Aucun texte',
+                                            journee.texte1 ?? (AppLocalizations.of(context)?.noText ?? 'Aucun texte'),
                                             textAlign: TextAlign.center,
                                             style: const TextStyle(
                                               fontSize: 18,
@@ -10258,7 +7165,7 @@ Format attendu:
                                           const SizedBox(height: 12),
                                           // Removed the Chip displaying 'Qualité'
                                           Text(
-                                            'Note: ${journee.note ?? 'N/A'}/100', // Display journee.note instead
+                                            '${AppLocalizations.of(context)?.ratingPrefix ?? "Note: "}${journee.note ?? 'N/A'}/100', // Display journee.note instead
                                             style: const TextStyle(
                                               fontSize: 16,
                                               color: Colors.black87,
@@ -10281,8 +7188,8 @@ Format attendu:
                                               displayedSimilarities!.isNotEmpty)
                                             Column(
                                               children: [
-                                                const Text(
-                                                  'Journées similaires :',
+                                                Text(
+                                                   AppLocalizations.of(context)?.similarJourneesFound ?? 'Journées similaires :',
                                                   style: TextStyle(
                                                     fontSize: 16,
                                                     fontWeight: FontWeight.bold,
@@ -10335,8 +7242,8 @@ Format attendu:
                                             )
                                           else if (lastSearchDate != null &&
                                               !hasResultsInCache)
-                                            const Text(
-                                              "Aucune journée similaire trouvée.",
+                                            Text(
+                                               AppLocalizations.of(context)?.noSimilarJourneesFound ?? "Aucune journée similaire trouvée.",
                                               style: TextStyle(
                                                 color: Colors.white70,
                                                 fontStyle: FontStyle.italic,
@@ -10358,7 +7265,7 @@ Format attendu:
                                                 label: Text(
                                                   hasResultsInCache
                                                       ? 'Mettre à jour'
-                                                      : 'Rechercher des journées similaires',
+                                                       : (AppLocalizations.of(context)?.searchSimilarJournees ?? 'Rechercher des journées similaires'),
                                                   style: const TextStyle(
                                                     color: Colors.white,
                                                   ),
@@ -10444,7 +7351,7 @@ class _CommentsSectionState extends State<CommentsSection> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Erreur lors de l\'envoi: $e'),
+            content: Text('${AppLocalizations.of(context)?.sendError ?? "Erreur lors de l\'envoi: "}$e'),
             backgroundColor: Colors.red,
           ),
         );
@@ -10466,7 +7373,7 @@ class _CommentsSectionState extends State<CommentsSection> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Erreur lors de la suppression: $e'),
+            content: Text('${AppLocalizations.of(context)?.deleteError ?? "Erreur lors de la suppression: "}$e'),
             backgroundColor: Colors.red,
           ),
         );
@@ -10476,8 +7383,8 @@ class _CommentsSectionState extends State<CommentsSection> {
 
   void _reportComment(String commentId) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Commentaire signalé à la modération.'),
+      SnackBar(
+        content: Text(AppLocalizations.of(context)?.commentReportedSuccess ?? 'Commentaire signalé à la modération.'),
         backgroundColor: Colors.orange,
       ),
     );
@@ -10519,7 +7426,7 @@ class _CommentsSectionState extends State<CommentsSection> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Commentaires',
+                  AppLocalizations.of(context)?.comments ?? 'Commentaires',
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
@@ -10552,7 +7459,7 @@ class _CommentsSectionState extends State<CommentsSection> {
                 if (snapshot.hasError) {
                   return Center(
                     child: Text(
-                      'Erreur de chargement.',
+                      AppLocalizations.of(context)?.loadingError ?? 'Erreur de chargement.',
                       style: TextStyle(color: textColor),
                     ),
                   );
@@ -10572,7 +7479,7 @@ class _CommentsSectionState extends State<CommentsSection> {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'Aucun commentaire pour le moment.',
+                          AppLocalizations.of(context)?.noCommentsYet ?? 'Aucun commentaire pour le moment.',
                           style: TextStyle(color: subtitleColor),
                         ),
                       ],
@@ -10609,7 +7516,8 @@ class _CommentsSectionState extends State<CommentsSection> {
                       title: Row(
                         children: [
                           Text(
-                            data['username'] ?? 'Anonyme',
+                            data['username'] ??
+                                (AppLocalizations.of(context)?.anonymousUser ?? 'Anonyme'),
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               color: textColor,
@@ -10669,17 +7577,17 @@ class _CommentsSectionState extends State<CommentsSection> {
                             itemBuilder:
                                 (BuildContext context) => [
                                   if (isMyComment || widget.isMyJournees)
-                                    const PopupMenuItem(
+                                    PopupMenuItem(
                                       value: 'delete',
                                       child: Text(
-                                        'Supprimer',
-                                        style: TextStyle(color: Colors.red),
+                                        AppLocalizations.of(context)?.delete ?? 'Supprimer',
+                                        style: const TextStyle(color: Colors.red),
                                       ),
                                     ),
                                   if (!isMyComment)
-                                    const PopupMenuItem(
+                                    PopupMenuItem(
                                       value: 'report',
-                                      child: Text('Signaler'),
+                                      child: Text(AppLocalizations.of(context)?.report ?? 'Signaler'),
                                     ),
                                 ],
                           ),
@@ -10709,7 +7617,7 @@ class _CommentsSectionState extends State<CommentsSection> {
                       controller: _commentController,
                       style: TextStyle(color: textColor),
                       decoration: InputDecoration(
-                        hintText: 'Ajouter un commentaire...',
+                        hintText: AppLocalizations.of(context)?.addCommentHint ?? 'Ajouter un commentaire...',
                         hintStyle: TextStyle(color: subtitleColor),
                         filled: true,
                         fillColor: isDark ? Colors.grey[800] : Colors.white,
@@ -10738,7 +7646,7 @@ class _CommentsSectionState extends State<CommentsSection> {
                         icon: const Icon(Icons.send_rounded),
                         color: Colors.blue,
                         onPressed: _postComment,
-                        tooltip: 'Envoyer',
+                        tooltip: AppLocalizations.of(context)?.send ?? 'Envoyer',
                       ),
                 ],
               ),
@@ -10818,7 +7726,7 @@ class _AssociatedMemoriesWidgetState extends State<_AssociatedMemoriesWidget> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4.0),
                 child: Text(
-                  'Souvenirs associés :',
+                  AppLocalizations.of(context)?.associatedSouvenirs ?? 'Souvenirs associés :',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     color: widget.mainTextColor,

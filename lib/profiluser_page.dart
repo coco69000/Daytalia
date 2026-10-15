@@ -1,3 +1,4 @@
+import 'l10n/app_localizations.dart';
 import 'dart:math';
 import 'dart:ui';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -167,21 +168,38 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
       }
       final data = userDataDoc.data() as Map<String, dynamic>;
 
-      // --- CHARGEMENT DES DONNÉES D'AMIS ---
-      final List<String> profileUserFriends = List<String>.from(
-        data['friends'] ?? [],
-      );
-      if (currentUser != null && currentUser!.uid != widget.userId) {
-        final currentUserDoc =
-            await _firestore.collection('users').doc(currentUser!.uid).get();
-        _currentUserFriends = List<String>.from(
-          currentUserDoc.data()?['friends'] ?? [],
-        );
+      // CHARGEMENT RÉEL DES AMIS DEPUIS LA COLLECTION 'friends'
+      final profileFriendsSnap = await _firestore
+          .collection('friends')
+          .where('users', arrayContains: widget.userId)
+          .get();
+
+      final Set<String> profileUserFriends = {};
+      for (var doc in profileFriendsSnap.docs) {
+        final users = List<String>.from(doc.data()['users'] ?? []);
+        final friendId = users.firstWhere((id) => id != widget.userId, orElse: () => '');
+        if (friendId.isNotEmpty) profileUserFriends.add(friendId);
       }
-      final mutualFriends =
-          profileUserFriends
-              .where((friendId) => _currentUserFriends.contains(friendId))
-              .toSet();
+
+      // Amis de l'utilisateur connecté pour calculer les amis communs
+      if (currentUser != null && currentUser!.uid != widget.userId) {
+        final currentFriendsSnap = await _firestore
+            .collection('friends')
+            .where('users', arrayContains: currentUser!.uid)
+            .get();
+
+        final Set<String> myFriends = {};
+        for (var doc in currentFriendsSnap.docs) {
+          final users = List<String>.from(doc.data()['users'] ?? []);
+          final friendId = users.firstWhere((id) => id != currentUser!.uid, orElse: () => '');
+          if (friendId.isNotEmpty) myFriends.add(friendId);
+        }
+        _currentUserFriends = myFriends.toList();
+      }
+
+      final mutualFriends = profileUserFriends
+          .where((friendId) => _currentUserFriends.contains(friendId))
+          .toSet();
 
       final now = DateTime.now();
       final startOfToday = DateTime(now.year, now.month, now.day);
@@ -272,54 +290,85 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     }
   }
 
-  void _giveLike() {
-    if (_likesBlocked || widget.userId == currentUser?.uid) return;
+  Future<void> _giveLike() async {
+    if (_likesBlocked || widget.userId == currentUser?.uid || currentUser == null) return;
 
-    final likerId = currentUser!.uid;
-    final likerRef = _firestore
-        .collection('users')
-        .doc(widget.userId)
-        .collection('likes')
-        .doc(likerId);
+    final profileRef = _firestore.collection('users').doc(widget.userId);
+    final likeRef = profileRef.collection('likes').doc(currentUser!.uid);
 
-    _firestore.runTransaction((transaction) async {
-      final likerDoc = await transaction.get(likerRef);
-      if (!likerDoc.exists) {
-        transaction.set(likerRef, {
-          'count': 1,
-          'username': currentUser!.displayName ?? 'Utilisateur Anonyme',
+    try {
+      await _firestore.runTransaction((transaction) async {
+        final likeSnap = await transaction.get(likeRef);
+        final now = DateTime.now();
+
+        if (likeSnap.exists) {
+          final lastLiked = (likeSnap.data()?['lastLiked'] as Timestamp?)?.toDate();
+          final countToday = (likeSnap.data()?['dailyCount'] as num?)?.toInt() ?? 0;
+
+          // Limite à 5 likes par jour par profil
+          if (lastLiked != null &&
+              lastLiked.year == now.year &&
+              lastLiked.month == now.month &&
+              lastLiked.day == now.day &&
+              countToday >= 5) {
+            throw Exception('Limite quotidienne de 5 likes atteinte.');
+          }
+
+          transaction.set(likeRef, {
+            'count': FieldValue.increment(1),
+            'dailyCount': (lastLiked != null && lastLiked.day == now.day && lastLiked.month == now.month && lastLiked.year == now.year) ? countToday + 1 : 1,
+            'username': currentUser!.displayName ?? 'Utilisateur Anonyme',
+            'lastLiked': FieldValue.serverTimestamp(),
+          }, SetOptions(merge: true));
+        } else {
+          transaction.set(likeRef, {
+            'count': 1,
+            'dailyCount': 1,
+            'username': currentUser!.displayName ?? 'Utilisateur Anonyme',
+            'lastLiked': FieldValue.serverTimestamp(),
+          });
+        }
+
+        transaction.update(profileRef, {
+          'likeCount': FieldValue.increment(1),
         });
-      } else {
-        transaction.update(likerRef, {'count': FieldValue.increment(1)});
-      }
-      transaction.update(_firestore.collection('users').doc(widget.userId), {
-        'likeCount': FieldValue.increment(1),
       });
-    });
 
-    setState(() {
-      _heartClickCount++;
-      _likeCount++;
+      if (mounted) {
+        setState(() {
+          _heartClickCount++;
+          _likeCount++;
 
-      if (_heartClickCount >= _requiredHeartClicks) {
-        _heartClickCount = 0;
-        _requiredHeartClicks = _random.nextInt(10) + 1;
-        final size = MediaQuery.of(context).size;
-        final newX = _random.nextDouble() * (size.width - 50);
-        final newY = _random.nextDouble() * (size.height - 150) + 100;
-        _heartPosition = Offset(newX, newY);
+          if (_heartClickCount >= _requiredHeartClicks) {
+            _heartClickCount = 0;
+            _requiredHeartClicks = _random.nextInt(10) + 1;
+            final size = MediaQuery.of(context).size;
+            final newX = _random.nextDouble() * (size.width - 50);
+            final newY = _random.nextDouble() * (size.height - 150) + 100;
+            _heartPosition = Offset(newX, newY);
 
-        _heartSize = 30.0 + _random.nextDouble() * 30.0;
-        const heartColors = [
-          Colors.red,
-          Colors.pink,
-          Colors.purple,
-          Colors.redAccent,
-          Colors.deepPurpleAccent,
-        ];
-        _heartColor = heartColors[_random.nextInt(heartColors.length)];
+            _heartSize = 30.0 + _random.nextDouble() * 30.0;
+            const heartColors = [
+              Colors.red,
+              Colors.pink,
+              Colors.purple,
+              Colors.redAccent,
+              Colors.deepPurpleAccent,
+            ];
+            _heartColor = heartColors[_random.nextInt(heartColors.length)];
+          }
+        });
       }
-    });
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.toString().replaceAll('Exception: ', '')),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    }
   }
 
   void _handleSpamClick() {
@@ -336,17 +385,15 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
         _likesBlocked = true;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Likes bloqués en raison du spam.'),
+        SnackBar(
+          content: Text(AppLocalizations.of(context)?.likesBlockedSpam ?? 'Likes bloqués en raison du spam.'),
           backgroundColor: Colors.red,
         ),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            'Avertissement de spam (${_spamWarningCount}/3). Veuillez cliquer sur le cœur.',
-          ),
+          content: Text('${AppLocalizations.of(context)?.spamWarningMessage ?? 'Avertissement de spam.'} ($_spamWarningCount/3)'),
           backgroundColor: Colors.orange,
         ),
       );
@@ -395,13 +442,13 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
           final isDarkMode = Theme.of(context).brightness == Brightness.dark;
           return AlertDialog(
             backgroundColor: isDarkMode ? Colors.grey[850] : Colors.white,
-            title: const Text('Personnes qui ont aimé ce profil'),
+            title: Text(AppLocalizations.of(context)?.peopleWhoLikedProfile ?? 'Personnes qui ont aimé ce profil'),
             content: SizedBox(
               width: double.maxFinite,
               child:
                   likers.isEmpty
-                      ? const Center(
-                        child: Text("Personne n'a encore aimé ce profil."),
+                      ? Center(
+                        child: Text(AppLocalizations.of(context)?.noOneLikedYet ?? "Personne n'a encore aimé ce profil."),
                       )
                       : ListView.builder(
                         shrinkWrap: true,
@@ -444,7 +491,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
             ),
             actions: [
               TextButton(
-                child: const Text('Fermer'),
+                child: Text(AppLocalizations.of(context)?.closeBtn ?? 'Fermer'),
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ],
@@ -1026,14 +1073,16 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
                           hintColor,
                         ),
                         _buildPinnedSection(
-                          title: 'Journées Épinglées',
+                          title: AppLocalizations.of(context)?.pinnedDaysTitle ??
+                              'Journées Épinglées',
                           pinnedItemsState: _pinnedJourneesState,
                           itemType: 'journee',
                           theme: theme,
                           textColor: textColor,
                         ),
                         _buildPinnedSection(
-                          title: 'Souvenirs Épinglés',
+                          title: AppLocalizations.of(context)?.pinnedMemoriesTitle ??
+                              'Souvenirs Épinglés',
                           pinnedItemsState: _pinnedSouvenirsState,
                           itemType: 'souvenir',
                           theme: theme,
@@ -1122,12 +1171,16 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
-        _buildStatItem("Amis", _friendCount.toString(), textColor),
+        _buildStatItem(
+          AppLocalizations.of(context)?.friendsStat ?? "Amis",
+          _friendCount.toString(),
+          textColor,
+        ),
         if (widget.userId != currentUser?.uid && _mutualFriendsCount > 0)
           Container(height: 40, width: 1, color: Colors.grey.withOpacity(0.5)),
         if (widget.userId != currentUser?.uid && _mutualFriendsCount > 0)
           _buildStatItem(
-            "En commun",
+            AppLocalizations.of(context)?.mutualFriendsStat ?? "En commun",
             _mutualFriendsCount.toString(),
             textColor,
           ),
@@ -1142,10 +1195,29 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     Color hintColor,
   ) {
     final username = userData['username'] ?? 'Utilisateur';
-    final firstName = userData['firstName'] ?? '';
-    final lastName = userData['lastName'] ?? '';
+    final rawFirstName = (userData['firstName'] as String?)?.trim();
+    final rawLastName = (userData['lastName'] as String?)?.trim();
+    final rawName = (userData['name'] as String?)?.trim();
+
+    final String firstName;
+    final String lastName;
+    if (rawFirstName != null && rawFirstName.isNotEmpty) {
+      firstName = rawFirstName;
+      lastName = rawLastName ?? '';
+    } else if (rawName != null && rawName.isNotEmpty) {
+      final parts = rawName.split(' ');
+      firstName = parts.first;
+      lastName = parts.length > 1 ? parts.sublist(1).join(' ') : (rawLastName ?? '');
+    } else {
+      firstName = '';
+      lastName = rawLastName ?? '';
+    }
+    final displayName = '$firstName $lastName'.trim().isEmpty
+        ? username
+        : '$firstName $lastName'.trim();
+
     final profilePicUrl = userData['profileImageUrl'] ?? '';
-    final qualiteDeVie = userData['qualiteDeVieActuelle'] ?? 50;
+    final qualiteDeVie = userData['qualiteDeVieActuelle'] ?? userData['qualityOfLife'] ?? 50;
     final (color: qolColor, message: qolMessage) = _getQualiteDeVieInfo(
       qualiteDeVie,
     );
@@ -1172,7 +1244,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                '$firstName $lastName',
+                displayName,
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: textColor,
@@ -1237,7 +1309,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
           Column(
             children: [
               Text(
-                'Niveau de Vie',
+                AppLocalizations.of(context)?.qualityOfLifeLabel ?? 'Niveau de Vie',
                 style: theme.textTheme.titleMedium?.copyWith(
                   color: qolColor,
                   fontWeight: FontWeight.bold,
@@ -1265,7 +1337,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  'Mode Fidélité',
+                  AppLocalizations.of(context)?.loyaltyModeLabel ?? 'Mode Fidélité',
                   style: theme.textTheme.titleMedium?.copyWith(
                     color:
                         _isFideliteActive
@@ -1410,7 +1482,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
             const SizedBox(width: 8),
             Flexible(
               child: Text(
-                "L'autobiographie de cet utilisateur est privée.",
+                AppLocalizations.of(context)?.autobiographyIsPrivate ?? "L'autobiographie de cet utilisateur est privée.",
                 style: TextStyle(color: hintColor),
               ),
             ),
@@ -1426,9 +1498,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
             _isAutobiographieVisible ? Icons.visibility_off : Icons.visibility,
           ),
           label: Text(
-            _isAutobiographieVisible
-                ? "Masquer l'Autobiographie"
-                : "Voir l'Autobiographie",
+            _isAutobiographieVisible ? (AppLocalizations.of(context)?.hideAutobiographyBtn ?? "Masquer l'Autobiographie") : (AppLocalizations.of(context)?.viewAutobiographyBtn ?? "Voir l'Autobiographie"),
           ),
           onPressed: () {
             setState(() {
@@ -1473,7 +1543,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
             cardColor: cardColor,
             child: Center(
               child: Text(
-                "Cette autobiographie n'a pas encore de chapitres.",
+                AppLocalizations.of(context)?.autobiographyNoChapters ?? "Cette autobiographie n'a pas encore de chapitres.",
                 style: TextStyle(color: theme.hintColor),
               ),
             ),
@@ -1572,7 +1642,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Chapitre $chapterNumber',
+            '${AppLocalizations.of(context)?.chapterTitle ?? 'Chapitre'} $chapterNumber',
             style: theme.textTheme.headlineSmall?.copyWith(color: textColor),
           ),
           const SizedBox(height: 16),
@@ -1610,7 +1680,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            "Journée d'aujourd'hui",
+            AppLocalizations.of(context)?.todayJourneeTitle ?? "Journée d'aujourd'hui",
             style: theme.textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.bold,
               color: textColor,
@@ -1624,7 +1694,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
                 journeeDoc == null
                     ? Center(
                       child: Text(
-                        'Aucune journée publiée aujourd\'hui.',
+                        AppLocalizations.of(context)?.noJourneePublishedToday ?? 'Aucune journée publiée aujourd\'hui.',
                         style: TextStyle(color: hintColor),
                       ),
                     )
@@ -1679,30 +1749,174 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     final username = userData['username'] ?? 'cet utilisateur';
     return PopupMenuButton<String>(
       onSelected: (value) {
-        if (value == 'remove_friend')
+        if (value == 'report_user') {
+          _handleReportUser(username);
+        } else if (value == 'remove_friend') {
           _handleRemoveFriend(username);
-        else if (value == 'block_user')
+        } else if (value == 'block_user') {
           _handleBlockUser(username);
+        }
       },
       itemBuilder:
           (BuildContext context) => <PopupMenuEntry<String>>[
-            const PopupMenuItem<String>(
-              value: 'remove_friend',
+            PopupMenuItem<String>(
+              value: 'report_user',
               child: Text(
-                "Supprimer l'ami",
-                style: TextStyle(color: Colors.orange),
+                AppLocalizations.of(context)?.reportUserMenu ?? 'Signaler',
+                style: const TextStyle(color: Colors.red),
               ),
             ),
-            const PopupMenuItem<String>(
+            PopupMenuItem<String>(
+              value: 'remove_friend',
+              child: Text(
+                AppLocalizations.of(context)?.removeFriendMenu ?? "Supprimer l'ami",
+                style: const TextStyle(color: Colors.orange),
+              ),
+            ),
+            PopupMenuItem<String>(
               value: 'block_user',
-              child: Text('Bloquer', style: TextStyle(color: Colors.red)),
+              child: Text(AppLocalizations.of(context)?.blockUserMenu ?? 'Bloquer', style: const TextStyle(color: Colors.redAccent)),
             ),
           ],
     );
   }
 
-  Future<void> _handleBlockUser(String username) async {}
-  Future<void> _handleRemoveFriend(String username) async {}
+  Future<void> _handleReportUser(String username) async {
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+    if (currentUserId == null) return;
+
+    final controller = TextEditingController();
+    final motif = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('${AppLocalizations.of(context)?.reportUserDialogTitle ?? 'Signaler'} @$username'),
+        content: TextField(
+          controller: controller,
+          decoration: InputDecoration(
+            hintText: AppLocalizations.of(context)?.reportReasonHint ?? 'Précisez la raison (faux profil, harcèlement...)',
+            border: const OutlineInputBorder(),
+          ),
+          maxLines: 3,
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocalizations.of(context)?.cancel ?? 'Annuler')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+            child: Text(AppLocalizations.of(context)?.report ?? 'Signaler'),
+          ),
+        ],
+      ),
+    );
+
+    if (motif == null || motif.isEmpty) return;
+
+    try {
+      await FirebaseFirestore.instance.collection('reports').add({
+        'reporterUserId': currentUserId,
+        'reportedAuthorId': widget.userId,
+        'targetId': widget.userId,
+        'targetType': 'user',
+        'reason': motif,
+        'status': 'pending',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context)?.reportedToModeration ?? 'Profil signalé à la modération.'), backgroundColor: Colors.green),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erreur: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
+  Future<void> _handleBlockUser(String username) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('${AppLocalizations.of(context)?.blockUserDialogTitle ?? 'Bloquer'} @$username ?'),
+        content: Text(AppLocalizations.of(context)?.blockUserDialogContent ?? 'Vous ne verrez plus les publications de cet utilisateur, et il ne pourra plus interagir avec votre profil.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppLocalizations.of(context)?.cancel ?? 'Annuler')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(AppLocalizations.of(context)?.blockUserMenu ?? 'Bloquer'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true || currentUser == null) return;
+
+    try {
+      await _firestore.collection('users').doc(currentUser!.uid).update({
+        'blockedUsers': FieldValue.arrayUnion([widget.userId]),
+      });
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('@$username ${AppLocalizations.of(context)?.userBlockedMessage ?? 'a été bloqué(e).'}'), backgroundColor: Colors.orange),
+        );
+        Navigator.of(context).pop(); // Quitter la page de profil
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erreur lors du blocage : $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
+  Future<void> _handleRemoveFriend(String username) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('${AppLocalizations.of(context)?.removeFriendDialogTitle ?? 'Supprimer'} @$username ?'),
+        content: Text(AppLocalizations.of(context)?.removeFriendDialogContent ?? 'Cet utilisateur ne fera plus partie de votre liste d\'amis.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppLocalizations.of(context)?.cancel ?? 'Annuler')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.orange, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(AppLocalizations.of(context)?.delete ?? 'Supprimer'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true || currentUser == null) return;
+
+    try {
+      final batch = _firestore.batch();
+      batch.update(_firestore.collection('users').doc(currentUser!.uid), {
+        'friends': FieldValue.arrayRemove([widget.userId]),
+      });
+      batch.update(_firestore.collection('users').doc(widget.userId), {
+        'friends': FieldValue.arrayRemove([currentUser!.uid]),
+      });
+      await batch.commit();
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('@$username ${AppLocalizations.of(context)?.friendRemovedMessage ?? 'a été retiré(e) de vos amis.'}'), backgroundColor: Colors.orange),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erreur : $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
 
   ({Color color, String message}) _getQualiteDeVieInfo(int qualite) {
     if (qualite >= 85) return (color: Colors.green, message: "Excellente");

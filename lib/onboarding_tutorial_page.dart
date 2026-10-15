@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'inscription_page.dart';
+import 'l10n/app_localizations.dart';
 
 class OnboardingTutorialPage extends StatefulWidget {
   final bool showAuthActions;
@@ -18,50 +19,79 @@ class _OnboardingTutorialPageState extends State<OnboardingTutorialPage> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
 
-  final List<_TutorialStep> _steps = const [
-    _TutorialStep(
-      title: 'Bienvenue dans Daytalia',
-      description:
-          'Votre espace pour écrire vos journées, garder vos souvenirs et suivre votre évolution au fil du temps.',
-      icon: Icons.auto_stories_outlined,
-      accentColor: Color(0xFF4F8CFF),
-    ),
-    _TutorialStep(
-      title: 'Racontez vos journées',
-      description:
-          'Notez ce que vous vivez dans l’éditeur. Vous pouvez ajouter du texte, des photos, une note et même une version en direct.',
-      icon: Icons.edit_note_outlined,
-      accentColor: Color(0xFFFFA24B),
-    ),
-    _TutorialStep(
-      title: 'Classez vos souvenirs',
-      description:
-          'Transformez vos moments forts en souvenirs, épinglez-les, puis retrouvez-les facilement depuis Memories.',
-      icon: Icons.favorite_border,
-      accentColor: Color(0xFFFF6B8B),
-    ),
-    _TutorialStep(
-      title: 'Écrivez votre autobiographie automatiquement',
-      description:
-          'Daytalia peut transformer vos journées, souvenirs et notes en autobiographie automatiquement pour créer un récit plus complet de votre vie.',
-      icon: Icons.auto_stories,
-      accentColor: Color(0xFF8B6CFF),
-    ),
-    _TutorialStep(
-      title: 'Ajoutez vos amis et partagez',
-      description:
-          'Vous pouvez ajouter des amis, partager vos journées et vos souvenirs, et choisir ce que vous rendez visible selon vos préférences.',
-      icon: Icons.group_add_outlined,
-      accentColor: Color(0xFF35C28B),
-    ),
-    _TutorialStep(
-      title: 'Personnalisez l’app',
-      description:
-          'Dans les paramètres, changez le thème, les cartes, l’IA et relancez ce tutoriel quand vous voulez.',
-      icon: Icons.tune_outlined,
-      accentColor: Color(0xFF4F8CFF),
-    ),
-  ];
+  List<_TutorialStep> _getSteps(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return [
+      _TutorialStep(
+        title: l10n?.onboardingStep1Title ?? 'Bienvenue dans Daytalia',
+        description:
+            l10n?.onboardingStep1Desc ??
+            'Votre espace pour écrire vos journées, garder vos souvenirs et suivre votre évolution au fil du temps.',
+        hint:
+            l10n?.onboardingHintStep1 ??
+            'Vous pouvez revenir ici plus tard depuis les paramètres si vous voulez revoir les écrans.',
+        icon: Icons.auto_stories_outlined,
+        accentColor: const Color(0xFF4F8CFF),
+      ),
+      _TutorialStep(
+        title: l10n?.onboardingStep2Title ?? 'Racontez vos journées',
+        description:
+            l10n?.onboardingStep2Desc ??
+            'Notez ce que vous vivez dans l’éditeur. Vous pouvez ajouter du texte, des photos, une note et même une version en direct.',
+        hint:
+            l10n?.onboardingHintStep2 ??
+            'Essayez de démarrer par une journée simple : une phrase suffit pour commencer.',
+        icon: Icons.edit_note_outlined,
+        accentColor: const Color(0xFFFFA24B),
+      ),
+      _TutorialStep(
+        title: l10n?.onboardingStep3Title ?? 'Classez vos souvenirs',
+        description:
+            l10n?.onboardingStep3Desc ??
+            'Transformez vos moments forts en souvenirs, épinglez-les, puis retrouvez-les facilement depuis Memories.',
+        hint:
+            l10n?.onboardingHintStep3 ??
+            'Les souvenirs servent à conserver les moments importants et à les retrouver facilement.',
+        icon: Icons.favorite_border,
+        accentColor: const Color(0xFFFF6B8B),
+      ),
+      _TutorialStep(
+        title:
+            l10n?.onboardingStep4Title ??
+            'Écrivez votre autobiographie automatiquement',
+        description:
+            l10n?.onboardingStep4Desc ??
+            'Daytalia peut transformer vos journées, souvenirs et notes en autobiographie automatiquement pour créer un récit plus complet de votre vie.',
+        hint:
+            l10n?.onboardingHintStep4 ??
+            'L’option autobiographie automatique s’appuie sur ce que vous écrivez pour construire un récit plus long et plus cohérent.',
+        icon: Icons.auto_stories,
+        accentColor: const Color(0xFF8B6CFF),
+      ),
+      _TutorialStep(
+        title: l10n?.onboardingStep5Title ?? 'Ajoutez vos amis et partagez',
+        description:
+            l10n?.onboardingStep5Desc ??
+            'Vous pouvez ajouter des amis, partager vos journées et vos souvenirs, et choisir ce que vous rendez visible selon vos préférences.',
+        hint:
+            l10n?.onboardingHintStep5 ??
+            'Ajoutez des amis pour partager ce que vous voulez montrer, tout en gardant le contrôle sur votre confidentialité.',
+        icon: Icons.group_add_outlined,
+        accentColor: const Color(0xFF35C28B),
+      ),
+      _TutorialStep(
+        title: l10n?.onboardingStep6Title ?? 'Personnalisez l’app',
+        description:
+            l10n?.onboardingStep6Desc ??
+            'Dans les paramètres, changez le thème, les cartes, l’IA et relancez ce tutoriel quand vous voulez.',
+        hint:
+            l10n?.onboardingHintStep6 ??
+            'Les paramètres servent aussi à relancer le tutoriel ou à demander un redémarrage après certains changements.',
+        icon: Icons.tune_outlined,
+        accentColor: const Color(0xFF4F8CFF),
+      ),
+    ];
+  }
 
   @override
   void dispose() {
@@ -113,9 +143,10 @@ class _OnboardingTutorialPageState extends State<OnboardingTutorialPage> {
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(
-        builder: (_) => const InscriptionPage(
-          initialFlow: AuthFlow.changeNumber_EnterOld,
-        ),
+        builder:
+            (_) => const InscriptionPage(
+              initialFlow: AuthFlow.changeNumber_EnterOld,
+            ),
       ),
       (_) => false,
     );
@@ -123,16 +154,26 @@ class _OnboardingTutorialPageState extends State<OnboardingTutorialPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final steps = _getSteps(context);
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final background =
         isDarkMode
             ? const LinearGradient(
-              colors: [Color(0xFF0F1116), Color(0xFF171B26), Color(0xFF0F1116)],
+              colors: [
+                Color(0xFF0F1116),
+                Color(0xFF171B26),
+                Color(0xFF0F1116),
+              ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             )
             : const LinearGradient(
-              colors: [Color(0xFFF6F9FF), Color(0xFFFFFFFF), Color(0xFFEAF2FF)],
+              colors: [
+                Color(0xFFF6F9FF),
+                Color(0xFFFFFFFF),
+                Color(0xFFEAF2FF),
+              ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             );
@@ -149,7 +190,7 @@ class _OnboardingTutorialPageState extends State<OnboardingTutorialPage> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Découvrir Daytalia',
+                        l10n?.onboardingDiscoverTitle ?? 'Découvrir Daytalia',
                         style: TextStyle(
                           fontSize: 26,
                           fontWeight: FontWeight.bold,
@@ -160,7 +201,7 @@ class _OnboardingTutorialPageState extends State<OnboardingTutorialPage> {
                     TextButton(
                       onPressed: _skipTutorial,
                       child: Text(
-                        'Passer',
+                        l10n?.onboardingSkip ?? 'Passer',
                         style: TextStyle(
                           color: isDarkMode ? Colors.white70 : Colors.black54,
                         ),
@@ -170,7 +211,8 @@ class _OnboardingTutorialPageState extends State<OnboardingTutorialPage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Quelques écrans pour comprendre les fonctions principales.',
+                  l10n?.onboardingSubtitle ??
+                      'Quelques écrans pour comprendre les fonctions principales.',
                   style: TextStyle(
                     color: isDarkMode ? Colors.white70 : Colors.black54,
                     fontSize: 14,
@@ -180,21 +222,21 @@ class _OnboardingTutorialPageState extends State<OnboardingTutorialPage> {
                 Expanded(
                   child: PageView.builder(
                     controller: _pageController,
-                    itemCount: _steps.length,
+                    itemCount: steps.length,
                     onPageChanged: (index) {
                       setState(() {
                         _currentPage = index;
                       });
                     },
                     itemBuilder: (context, index) {
-                      final step = _steps[index];
+                      final step = steps[index];
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 18),
                         child: _TutorialCard(
                           step: step,
                           isDarkMode: isDarkMode,
                           pageNumber: index + 1,
-                          totalPages: _steps.length,
+                          totalPages: steps.length,
                         ),
                       );
                     },
@@ -203,7 +245,7 @@ class _OnboardingTutorialPageState extends State<OnboardingTutorialPage> {
                 const SizedBox(height: 16),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(_steps.length, (index) {
+                  children: List.generate(steps.length, (index) {
                     final isActive = index == _currentPage;
                     return AnimatedContainer(
                       duration: const Duration(milliseconds: 220),
@@ -213,7 +255,7 @@ class _OnboardingTutorialPageState extends State<OnboardingTutorialPage> {
                       decoration: BoxDecoration(
                         color:
                             isActive
-                                ? _steps[_currentPage].accentColor
+                                ? steps[_currentPage].accentColor
                                 : (isDarkMode
                                     ? Colors.white24
                                     : Colors.black12),
@@ -223,7 +265,7 @@ class _OnboardingTutorialPageState extends State<OnboardingTutorialPage> {
                   }),
                 ),
                 const SizedBox(height: 18),
-                if (_currentPage == _steps.length - 1 && widget.showAuthActions)
+                if (_currentPage == steps.length - 1 && widget.showAuthActions)
                   Column(
                     children: [
                       SizedBox(
@@ -234,14 +276,17 @@ class _OnboardingTutorialPageState extends State<OnboardingTutorialPage> {
                               horizontal: 26,
                               vertical: 14,
                             ),
-                            backgroundColor: _steps[_currentPage].accentColor,
+                            backgroundColor: steps[_currentPage].accentColor,
                             foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
                             ),
                           ),
                           onPressed: _goToSignIn,
-                          child: const Text('Se connecter avec mon numéro'),
+                          child: Text(
+                            l10n?.onboardingConnectPhone ??
+                                'Se connecter avec mon numéro',
+                          ),
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -253,13 +298,18 @@ class _OnboardingTutorialPageState extends State<OnboardingTutorialPage> {
                               horizontal: 26,
                               vertical: 14,
                             ),
-                            side: BorderSide(color: _steps[_currentPage].accentColor),
+                            side: BorderSide(
+                              color: steps[_currentPage].accentColor,
+                            ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
                             ),
                           ),
                           onPressed: _goToRecoverAccount,
-                          child: const Text('Récupérer mon compte avec un numéro'),
+                          child: Text(
+                            l10n?.onboardingRecoverPhone ??
+                                'Récupérer mon compte avec un numéro',
+                          ),
                         ),
                       ),
                     ],
@@ -276,9 +326,10 @@ class _OnboardingTutorialPageState extends State<OnboardingTutorialPage> {
                             );
                           },
                           child: Text(
-                            'Retour',
+                            l10n?.onboardingBtnBack ?? 'Retour',
                             style: TextStyle(
-                              color: isDarkMode ? Colors.white70 : Colors.black54,
+                              color:
+                                  isDarkMode ? Colors.white70 : Colors.black54,
                             ),
                           ),
                         )
@@ -291,14 +342,14 @@ class _OnboardingTutorialPageState extends State<OnboardingTutorialPage> {
                             horizontal: 26,
                             vertical: 14,
                           ),
-                          backgroundColor: _steps[_currentPage].accentColor,
+                          backgroundColor: steps[_currentPage].accentColor,
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),
                         ),
                         onPressed: () {
-                          if (_currentPage == _steps.length - 1) {
+                          if (_currentPage == steps.length - 1) {
                             _completeTutorial();
                           } else {
                             _pageController.nextPage(
@@ -308,9 +359,9 @@ class _OnboardingTutorialPageState extends State<OnboardingTutorialPage> {
                           }
                         },
                         child: Text(
-                          _currentPage == _steps.length - 1
-                              ? 'Commencer'
-                              : 'Suivant',
+                          _currentPage == steps.length - 1
+                              ? (l10n?.onboardingBtnStart ?? 'Commencer')
+                              : (l10n?.onboardingBtnNext ?? 'Suivant'),
                         ),
                       ),
                     ],
@@ -327,12 +378,14 @@ class _OnboardingTutorialPageState extends State<OnboardingTutorialPage> {
 class _TutorialStep {
   final String title;
   final String description;
+  final String hint;
   final IconData icon;
   final Color accentColor;
 
   const _TutorialStep({
     required this.title,
     required this.description,
+    required this.hint,
     required this.icon,
     required this.accentColor,
   });
@@ -437,7 +490,7 @@ class _TutorialCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
-                _buildHintFor(step.title),
+                step.hint,
                 style: TextStyle(color: mutedColor, height: 1.35),
               ),
             ),
@@ -445,24 +498,5 @@ class _TutorialCard extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  String _buildHintFor(String title) {
-    if (title.contains('Bienvenue')) {
-      return 'Vous pouvez revenir ici plus tard depuis les paramètres si vous voulez revoir les écrans.';
-    }
-    if (title.contains('journées')) {
-      return 'Essayez de démarrer par une journée simple : une phrase suffit pour commencer.';
-    }
-    if (title.contains('souvenirs')) {
-      return 'Les souvenirs servent à conserver les moments importants et à les retrouver facilement.';
-    }
-    if (title.contains('autobiographie')) {
-      return 'L’option autobiographie automatique s’appuie sur ce que vous écrivez pour construire un récit plus long et plus cohérent.';
-    }
-    if (title.contains('amis')) {
-      return 'Ajoutez des amis pour partager ce que vous voulez montrer, tout en gardant le contrôle sur votre confidentialité.';
-    }
-    return 'Les paramètres servent aussi à relancer le tutoriel ou à demander un redémarrage après certains changements.';
   }
 }

@@ -15,6 +15,7 @@ class SouvenirModel {
   final int noteQualite;
   int qualiteDeVieActuelle;
   final List<String> photoUrls; // CHANGEMENT ICI: N'est plus nullable (List<String>?)
+  final List<String> videoUrls;
 
   final bool isRepost;
   final String? repostedFromUserId;
@@ -31,6 +32,7 @@ class SouvenirModel {
     required this.noteQualite,
     this.qualiteDeVieActuelle = 50,
     this.photoUrls = const [], // CHANGEMENT ICI: Valeur par défaut liste vide
+    this.videoUrls = const [],
     this.isRepost = false,
     this.repostedFromUserId,
     this.repostedFromUserName,
@@ -58,6 +60,12 @@ class SouvenirModel {
     print('[MODEL] Liste finale des URLs après parsing: $parsedPhotoUrls');
     // --- FIN DES PRINTS ---
 
+    List<String> parsedVideoUrls = [];
+    final dynamic videoUrlsFromDb = data['videoUrls'];
+    if (videoUrlsFromDb is List) {
+      parsedVideoUrls = List<String>.from(videoUrlsFromDb.whereType<String>());
+    }
+
     return SouvenirModel(
       id: doc.id,
       userId: data['userId'] ?? '',
@@ -73,6 +81,7 @@ class SouvenirModel {
 
       // On utilise notre variable parsée et vérifiée
       photoUrls: parsedPhotoUrls,
+      videoUrls: parsedVideoUrls,
 
       isRepost: data['isRepost'] ?? false,
       repostedFromUserId: data['repostedFromUserId'],
@@ -92,6 +101,7 @@ class SouvenirModel {
       'cardColor': cardColor,
       'qualiteDeVieActuelle': qualiteDeVieActuelle,
       'photoUrls': photoUrls,
+      'videoUrls': videoUrls,
       'isRepost': isRepost,
       'repostedFromUserId': repostedFromUserId,
       'repostedFromUserName': repostedFromUserName,

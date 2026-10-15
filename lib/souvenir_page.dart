@@ -1,9 +1,10 @@
-﻿// souvenir_page.dart
+// souvenir_page.dart
 
 import 'dart:io';
 import 'dart:typed_data'; // Pour les images web
 import 'package:flutter/foundation.dart' show kIsWeb; // Pour les images web
 import 'package:flutter/material.dart';
+import 'l10n/app_localizations.dart';
 import 'package:intl/intl.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fbAuth;
@@ -12,18 +13,13 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'souvenir_model.dart';
-import 'package:http/http.dart' as http; // AJOUTÉ : Importation nécessaire pour les appels API
-import 'dart:convert'; // AJOUTÉ : Importation nécessaire pour encoder/décoder le JSON
+import 'dart:convert';
 import 'home_page.dart' show getUserSubscriptionData, showVipPromotionPopup;
-import 'ai_model_selector.dart';
 import 'theme_manager.dart';
+import 'services/ai_service.dart';
 
 // Importez votre HomeBarrePage si vous y naviguez après la sauvegarde
 import 'main.dart'; // Assurez-vous que cette importation est correcte
-
-// AJOUTÉ : Clé API nécessaire pour l'analyse des éléments intéressants.
-// (À NE PAS LAISSER EN DUR EN PRODUCTION !)
-const String DEEPSEEK_API_KEY = 'HA2RvSG1u7aE7u78yXd1UqnBuMY6VV70';
 
 
 class SouvenirPage extends StatefulWidget {
@@ -72,26 +68,39 @@ class _SouvenirPageState extends State<SouvenirPage> {
       'bleu': Colors.blue, 'vert': Colors.green, 'rouge': Colors.red,
       'orange': Colors.orange, 'jaune': Colors.yellow, 'violet': Colors.purple, 'rose': Colors.pink, 'blanc': Colors.grey.shade300
     };
+    final premiumColors = {'orange', 'jaune', 'violet', 'rose', 'blanc'};
 
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Couleur de cette publication'),
+        title: Text(AppLocalizations.of(context)?.postColorDialogTitle ?? 'Couleur de cette publication'),
         content: Wrap(
           spacing: 12, runSpacing: 12,
           children: colors.keys.map((String key) {
+            final isPremium = premiumColors.contains(key);
             return GestureDetector(
               onTap: () {
-                setState(() => _selectedCardColor = key);
-                Navigator.pop(context);
+                if (isPremium && !_isVip) {
+                  showVipPromotionPopup(context, 'Couleurs Premium');
+                } else {
+                  setState(() => _selectedCardColor = key);
+                  Navigator.pop(context);
+                }
               },
-              child: Container(
-                width: 40, height: 40,
-                decoration: BoxDecoration(
-                  color: colors[key],
-                  shape: BoxShape.circle,
-                  border: Border.all(color: _selectedCardColor == key ? Colors.black : Colors.transparent, width: 3),
-                ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Container(
+                    width: 40, height: 40,
+                    decoration: BoxDecoration(
+                      color: colors[key],
+                      shape: BoxShape.circle,
+                      border: Border.all(color: _selectedCardColor == key ? Colors.black : Colors.transparent, width: 3),
+                    ),
+                  ),
+                  if (isPremium && !_isVip)
+                    const Icon(Icons.lock, color: Colors.white, size: 16),
+                ],
               ),
             );
           }).toList(),
@@ -102,7 +111,7 @@ class _SouvenirPageState extends State<SouvenirPage> {
               setState(() => _selectedCardColor = null);
               Navigator.pop(context);
             },
-            child: const Text("Suivre le paramètre global"),
+            child: Text(AppLocalizations.of(context)?.postColorFollowGlobal ?? "Suivre le paramètre global"),
           )
         ],
       ),
@@ -190,14 +199,14 @@ class _SouvenirPageState extends State<SouvenirPage> {
                 Icon(Icons.info_outline, color: Colors.amber.shade800),
                 const SizedBox(width: 8),
                 Text(
-                  "Limite quotidienne atteinte",
+                  AppLocalizations.of(context)?.dailyLimitReachedTitle ?? "Limite quotidienne atteinte",
                   style: TextStyle(fontWeight: FontWeight.bold, color: Colors.amber.shade900),
                 ),
               ],
             ),
             const SizedBox(height: 8),
             Text(
-              "L'analyse de ce souvenir pour votre autobiographie ne sera pas prise en compte.",
+              AppLocalizations.of(context)?.dailyLimitReachedSouvenirDesc ?? "L'analyse de ce souvenir pour votre autobiographie ne sera pas prise en compte.",
               style: TextStyle(color: isDarkMode ? Colors.white70 : Colors.black87),
             ),
             const SizedBox(height: 8),
@@ -206,7 +215,7 @@ class _SouvenirPageState extends State<SouvenirPage> {
               children: [
                 TextButton(
                   onPressed: () => _showAnalysisInfoDialog(isDarkMode),
-                  child: Text("En savoir plus", style: TextStyle(color: Colors.amber.shade900)),
+                  child: Text(AppLocalizations.of(context)?.learnMoreBtn ?? "En savoir plus", style: TextStyle(color: Colors.amber.shade900)),
                 ),
                 ElevatedButton(
                   onPressed: () {
@@ -217,7 +226,7 @@ class _SouvenirPageState extends State<SouvenirPage> {
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                   ),
-                  child: const Text("Devenir VIP"),
+                  child: Text(AppLocalizations.of(context)?.becomeVipBtn ?? "Devenir VIP"),
                 ),
               ],
             )
@@ -232,15 +241,16 @@ class _SouvenirPageState extends State<SouvenirPage> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text("Analyse des souvenirs"),
-        content: const Text(
+        title: Text(AppLocalizations.of(context)?.souvenirAnalysisDialogTitle ?? "Analyse des souvenirs"),
+        content: Text(
+            AppLocalizations.of(context)?.souvenirAnalysisDialogContent ??
             "Chaque jour, votre premier souvenir est analysé par notre IA pour enrichir automatiquement votre autobiographie et affiner votre niveau de vie.\n\n"
                 "Les membres VIP bénéficient de l'analyse de TOUS leurs souvenirs, sans limite quotidienne."
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text("Compris"),
+            child: Text(AppLocalizations.of(context)?.understoodBtn ?? "Compris"),
           ),
         ],
       ),
@@ -410,7 +420,7 @@ class _SouvenirPageState extends State<SouvenirPage> {
         setState(() => _displayImages.addAll(pickedFiles)); // Add XFile objects
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Erreur lors de la sélection d'images: $e")));
+      final errPrefix = AppLocalizations.of(context)?.imageSelectionError ?? "Erreur lors de la sélection d'images :"; ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("$errPrefix $e")));
     }
   }
 
@@ -443,7 +453,7 @@ class _SouvenirPageState extends State<SouvenirPage> {
 
     if (currentUser == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Vous n'êtes pas connecté.")),
+        SnackBar(content: Text(AppLocalizations.of(context)?.youAreNotConnected ?? "Vous n'êtes pas connecté.")),
       );
       setState(() => _isLoading = false);
       return;
@@ -514,7 +524,7 @@ class _SouvenirPageState extends State<SouvenirPage> {
           await prefs.setString('lastSouvenirAnalysisDate', todayStr);
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Éléments intéressants extraits pour aujourd\'hui !')),
+              SnackBar(content: Text(AppLocalizations.of(context)?.interestingElementsExtracted ?? 'Éléments intéressants extraits pour aujourd\'hui !')),
             );
           }
         } else {
@@ -522,7 +532,7 @@ class _SouvenirPageState extends State<SouvenirPage> {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: const Text('Limite quotidienne atteinte pour l\'extraction d\'éléments. Devenez VIP pour un accès illimité !'),
+                content: Text(AppLocalizations.of(context)?.dailyLimitExtractionVipPrompt ?? 'Limite quotidienne atteinte pour l\'extraction d\'éléments. Devenez VIP pour un accès illimité !'),
                 action: SnackBarAction(
                   label: 'Devenir VIP',
                   onPressed: () => showVipPromotionPopup(context, "Extraction d'éléments"),
@@ -541,7 +551,7 @@ class _SouvenirPageState extends State<SouvenirPage> {
       }
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Souvenir sauvegardé !'), backgroundColor: Colors.green));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)?.souvenirSavedSuccess ?? 'Souvenir sauvegardé !'), backgroundColor: Colors.green));
         // MODIFIÉ : On renvoie 'true' pour indiquer que la sauvegarde a réussi.
         // On suppose que la page souvenir a été ouverte avec push(), donc on utilise pop().
         if (Navigator.canPop(context)) {
@@ -609,20 +619,14 @@ class _SouvenirPageState extends State<SouvenirPage> {
 
     print('Début de l\'analyse du souvenir pour catégorisation...');
 
-    const url = 'https://api.deepinfra.com/v1/openai/chat/completions';
     try {
-      final response = await http.post(
-        Uri.parse(url),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $DEEPSEEK_API_KEY',
-        },
-        body: jsonEncode({
-          'model': await resolveAiModel(),
-          'messages': [
-            {
-              'role': 'user',
-              'content': '''Analyse ce texte et extrais les éléments intéressants qui pourraient être expliqués dans une biographie.
+      final elementsTextRaw = await AiService.generateCompletion(
+        actionType: 'souvenir_analysis',
+        maxTokens: 500,
+        messages: [
+          {
+            'role': 'user',
+            'content': '''Analyse ce texte et extrais les éléments intéressants qui pourraient être expliqués dans une biographie.
           Pour chaque élément, détermine une catégorie thématique générale (comme "amis", "travail", "famille", "loisirs", "santé", "voyage", "éducation", "événements").
           Utilise uniquement des mots simples et des catégories générales.
           Réponds STRICTEMENT au format JSON suivant, sans aucun texte supplémentaire, ni préambule, ni postface. Assure-toi que la liste 'elements' est toujours présente, même vide:
@@ -636,17 +640,12 @@ class _SouvenirPageState extends State<SouvenirPage> {
             ]
           }
 
-          Texte à analyser : $texte'''
-            }
-          ],
-          'max_tokens': 500,
-        }),
+          Texte à analyser : $texte''',
+          },
+        ],
       );
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        String elementsText = data['choices']?[0]['message']['content']?.toString() ?? '';
-        elementsText = elementsText.trim().replaceAll(RegExp(r'^```json\s*|\s*```$'), '');
+      String elementsText = elementsTextRaw.trim().replaceAll(RegExp(r'^```json\s*|\s*```$'), '');
 
         Map<String, dynamic>? parsedElements;
         try {
@@ -720,9 +719,6 @@ class _SouvenirPageState extends State<SouvenirPage> {
           }
           print('$elementsTraites éléments intéressants du souvenir ont été enregistrés.');
         }
-      } else {
-        print('Erreur API lors de l\'extraction des éléments : ${response.body}');
-      }
     } catch (e) {
       print('Erreur globale lors de l\'enregistrement des éléments intéressants : $e');
     }
@@ -733,20 +729,13 @@ class _SouvenirPageState extends State<SouvenirPage> {
     fbAuth.User? currentUser = fbAuth.FirebaseAuth.instance.currentUser;
     if (currentUser == null || texte.isEmpty) return;
     debugPrint('[THEME_CLASSIFY] ── Début classification souvenir $souvenirId (${texte.length} chars) ──');
-    const url = 'https://api.deepinfra.com/v1/openai/chat/completions';
     try {
-      final response = await http.post(
-        Uri.parse(url),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $DEEPSEEK_API_KEY',
-        },
-        body: jsonEncode({
-          'model': await resolveAiModel(),
-          'messages': [
-            {
-              'role': 'user',
-              'content': '''Analyse ce texte de journal intime et extrait des passages spécifiques et significatifs. Pour chaque passage, attribue :
+      final rawResponse = await AiService.generateCompletion(
+        maxTokens: 1200,
+        messages: [
+          {
+            'role': 'user',
+            'content': '''Analyse ce texte de journal intime et extrait des passages spécifiques et significatifs. Pour chaque passage, attribue :
 - un thème principal en UN mot (ex: famille, travail, amour, santé, amis, loisirs, voyage, école, argent, spiritualité)
 - un sous-thème très précis et descriptif en 2-5 mots (ex: "relation difficile avec la mère", "nouveau travail et bonheur", "dispute amicale douloureuse", "malheur maternel", "réussite scolaire"). N\'hésite pas à créer de nombreux sous-thèmes différents et précis.
 
@@ -761,19 +750,12 @@ Réponds STRICTEMENT au format JSON suivant, sans aucun texte supplémentaire :
   ]
 }
 
-Texte à analyser : $texte'''
-            }
-          ],
-          'max_tokens': 1200,
-        }),
+Texte à analyser : $texte''',
+          },
+        ],
       );
-      debugPrint('[THEME_CLASSIFY] Réponse API: status=${response.statusCode}');
-      if (response.statusCode != 200) {
-        debugPrint('[THEME_CLASSIFY] ERREUR API souvenir: ${response.body}');
-        return;
-      }
-      final data = jsonDecode(utf8.decode(response.bodyBytes));
-      String raw = (data['choices']?[0]['message']['content'] as String? ?? '').trim();
+
+      String raw = rawResponse.trim();
       debugPrint('[THEME_CLASSIFY] Réponse brute IA: ${raw.length > 200 ? raw.substring(0, 200) : raw}');
       raw = raw.replaceAll(RegExp(r'^```json\s*|\s*```$'), '');
       final jsonMatch = RegExp(r'\{.*\}', dotAll: true).firstMatch(raw);
@@ -857,10 +839,11 @@ Texte à analyser : $texte'''
   }
 
   String _getQualiteLabel(SouvenirQualite qualite) {
+    final l10n = AppLocalizations.of(context);
     switch (qualite) {
-      case SouvenirQualite.nostalgie: return "Nostalgie";
-      case SouvenirQualite.jamaisOublie: return "Jamais Oublié";
-      case SouvenirQualite.bonheur: return "Bonheur";
+      case SouvenirQualite.nostalgie: return l10n?.qualiteNostalgie ?? "Nostalgie";
+      case SouvenirQualite.jamaisOublie: return l10n?.qualiteJamaisOublie ?? "Jamais Oublié";
+      case SouvenirQualite.bonheur: return l10n?.qualiteBonheur ?? "Bonheur";
     }
   }
 
@@ -941,7 +924,7 @@ Texte à analyser : $texte'''
                           decoration: InputDecoration(
                             labelText: "Que s'est-il passé ?",
                             labelStyle: TextStyle(color: isDarkMode ? Colors.white70 : Colors.grey.shade600),
-                            hintText: "Décrivez ce moment précieux (tapez @ pour mentionner)...",
+                            hintText: AppLocalizations.of(context)?.describePreciousMomentHint ?? "Décrivez ce moment précieux (tapez @ pour mentionner)...",
                             hintStyle: TextStyle(color: isDarkMode ? Colors.white38 : Colors.grey.shade400),
                             border: InputBorder.none,
                             icon: Icon(Icons.edit_note, color: isDarkMode ? Colors.white70 : Colors.grey.shade700),
@@ -980,7 +963,7 @@ Texte à analyser : $texte'''
                                 children: [
                                   Icon(Icons.calendar_today, size: 18, color: isDarkMode ? Colors.white70 : Colors.grey.shade700),
                                   const SizedBox(width: 10),
-                                  const Text('Date', style: TextStyle(fontSize: 13)),
+                                  Text(AppLocalizations.of(context)?.dateLabel ?? 'Date', style: const TextStyle(fontSize: 13)),
                                   const Spacer(),
                                   Text(
                                     DateFormat('dd MMM yyyy', 'fr_FR').format(_selectedDate),
@@ -997,7 +980,7 @@ Texte à analyser : $texte'''
                               children: [
                                 Icon(Icons.star, size: 18, color: isDarkMode ? Colors.white70 : Colors.grey.shade700),
                                 const SizedBox(width: 10),
-                                const Text('Qualité', style: TextStyle(fontSize: 13)),
+                                Text(AppLocalizations.of(context)?.qualityLabel ?? 'Qualité', style: const TextStyle(fontSize: 13)),
                                 const Spacer(),
                                 DropdownButton<SouvenirQualite>(
                                   value: _selectedQualite,
@@ -1023,7 +1006,7 @@ Texte à analyser : $texte'''
                               children: [
                                 Icon(Icons.tune, size: 18, color: isDarkMode ? Colors.white70 : Colors.grey.shade700),
                                 const SizedBox(width: 6),
-                                const Text('Intensité', style: TextStyle(fontSize: 13)),
+                                Text(AppLocalizations.of(context)?.intensityLabel ?? 'Intensité', style: const TextStyle(fontSize: 13)),
                                 Expanded(
                                   child: SliderTheme(
                                     data: SliderTheme.of(context).copyWith(
@@ -1065,10 +1048,10 @@ Texte à analyser : $texte'''
                           child: const CircularProgressIndicator(color: Colors.white, strokeWidth: 3),
                         )
                             : const Icon(Icons.save),
-                        label: Text(_isLoading ? 'Sauvegarde...' : 'Sauvegarder le Souvenir'),
+                        label: Text(_isLoading ? (AppLocalizations.of(context)?.savingProgress ?? 'Sauvegarde...') : (AppLocalizations.of(context)?.saveSouvenirBtn ?? 'Sauvegarder le Souvenir')),
                         style: ElevatedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 16),
-                          backgroundColor: Colors.green.shade700,
+                          backgroundColor: Colors.blue.shade700,
                           foregroundColor: Colors.white,
                           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -1100,7 +1083,7 @@ Texte à analyser : $texte'''
               color: _selectedCardColor != null 
                   ? Colors.blue
                   : (isDarkMode ? Colors.white70 : Colors.grey.shade700),
-              tooltip: 'Couleur de la publication',
+              tooltip: AppLocalizations.of(context)?.tooltipPostColor ?? 'Couleur de la publication',
             ),
             const Spacer(),
             Text(
@@ -1208,7 +1191,7 @@ Texte à analyser : $texte'''
               child: OutlinedButton.icon(
                 onPressed: _pickImages,
                 icon: const Icon(Icons.add_a_photo),
-                label: const Text("Ajouter des photos"),
+                label: Text(AppLocalizations.of(context)?.addPhotosOption ?? "Ajouter des photos"),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: isDarkMode ? Colors.white70 : Colors.black87,
                   side: BorderSide(color: isDarkMode ? Colors.white54 : Colors.grey.shade400),

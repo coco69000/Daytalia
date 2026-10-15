@@ -1,7 +1,11 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/services.dart';
+import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'dart:io';
@@ -15,10 +19,44 @@ import 'main.dart';
 import 'journee_model.dart';
 import 'souvenir_model.dart';
 import 'onboarding_tutorial_page.dart';
+import 'theme_manager.dart';
+import 'l10n/app_localizations.dart';
+import 'services/legal_service.dart';
 
-// NOTE: Pense à importer tes pages d'édition si tu veux que les boutons "Modifier" marchent
-// import 'journee_page.dart';
-// import 'souvenir_page.dart';
+const Map<String, String> kSupportedLanguages = {
+  'fr': 'Français',
+  'en': 'English',
+  'es': 'Español',
+  'de': 'Deutsch',
+  'it': 'Italiano',
+  'pt': 'Português',
+  'nl': 'Nederlands',
+  'ru': 'Русский',
+  'pl': 'Polski',
+  'uk': 'Українська',
+  'sv': 'Svenska',
+  'da': 'Dansk',
+  'nb': 'Norsk (Bokmål)',
+  'fi': 'Suomi',
+  'el': 'Ελληνικά',
+  'cs': 'Čeština',
+  'ro': 'Română',
+  'hu': 'Magyar',
+  'tr': 'Türkçe',
+  'bg': 'Български',
+  'hr': 'Hrvatski',
+  'sr': 'Српски',
+  'sk': 'Slovenčina',
+  'lt': 'Lietuvių',
+  'lv': 'Latviešu',
+  'et': 'Eesti',
+  'sl': 'Slovenščina',
+  'sq': 'Shqip',
+  'bs': 'Bosanski',
+  'mk': 'Македонски',
+  'is': 'Íslenska',
+  'ca': 'Català',
+};
 
 // Structures de données pour les options (utilisées dans la personnalisation)
 class _ColorOption {
@@ -68,8 +106,113 @@ class _ProfilePageState extends State<ProfilePage> {
   // Préférences
   Brightness _appBrightness = Brightness.light;
   String _iaPreference = 'ressenti';
-  String _selectedLanguage = 'Français';
+  String _selectedLanguage = 'fr';
   bool _profileCardBlurEnabled = false;
+
+  String _normalizeLangCode(String lang) {
+    final l = lang.trim().toLowerCase();
+    switch (l) {
+      case 'français':
+      case 'fr':
+        return 'fr';
+      case 'english':
+      case 'en':
+        return 'en';
+      case 'español':
+      case 'es':
+        return 'es';
+      case 'deutsch':
+      case 'de':
+        return 'de';
+      case 'italiano':
+      case 'it':
+        return 'it';
+      case 'português':
+      case 'pt':
+        return 'pt';
+      case 'nederlands':
+      case 'nl':
+        return 'nl';
+      case 'русский':
+      case 'ru':
+        return 'ru';
+      case 'polski':
+      case 'pl':
+        return 'pl';
+      case 'українська':
+      case 'uk':
+        return 'uk';
+      case 'svenska':
+      case 'sv':
+        return 'sv';
+      case 'dansk':
+      case 'da':
+        return 'da';
+      case 'norsk':
+      case 'nb':
+      case 'no':
+        return 'nb';
+      case 'suomi':
+      case 'fi':
+        return 'fi';
+      case 'ελληνικά':
+      case 'el':
+        return 'el';
+      case 'čeština':
+      case 'cs':
+        return 'cs';
+      case 'română':
+      case 'ro':
+        return 'ro';
+      case 'magyar':
+      case 'hu':
+        return 'hu';
+      case 'türkçe':
+      case 'tr':
+        return 'tr';
+      case 'български':
+      case 'bg':
+        return 'bg';
+      case 'hrvatski':
+      case 'hr':
+        return 'hr';
+      case 'српски':
+      case 'sr':
+        return 'sr';
+      case 'slovenčina':
+      case 'sk':
+        return 'sk';
+      case 'lietuvių':
+      case 'lt':
+        return 'lt';
+      case 'latviešu':
+      case 'lv':
+        return 'lv';
+      case 'eesti':
+      case 'et':
+        return 'et';
+      case 'slovenščina':
+      case 'sl':
+        return 'sl';
+      case 'shqip':
+      case 'sq':
+        return 'sq';
+      case 'bosanski':
+      case 'bs':
+        return 'bs';
+      case 'македонски':
+      case 'mk':
+        return 'mk';
+      case 'íslenska':
+      case 'is':
+        return 'is';
+      case 'català':
+      case 'ca':
+        return 'ca';
+      default:
+        return kSupportedLanguages.containsKey(l) ? l : 'fr';
+    }
+  }
 
   // État
   bool _isEditingBio = false;
@@ -105,7 +248,8 @@ class _ProfilePageState extends State<ProfilePage> {
         _appBrightness =
             WidgetsBinding.instance.platformDispatcher.platformBrightness;
       }
-      _selectedLanguage = prefs.getString('selectedLanguage') ?? 'Français';
+      final rawLang = prefs.getString('selectedLanguage') ?? 'fr';
+      _selectedLanguage = _normalizeLangCode(rawLang);
       _profileCardBlurEnabled =
           prefs.getBool('profileCardBlurEnabled') ?? false;
     });
@@ -113,12 +257,28 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _loadUserProfile() async {
     try {
-      DocumentSnapshot userDoc =
-          await _firestore.collection('users').doc(_currentUser.uid).get();
+      final userDocFuture =
+          _firestore.collection('users').doc(_currentUser.uid).get();
+      final friendsSnapFuture = _firestore
+          .collection('friends')
+          .where('users', arrayContains: _currentUser.uid)
+          .get();
+
+      final results = await Future.wait([userDocFuture, friendsSnapFuture]);
       if (!mounted) return;
 
+      final userDoc = results[0] as DocumentSnapshot;
+      final friendsSnap = results[1] as QuerySnapshot;
+
       final data = userDoc.data() as Map<String, dynamic>? ?? {};
-      final friendsList = List<String>.from(data['friends'] ?? []);
+
+      final List<String> myFriendsList = [];
+      for (var doc in friendsSnap.docs) {
+        final users = List<String>.from(doc.get('users') ?? []);
+        final friendId =
+            users.firstWhere((id) => id != _currentUser.uid, orElse: () => '');
+        if (friendId.isNotEmpty) myFriendsList.add(friendId);
+      }
 
       final String fullName = data['name'] ?? '';
       final String firstName =
@@ -128,16 +288,17 @@ class _ProfilePageState extends State<ProfilePage> {
         _name = firstName;
         _username = data['username'] ?? '';
         _bio = data['bio'] ?? '';
-        _profileImageUrl = data['profileImageUrl'] ?? '';
+        _profileImageUrl =
+            data['profileImageUrl'] ?? data['profilePicUrl'] ?? '';
         _isVip = data['isVip'] ?? false;
         _profileCardBlurEnabled = data['profileCardBlurEnabled'] ?? false;
         _likeCount = data['likeCount'] ?? 0;
         _bioController.text = _bio;
-        _myFriends = friendsList;
-        _friendCount = friendsList.length;
+        _myFriends = myFriendsList;
+        _friendCount = myFriendsList.length; // Nombre d'amis exact
       });
     } catch (e) {
-      print('Erreur de chargement du profil : $e');
+      debugPrint('Erreur de chargement du profil : $e');
     }
   }
 
@@ -157,11 +318,25 @@ class _ProfilePageState extends State<ProfilePage> {
       });
 
       List<dynamic> pinnedJourneeData = data['pinnedJournees'] ?? [];
-      _pinnedJournees = List.generate(_totalPinSlots, (i) {
-        return i < pinnedJourneeData.length && pinnedJourneeData[i] != null
-            ? Map<String, dynamic>.from(pinnedJourneeData[i])
-            : null;
-      });
+      final filteredJournees = await Future.wait(
+        List.generate(_totalPinSlots, (i) async {
+          if (i >= pinnedJourneeData.length || pinnedJourneeData[i] == null) {
+            return null;
+          }
+
+          final item = Map<String, dynamic>.from(pinnedJourneeData[i]);
+          final itemId = item['id']?.toString();
+          if (itemId == null || itemId.isEmpty) {
+            return null;
+          }
+
+          final journeeDoc =
+              await _firestore.collection('journees').doc(itemId).get();
+          return journeeDoc.exists ? item : null;
+        }),
+      );
+
+      _pinnedJournees = filteredJournees;
 
       setState(() {});
     } catch (e) {
@@ -203,7 +378,7 @@ class _ProfilePageState extends State<ProfilePage> {
         });
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('Photo mise à jour!')));
+        ).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)?.photoUpdated ?? 'Photo mise à jour !')));
       }
     } catch (e) {
       print('Erreur d\'upload : $e');
@@ -227,7 +402,7 @@ class _ProfilePageState extends State<ProfilePage> {
         });
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('Bio mise à jour!')));
+        ).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)?.bioUpdated ?? 'Bio mise à jour !')));
       }
     } catch (e) {
       print('Erreur mise à jour bio : $e');
@@ -886,11 +1061,11 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
           actions: [
             TextButton(
-              child: const Text('Annuler'),
+              child: Text(AppLocalizations.of(context)?.cancel ?? 'Annuler'),
               onPressed: () => Navigator.of(context).pop(null),
             ),
             ElevatedButton(
-              child: const Text('Valider'),
+              child: Text(AppLocalizations.of(context)?.confirmBtn ?? 'Valider'),
               onPressed: () {
                 Navigator.of(
                   context,
@@ -927,7 +1102,7 @@ class _ProfilePageState extends State<ProfilePage> {
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Éléments épinglés mis à jour!')),
+          SnackBar(content: Text(AppLocalizations.of(context)?.pinnedItemsUpdated ?? 'Éléments épinglés mis à jour !')),
         );
       }
     } catch (e) {
@@ -997,13 +1172,13 @@ class _ProfilePageState extends State<ProfilePage> {
           final isDarkMode = Theme.of(context).brightness == Brightness.dark;
           return AlertDialog(
             backgroundColor: isDarkMode ? Colors.grey[850] : Colors.white,
-            title: const Text('Personnes qui ont aimé votre profil'),
+            title: Text(AppLocalizations.of(context)?.peopleWhoLikedProfile ?? 'Personnes qui ont aimé votre profil'),
             content: SizedBox(
               width: double.maxFinite,
               child:
                   likers.isEmpty
-                      ? const Center(
-                        child: Text("Personne n'a encore aimé votre profil."),
+                      ? Center(
+                        child: Text(AppLocalizations.of(context)?.noOneLikedYet ?? "Personne n'a encore aimé votre profil."),
                       )
                       : ListView.builder(
                         shrinkWrap: true,
@@ -1046,7 +1221,7 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
             actions: [
               TextButton(
-                child: const Text('Fermer'),
+                child: Text(AppLocalizations.of(context)?.close ?? 'Fermer'),
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ],
@@ -1063,98 +1238,123 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
+  Future<void> _manageSubscription() async {
+    final uri = Uri.parse('https://play.google.com/store/account/subscriptions?package=com.parrel.daytalia');
+    try {
+      if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        await launchUrl(Uri.parse('https://play.google.com/store/account/subscriptions'), mode: LaunchMode.externalApplication);
+      }
+    } catch (e) {
+      debugPrint("Impossible d'ouvrir les abonnements Google Play: $e");
+    }
+  }
+
   void _showVipSubscriptionDialog() {
     showDialog(
       context: context,
       builder: (context) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
-          ),
-          title: Row(
-            children: [
-              Icon(Icons.star, color: Colors.amber.shade700),
-              const SizedBox(width: 10),
-              const Text("Devenez VIP !"),
-            ],
-          ),
-          content: SingleChildScrollView(
-            child: ListBody(
-              children: <Widget>[
-                const Text(
-                  "Débloquez tout le potentiel de Daytalia avec le statut VIP :",
-                ),
-                const SizedBox(height: 10),
-                _buildVipAdvantage(
-                  Icons.auto_awesome,
-                  "Analyse IA illimitée de votre niveau de vie.",
-                ),
-                _buildVipAdvantage(
-                  Icons.auto_stories,
-                  "Accès à un modèle IA plus intelligent (Gemini 2.5 Flash) pour toutes les fonctionnalités IA, y compris l'autobiographie.",
-                ),
-                _buildVipAdvantage(
-                  Icons.autorenew,
-                  "Poster automatiquement les journées en souvenir IA.",
-                ),
-                _buildVipAdvantage(
-                  Icons.psychology,
-                  "Conseils de l'IA sur vos journées.",
-                ),
-                _buildVipAdvantage(
-                  Icons.compare_arrows,
-                  "Accès à la fonctionnalité 'Journées Similaires'.",
-                ),
-                _buildVipAdvantage(
-                  Icons.text_snippet,
-                  "Extraction illimitée des éléments intéressants pour vos souvenirs.",
-                ),
-                _buildVipAdvantage(
-                  Icons.palette,
-                  "Options de personnalisation exclusives (couleurs, formes, animations).",
-                ),
-              ],
-            ),
-          ),
-          actions: <Widget>[
-            TextButton(
-              child: const Text('Plus tard'),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.amber.shade800,
-              ),
-              child: Text(_isVip ? 'Se désabonner' : 'S\'abonner'),
-              onPressed: () async {
-                bool newVipStatus = !_isVip;
-                await _firestore
-                    .collection('users')
-                    .doc(_currentUser.uid)
-                    .update({'isVip': newVipStatus});
-                if (mounted) {
-                  setState(() {
-                    _isVip = newVipStatus;
-                  });
-                  Navigator.of(context).pop();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        newVipStatus
-                            ? "Bienvenue chez les VIP !"
-                            : "Votre abonnement a été annulé.",
-                      ),
-                      backgroundColor:
-                          newVipStatus ? Colors.green : Colors.orange,
-                    ),
-                  );
-                }
-              },
-            ),
-          ],
+        return _VipSubscriptionDialog(
+          isVip: _isVip,
+          onBuySubscription: _buyVipSubscription,
+          onRestorePurchases: _restorePurchases,
+          onManageSubscription: _manageSubscription,
         );
       },
     );
+  }
+
+  Future<void> _restorePurchases() async {
+    try {
+      final customerInfo = await Purchases.restorePurchases();
+      final isVip = customerInfo.entitlements.all["daytalia_vip"]?.isActive == true ||
+                    customerInfo.entitlements.all["vip"]?.isActive == true ||
+                    customerInfo.activeSubscriptions.isNotEmpty;
+
+      if (isVip) {
+        final user = FirebaseAuth.instance.currentUser;
+        if (user != null) {
+          await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
+            'isVip': true,
+          }).catchError((_) {});
+        }
+        if (mounted) {
+          setState(() => _isVip = true);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Achats restaurés avec succès ! ✨'), backgroundColor: Colors.green),
+          );
+        }
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Aucun abonnement actif trouvé à restaurer.')),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erreur lors de la restauration : $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
+  Future<void> _buyVipSubscription([Package? packageToBuy]) async {
+    try {
+      Package? package = packageToBuy;
+      if (package == null) {
+        Offerings offerings = await Purchases.getOfferings();
+        if (offerings.current != null && offerings.current!.availablePackages.isNotEmpty) {
+          package = offerings.current!.annual ?? offerings.current!.availablePackages.first;
+        }
+      }
+
+      if (package != null) {
+        final purchaseResult = await Purchases.purchasePackage(package);
+        CustomerInfo customerInfo = purchaseResult.customerInfo;
+
+        final isVip = customerInfo.entitlements.all["daytalia_vip"]?.isActive == true ||
+                      customerInfo.entitlements.all["vip"]?.isActive == true ||
+                      customerInfo.activeSubscriptions.isNotEmpty;
+
+        if (isVip) {
+          final user = FirebaseAuth.instance.currentUser;
+          if (user != null) {
+            await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
+              'isVip': true,
+            }).catchError((_) {});
+          }
+
+          if (mounted) {
+            setState(() => _isVip = true);
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text("Félicitations ! Vous êtes maintenant membre VIP ✨"),
+                backgroundColor: Colors.green,
+              ),
+            );
+          }
+        }
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("Abonnement en cours de synchronisation avec Google Play...")),
+          );
+        }
+      }
+    } catch (e) {
+      if (e is PlatformException) {
+        final errorCode = PurchasesErrorHelper.getErrorCode(e);
+        if (errorCode == PurchasesErrorCode.purchaseCancelledError) {
+          return;
+        }
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Achat annulé ou erreur : $e")),
+        );
+      }
+    }
   }
 
   void _showVipPopup() {
@@ -1174,22 +1374,23 @@ class _ProfilePageState extends State<ProfilePage> {
             children: [
               Icon(Icons.star, color: Colors.amber.shade700),
               const SizedBox(width: 10),
-              const Text("Option VIP"),
+              Text(AppLocalizations.of(context)?.vipOptionTitle ?? "Option VIP"),
             ],
           ),
-          content: const Text(
-            "Cette option est réservée aux membres VIP. Appuyez sur 'Devenir VIP' pour en savoir plus.",
+          content: Text(
+            AppLocalizations.of(context)?.vipOptionContent ??
+                "Cette option est réservée aux membres VIP. Appuyez sur 'Devenir VIP' pour en savoir plus.",
           ),
           actions: <Widget>[
             TextButton(
-              child: const Text('OK'),
+              child: Text(AppLocalizations.of(context)?.ok ?? 'OK'),
               onPressed: () => Navigator.of(dialogContext).pop(),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.amber.shade800,
               ),
-              child: const Text('Devenir VIP'),
+              child: Text(AppLocalizations.of(context)?.becomeVip ?? 'Devenir VIP'),
               onPressed: () {
                 Navigator.of(dialogContext).pop();
                 if (Navigator.of(context).canPop()) {
@@ -1303,7 +1504,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                 ),
                 Text(
-                  'Amis',
+                  AppLocalizations.of(context)?.friends ?? 'Amis',
                   style: TextStyle(
                     color: isDarkMode ? Colors.white70 : Colors.black87,
                   ),
@@ -1328,7 +1529,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       const Icon(Icons.favorite, color: Colors.pink, size: 16),
                       const SizedBox(width: 4),
                       Text(
-                        'J\'aime',
+                        AppLocalizations.of(context)?.likes ?? 'J\'aime',
                         style: TextStyle(
                           color: isDarkMode ? Colors.white70 : Colors.black87,
                         ),
@@ -1359,7 +1560,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     child: TextField(
                       controller: _bioController,
                       decoration: InputDecoration(
-                        hintText: 'Entrez votre bio',
+                        hintText: AppLocalizations.of(context)?.enterBioHint ?? 'Entrez votre bio',
                         hintStyle: TextStyle(color: hintColor),
                         enabledBorder: UnderlineInputBorder(
                           borderSide: BorderSide(
@@ -1395,7 +1596,9 @@ class _ProfilePageState extends State<ProfilePage> {
                 children: [
                   Flexible(
                     child: Text(
-                      _bio.isEmpty ? 'Ajouter une bio' : _bio,
+                      _bio.isEmpty
+                          ? (AppLocalizations.of(context)?.addBio ?? 'Ajouter une bio')
+                          : _bio,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: _bio.isEmpty ? hintColor : textColor,
@@ -1766,7 +1969,7 @@ class _ProfilePageState extends State<ProfilePage> {
       'gros': 'Gros (VIP)',
     };
     final List<_ColorOption> colorOptions = [
-      _ColorOption('bleu', Colors.blue.shade300, 'Bleu (Défaut)'),
+      _ColorOption('bleu', Colors.blue.shade300, AppLocalizations.of(context)?.blueDefault ?? 'Bleu (Défaut)'),
       _ColorOption('vert', Colors.green.shade300, 'Vert'),
       _ColorOption('rouge', Colors.red.shade300, 'Rouge'),
       _ColorOption(
@@ -1843,14 +2046,18 @@ class _ProfilePageState extends State<ProfilePage> {
             return AlertDialog(
               backgroundColor: dialogBgColor,
               title: Text(
-                'Personnalisation',
+                AppLocalizations.of(context)?.customization ?? 'Personnalisation',
                 style: TextStyle(color: textColor, fontWeight: FontWeight.bold),
               ),
               content: SingleChildScrollView(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildSectionTitle('Thème de l\'application', textColor),
+                    _buildSectionTitle(
+                      AppLocalizations.of(context)?.appTheme ??
+                          'Thème de l\'application',
+                      textColor,
+                    ),
                     _buildThemeModeSelection(
                       currentThemeMode,
                       (v) => updateSelection('themeMode', v),
@@ -1859,12 +2066,14 @@ class _ProfilePageState extends State<ProfilePage> {
                     const Divider(height: 24),
 
                     _buildSectionTitle(
-                      'Arrière-plan du profil public',
+                      AppLocalizations.of(context)?.publicProfileBackground ??
+                          'Arrière-plan du profil public',
                       textColor,
                     ),
                     SwitchListTile(
                       title: Text(
-                        'Activer le flou sur les cartes',
+                        AppLocalizations.of(context)?.enableBlurOnCards ??
+                            'Activer le flou sur les cartes',
                         style: TextStyle(color: textColor),
                       ),
                       subtitle: Text(
@@ -1888,7 +2097,10 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                     const Divider(height: 24),
 
-                    _buildSectionTitle('Design des cartes', textColor),
+                    _buildSectionTitle(
+                      AppLocalizations.of(context)?.cardDesign ?? 'Design des cartes',
+                      textColor,
+                    ),
                     _buildDropdown(
                       'Souvenirs',
                       designLabels,
@@ -1907,7 +2119,10 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                     const Divider(height: 24),
 
-                    _buildSectionTitle('Couleur des cartes', textColor),
+                    _buildSectionTitle(
+                      AppLocalizations.of(context)?.cardColorLabel ?? 'Couleur des cartes',
+                      textColor,
+                    ),
                     _buildColorGrid(
                       options: colorOptions,
                       selectedValue: selectedCardColor,
@@ -1926,7 +2141,8 @@ class _ProfilePageState extends State<ProfilePage> {
                     const Divider(height: 24),
 
                     _buildSectionTitle(
-                      'Forcer les couleurs globales',
+                      AppLocalizations.of(context)?.forceGlobalColors ??
+                          'Forcer les couleurs globales',
                       textColor,
                     ),
                     SwitchListTile(
@@ -1968,7 +2184,10 @@ class _ProfilePageState extends State<ProfilePage> {
                       activeColor: Colors.blue.shade700,
                     ),
 
-                    _buildSectionTitle('Animation des cartes', textColor),
+                    _buildSectionTitle(
+                      AppLocalizations.of(context)?.animationSpeed ?? 'Animation des cartes',
+                      textColor,
+                    ),
                     _buildDropdown(
                       'Souvenirs',
                       animationLabels,
@@ -1987,7 +2206,10 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                     const Divider(height: 24),
 
-                    _buildSectionTitle('Vitesse d\'animation', textColor),
+                    _buildSectionTitle(
+                      AppLocalizations.of(context)?.animationSpeed ?? "Vitesse d'animation",
+                      textColor,
+                    ),
                     _buildSelectionOptions(
                       options: speedLabels.keys.toList(),
                       labels: speedLabels,
@@ -1997,7 +2219,10 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                     const Divider(height: 24),
 
-                    _buildSectionTitle('Taille des cartes', textColor),
+                    _buildSectionTitle(
+                      AppLocalizations.of(context)?.cardSize ?? 'Taille des cartes',
+                      textColor,
+                    ),
                     _buildSelectionOptions(
                       options: sizeLabels.keys.toList(),
                       labels: sizeLabels,
@@ -2013,7 +2238,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 TextButton(
                   onPressed: () => Navigator.pop(dialogContext),
                   child: Text(
-                    'Annuler',
+                    AppLocalizations.of(context)?.cancel ?? 'Annuler',
                     style: TextStyle(
                       color:
                           isDialogDarkMode ? Colors.red.shade300 : Colors.red,
@@ -2038,17 +2263,13 @@ class _ProfilePageState extends State<ProfilePage> {
                           forceGlobalSouvenirColor: forceGlobalSouvenirColor,
                         );
                     if (mounted) Navigator.pop(dialogContext);
-                    if (mounted &&
-                        shouldPromptRestart &&
-                        currentThemeMode != initialThemeMode) {
-                      await _showRestartRequiredDialog();
-                    }
+
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.blue.shade700,
                     foregroundColor: Colors.white,
                   ),
-                  child: const Text('Enregistrer'),
+                  child: Text(AppLocalizations.of(context)?.save ?? 'Enregistrer'),
                 ),
               ],
             );
@@ -2118,7 +2339,8 @@ class _ProfilePageState extends State<ProfilePage> {
                           Padding(
                             padding: const EdgeInsets.all(16.0),
                             child: Text(
-                              'Notifications',
+                              AppLocalizations.of(context)?.notifications ??
+                                  'Notifications',
                               style: TextStyle(
                                 fontSize: 22,
                                 fontWeight: FontWeight.bold,
@@ -2129,12 +2351,14 @@ class _ProfilePageState extends State<ProfilePage> {
                           ),
                           buildToggle(
                             'post_amis',
-                            'Nouveaux posts de mes amis',
+                            AppLocalizations.of(context)?.notifFriendsPosts ??
+                                'Nouveaux posts de mes amis',
                             Icons.auto_stories,
                           ),
                           buildToggle(
                             'demande_amis',
-                            "Demandes d'amis",
+                            AppLocalizations.of(context)?.notifFriendRequests ??
+                                "Demandes d'amis",
                             Icons.person_add,
                           ),
                           buildToggle(
@@ -2144,12 +2368,14 @@ class _ProfilePageState extends State<ProfilePage> {
                           ),
                           buildToggle(
                             'mentions_tags',
-                            'Mentions',
+                            AppLocalizations.of(context)?.notifMentionsTags ??
+                                'Mentions',
                             Icons.alternate_email,
                           ),
                           buildToggle(
                             'commentaires',
-                            'Commentaires sur mes posts',
+                            AppLocalizations.of(context)?.notifCommentsOnPosts ??
+                                'Commentaires sur mes posts',
                             Icons.chat_bubble_outline,
                           ),
                           buildToggle(
@@ -2207,7 +2433,7 @@ class _ProfilePageState extends State<ProfilePage> {
       children: [
         RadioListTile<String>(
           title: Text(
-            'Clair',
+            AppLocalizations.of(context)?.themeLight ?? 'Clair',
             style: TextStyle(color: isDarkMode ? Colors.white : Colors.black),
           ),
           value: 'light',
@@ -2217,7 +2443,7 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
         RadioListTile<String>(
           title: Text(
-            'Sombre',
+            AppLocalizations.of(context)?.themeDark ?? 'Sombre',
             style: TextStyle(color: isDarkMode ? Colors.white : Colors.black),
           ),
           value: 'dark',
@@ -2227,7 +2453,7 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
         RadioListTile<String>(
           title: Text(
-            'Système',
+            AppLocalizations.of(context)?.themeSystem ?? 'Système',
             style: TextStyle(color: isDarkMode ? Colors.white : Colors.black),
           ),
           value: 'system',
@@ -2471,139 +2697,92 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Future<bool> _savePersonalizationPreferences({
-    required String themeMode,
-    required String cardColor,
-    required String cardAnimation,
-    required String journeeCardColor,
-    required String journeeAnimation,
-    required String cardDesign,
-    required String animationSpeed,
-    required String journeeCardDesign,
-    required String cardSize,
-    required bool profileCardBlurEnabled,
-    required bool forceGlobalJourneeColor,
-    required bool forceGlobalSouvenirColor,
-  }) async {
-    try {
-      SharedPreferences prefs = await SharedPreferences.getInstance();
-      await prefs.setString('themeMode', themeMode);
-      await prefs.setString('journeeCardColor', journeeCardColor);
-      await prefs.setString('journeeAnimation', journeeAnimation);
-      await prefs.setString('cardColor', cardColor);
-      await prefs.setString('cardDesign', cardDesign);
-      await prefs.setString('cardAnimation', cardAnimation);
-      await prefs.setString('animationSpeed', animationSpeed);
-      await prefs.setString('journeeCardDesign', journeeCardDesign);
-      await prefs.setString('cardSize', cardSize);
-      await prefs.setBool('forceGlobalJourneeColor', forceGlobalJourneeColor);
-      await prefs.setBool('forceGlobalSouvenirColor', forceGlobalSouvenirColor);
+  // Dans profil_page.dart, remplacez _savePersonalizationPreferences :
 
+Future<bool> _savePersonalizationPreferences({
+  required String themeMode,
+  required String cardColor,
+  required String cardAnimation,
+  required String journeeCardColor,
+  required String journeeAnimation,
+  required String cardDesign,
+  required String animationSpeed,
+  required String journeeCardDesign,
+  required String cardSize,
+  required bool profileCardBlurEnabled,
+  required bool forceGlobalJourneeColor,
+  required bool forceGlobalSouvenirColor,
+}) async {
+  try {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setString('themeMode', themeMode);
+    await prefs.setString('journeeCardColor', journeeCardColor);
+    await prefs.setString('journeeAnimation', journeeAnimation);
+    await prefs.setString('cardColor', cardColor);
+    await prefs.setString('cardDesign', cardDesign);
+    await prefs.setString('cardAnimation', cardAnimation);
+    await prefs.setString('animationSpeed', animationSpeed);
+    await prefs.setString('journeeCardDesign', journeeCardDesign);
+    await prefs.setString('cardSize', cardSize);
+    await prefs.setBool('forceGlobalJourneeColor', forceGlobalJourneeColor);
+    await prefs.setBool('forceGlobalSouvenirColor', forceGlobalSouvenirColor);
+    
+    await _firestore.collection('users').doc(_currentUser.uid).update({
+      'profileCardBlurEnabled': profileCardBlurEnabled,
+    });
+
+    try {
       await _firestore.collection('users').doc(_currentUser.uid).update({
-        'profileCardBlurEnabled': profileCardBlurEnabled,
+        'personalizationPreferences': {
+          'themeMode': themeMode,
+          'cardColor': cardColor,
+          'cardAnimation': cardAnimation,
+          'journeeCardColor': journeeCardColor,
+          'journeeAnimation': journeeAnimation,
+          'cardDesign': cardDesign,
+          'journeeCardDesign': journeeCardDesign,
+          'animationSpeed': animationSpeed,
+          'cardSize': cardSize,
+          'forceGlobalJourneeColor': forceGlobalJourneeColor,
+          'forceGlobalSouvenirColor': forceGlobalSouvenirColor,
+        },
+      });
+    } catch (_) {
+      print('Impossible de mettre à jour personalizationPreferences dans Firestore');
+    }
+
+    if (mounted) {
+      // MISE À JOUR IMMÉDIATE DU NOTIFIER GLOBAL POUR QUE TOUTE L'APP CHANGE SANS REDÉMARRER
+      if (themeMode == 'dark') {
+        appBrightnessNotifier.value = Brightness.dark;
+      } else if (themeMode == 'light') {
+        appBrightnessNotifier.value = Brightness.light;
+      } else {
+        appBrightnessNotifier.value = WidgetsBinding.instance.platformDispatcher.platformBrightness;
+      }
+
+      setState(() {
+        _appBrightness = appBrightnessNotifier.value;
+        _profileCardBlurEnabled = profileCardBlurEnabled;
       });
 
-      try {
-        await _firestore.collection('users').doc(_currentUser.uid).update({
-          'personalizationPreferences': {
-            'themeMode': themeMode,
-            'cardColor': cardColor,
-            'cardAnimation': cardAnimation,
-            'journeeCardColor': journeeCardColor,
-            'journeeAnimation': journeeAnimation,
-            'cardDesign': cardDesign,
-            'journeeCardDesign': journeeCardDesign,
-            'animationSpeed': animationSpeed,
-            'cardSize': cardSize,
-            'forceGlobalJourneeColor': forceGlobalJourneeColor,
-            'forceGlobalSouvenirColor': forceGlobalSouvenirColor,
-          },
-        });
-      } catch (_) {
-        print(
-          'Impossible de mettre à jour personalizationPreferences dans Firestore',
-        );
-      }
-
-      if (mounted) {
-        setState(() {
-          if (themeMode == 'dark')
-            _appBrightness = Brightness.dark;
-          else if (themeMode == 'light')
-            _appBrightness = Brightness.light;
-          else
-            _appBrightness =
-                WidgetsBinding.instance.platformDispatcher.platformBrightness;
-
-          _profileCardBlurEnabled = profileCardBlurEnabled;
-        });
-
-        // Met à jour globalement si HomePageState est présent dans l'arbre
-        // (Peut ne pas être le cas ici directement, mais par sécurité)
-        final homePageState = context.findAncestorStateOfType<HomePageState>();
-        homePageState?.appBrightnessNotifier.value = _appBrightness;
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Préférences enregistrées!')),
-        );
-      }
-
-      return themeMode == 'dark' || themeMode == 'light';
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Échec de l\'enregistrement: $e')),
-        );
-      }
-      return false;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Préférences et thème appliqués instantanément !'),
+          duration: Duration(seconds: 2),
+        ),
+      );
     }
+    return true;
+  } catch (e) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Échec de l\'enregistrement: $e')),
+      );
+    }
+    return false;
   }
-
-  Future<void> _showRestartRequiredDialog() async {
-    if (!mounted) return;
-
-    await showDialog(
-      context: context,
-      builder: (dialogContext) {
-        final isDarkMode =
-            Theme.of(dialogContext).brightness == Brightness.dark;
-        return AlertDialog(
-          backgroundColor: isDarkMode ? Colors.blueGrey.shade900 : Colors.white,
-          title: Text(
-            'Redémarrage conseillé',
-            style: TextStyle(
-              color: isDarkMode ? Colors.white : Colors.black,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          content: Text(
-            'Le nouveau thème sera mieux pris en compte après un redémarrage de l’application. Voulez-vous relancer maintenant ?',
-            style: TextStyle(
-              color: isDarkMode ? Colors.white70 : Colors.black87,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(
-                'Plus tard',
-                style: TextStyle(
-                  color: isDarkMode ? Colors.white70 : Colors.black54,
-                ),
-              ),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                Navigator.of(dialogContext).pop();
-                await RestartWidget.restartApp(context);
-              },
-              child: const Text('Relancer maintenant'),
-            ),
-          ],
-        );
-      },
-    );
-  }
+}
 
   Future<void> _logout() async {
     try {
@@ -2624,9 +2803,134 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
+  Future<void> _deleteAccount() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          AppLocalizations.of(context)?.deleteAccountConfirmTitle ??
+              'Supprimer mon compte ?',
+        ),
+        content: Text(
+          AppLocalizations.of(context)?.deleteAccountConfirmContent ??
+              'Cette action est irréversible. Toutes vos journées, souvenirs, '
+                  'photos et votre autobiographie seront définitivement supprimés.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(AppLocalizations.of(context)?.cancel ?? 'Annuler'),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(
+              AppLocalizations.of(context)?.deletePermanently ??
+                  'Supprimer définitivement',
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true || !mounted) return;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => const Center(child: CircularProgressIndicator()),
+    );
+
+    try {
+      final uid = _currentUser.uid;
+
+      // 1. Tenter la suppression sécurisée via Cloud Function (évite les erreurs requires-recent-login et nettoie tout atomiquement)
+      bool deletedViaCloudFunction = false;
+      try {
+        final callable = FirebaseFunctions.instance.httpsCallable('deleteUserAccount');
+        await callable.call();
+        deletedViaCloudFunction = true;
+      } catch (cfError) {
+        debugPrint('Suppression via Cloud Function non aboutie ($cfError), exécution client de secours.');
+      }
+
+      if (!deletedViaCloudFunction) {
+        // Fallback sécurisé :
+        // 1. Supprimer les journées
+        final jDocs = await _firestore.collection('journees').where('userId', isEqualTo: uid).get();
+        for (var doc in jDocs.docs) {
+          await doc.reference.delete();
+        }
+
+        // 2. Supprimer les souvenirs
+        final sDocs = await _firestore.collection('souvenirs').where('userId', isEqualTo: uid).get();
+        for (var doc in sDocs.docs) {
+          await doc.reference.delete();
+        }
+
+        // 3. Supprimer les chapitres d'autobiographie
+        final chapDocs = await _firestore.collection('users').doc(uid).collection('chapters').get();
+        for (var doc in chapDocs.docs) {
+          await doc.reference.delete();
+        }
+
+        // 4. Supprimer les capsules temporelles (collection racine time_capsules)
+        final capDocs = await _firestore.collection('time_capsules').where('userId', isEqualTo: uid).get();
+        for (var doc in capDocs.docs) {
+          await doc.reference.delete();
+        }
+
+        // 5. Libérer le pseudo
+        if (_username.isNotEmpty) {
+          await _firestore.collection('usernames').doc(_username.toLowerCase()).delete().catchError((_) {});
+        }
+
+        // 6. Supprimer le document utilisateur
+        await _firestore.collection('users').doc(uid).delete().catchError((_) {});
+
+        // 7. Supprimer le compte Firebase Auth
+        await _currentUser.delete();
+      }
+
+      if (mounted) {
+        Navigator.of(context, rootNavigator: true).pop(); // fermer loader
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const InscriptionPage()),
+          (_) => false,
+        );
+      }
+    } on FirebaseAuthException catch (e) {
+      if (mounted) Navigator.of(context, rootNavigator: true).pop();
+      if (e.code == 'requires-recent-login') {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Pour des raisons de sécurité, veuillez vous reconnecter avant de supprimer votre compte.'),
+              backgroundColor: Colors.orange,
+            ),
+          );
+        }
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Erreur : ${e.message}'), backgroundColor: Colors.red),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) Navigator.of(context, rootNavigator: true).pop();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erreur lors de la suppression : $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
   Widget _buildSettingTile({
     required IconData icon,
     required String title,
+    String? subtitle,
     VoidCallback? onTap,
     Widget? trailing,
     required bool isDarkMode,
@@ -2636,7 +2940,10 @@ class _ProfilePageState extends State<ProfilePage> {
 
     return ListTile(
       leading: Icon(icon, color: iconColor),
-      title: Text(title, style: TextStyle(color: textColor)),
+      title: Text(title, style: TextStyle(color: textColor, fontWeight: FontWeight.w600)),
+      subtitle: subtitle != null
+          ? Text(subtitle, style: const TextStyle(color: Colors.blueAccent, fontSize: 12))
+          : null,
       trailing:
           trailing ??
           Icon(
@@ -2654,14 +2961,15 @@ class _ProfilePageState extends State<ProfilePage> {
         return AlertDialog(
           backgroundColor: isDarkMode ? Colors.blueGrey.shade900 : Colors.white,
           title: Text(
-            'À Propos',
+            AppLocalizations.of(context)?.about ?? 'À Propos',
             style: TextStyle(
               color: isDarkMode ? Colors.white : Colors.black,
               fontWeight: FontWeight.bold,
             ),
           ),
           content: Text(
-            'Daytalia : Votre journal de vie personnel, enrichi par l\'IA.',
+            AppLocalizations.of(context)?.aboutContent ??
+                'Daytalia : Votre journal de vie personnel, enrichi par l\'IA.',
             style: TextStyle(
               color: isDarkMode ? Colors.white70 : Colors.black87,
             ),
@@ -2670,7 +2978,7 @@ class _ProfilePageState extends State<ProfilePage> {
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
               child: Text(
-                'Fermer',
+                AppLocalizations.of(context)?.close ?? 'Fermer',
                 style: TextStyle(
                   color: isDarkMode ? Colors.blue.shade300 : Colors.blue,
                 ),
@@ -2687,6 +2995,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final isDarkMode = _appBrightness == Brightness.dark;
     final backgroundColor = isDarkMode ? Colors.black : Colors.white;
     final textColor = isDarkMode ? Colors.white : Colors.black;
+    final theme = Theme.of(context);
 
     return Scaffold(
       backgroundColor: backgroundColor,
@@ -2697,9 +3006,14 @@ class _ProfilePageState extends State<ProfilePage> {
         scrolledUnderElevation: 0,
         title: Text(
           _name.isNotEmpty ? _name : 'Profil',
-          style: TextStyle(color: textColor),
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.palette_outlined, size: 22),
+            tooltip: "Personnaliser l'apparence",
+            onPressed: _showPersonalizationDialog,
+          ),
           IconButton(
             icon: Icon(Icons.settings, color: textColor),
             onPressed: _showSettingsBottomSheet,
@@ -2735,13 +3049,15 @@ class _ProfilePageState extends State<ProfilePage> {
                 _buildBioSection(isDarkMode),
                 const SizedBox(height: 20),
                 _buildPinnedSection(
-                  title: 'Mes journées épinglées',
+                  title: AppLocalizations.of(context)?.pinnedJournees ??
+                      'Mes journées épinglées',
                   items: _pinnedJournees,
                   itemType: 'journee',
                   isDarkMode: isDarkMode,
                 ),
                 _buildPinnedSection(
-                  title: 'Mes souvenirs épinglés',
+                  title: AppLocalizations.of(context)?.pinnedSouvenirs ??
+                      'Mes souvenirs épinglés',
                   items: _pinnedSouvenirs,
                   itemType: 'souvenir',
                   isDarkMode: isDarkMode,
@@ -2777,6 +3093,7 @@ class _ProfilePageState extends State<ProfilePage> {
           maxChildSize: 0.95,
           minChildSize: 0.5,
           builder: (_, controller) {
+            final l10n = AppLocalizations.of(context);
             return Container(
               decoration: BoxDecoration(
                 color: sheetBackgroundColor,
@@ -2785,94 +3102,107 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
               ),
               child: ListView(
-                controller: controller,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Text(
-                      'Paramètres',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: textColor,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-
-                  _buildSettingTile(
-                    icon: Icons.star,
-                    title: 'Abonnement VIP',
-                    isDarkMode: isDarkMode,
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (_isVip)
-                          Text(
-                            'Actif',
-                            style: TextStyle(
-                              color: Colors.green.shade400,
-                              fontWeight: FontWeight.bold,
-                            ),
+                    controller: controller,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Text(
+                          l10n?.settings ?? 'Paramètres',
+                          style: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                            color: textColor,
                           ),
-                        const SizedBox(width: 4),
-                        Icon(
-                          Icons.chevron_right,
-                          color:
-                              isDarkMode
-                                  ? Colors.grey.shade400
-                                  : Colors.grey.shade700,
+                          textAlign: TextAlign.center,
                         ),
-                      ],
-                    ),
-                    onTap: _showVipPopup,
-                  ),
-
-                  _buildSettingTile(
-                    icon: Icons.language,
-                    title: 'Langue',
-                    isDarkMode: isDarkMode,
-                    trailing: DropdownButton<String>(
-                      value: _selectedLanguage,
-                      dropdownColor: sheetBackgroundColor,
-                      style: TextStyle(color: textColor),
-                      icon: Icon(
-                        Icons.arrow_drop_down,
-                        color:
-                            isDarkMode
-                                ? Colors.blue.shade300
-                                : Colors.blue.shade700,
                       ),
-                      items:
-                          ['Français', 'English', 'Español']
-                              .map(
-                                (lang) => DropdownMenuItem(
-                                  value: lang,
-                                  child: Text(
-                                    lang,
-                                    style: TextStyle(color: textColor),
-                                  ),
+
+                      _buildSettingTile(
+                        icon: Icons.star,
+                        title: l10n?.vipTitle ?? 'Abonnement VIP',
+                        isDarkMode: isDarkMode,
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (_isVip)
+                              Text(
+                                l10n?.vipActive ?? 'Actif',
+                                style: TextStyle(
+                                  color: Colors.green.shade400,
+                                  fontWeight: FontWeight.bold,
                                 ),
-                              )
-                              .toList(),
-                      onChanged: (value) async {
-                        if (value != null) {
-                          SharedPreferences prefs =
-                              await SharedPreferences.getInstance();
-                          await prefs.setString('selectedLanguage', value);
-                          if (mounted) {
-                            setState(() {
-                              _selectedLanguage = value;
-                            });
-                          }
-                        }
-                        Navigator.pop(context);
-                      },
-                    ),
-                  ),
+                              ),
+                            const SizedBox(width: 4),
+                            Icon(
+                              Icons.chevron_right,
+                              color:
+                                  isDarkMode
+                                      ? Colors.grey.shade400
+                                      : Colors.grey.shade700,
+                            ),
+                          ],
+                        ),
+                        onTap: _showVipPopup,
+                      ),
+
+                      _buildSettingTile(
+                        icon: Icons.language,
+                        title: l10n?.language ?? 'Langue',
+                        isDarkMode: isDarkMode,
+                        trailing: DropdownButton<String>(
+                          value:
+                              kSupportedLanguages.containsKey(_selectedLanguage)
+                                  ? _selectedLanguage
+                                  : 'fr',
+                          dropdownColor: sheetBackgroundColor,
+                          menuMaxHeight: 350,
+                          style: TextStyle(color: textColor),
+                          icon: Icon(
+                            Icons.arrow_drop_down,
+                            color:
+                                isDarkMode
+                                    ? Colors.blue.shade300
+                                    : Colors.blue.shade700,
+                          ),
+                          items:
+                              kSupportedLanguages.entries
+                                  .map(
+                                    (entry) => DropdownMenuItem(
+                                      value: entry.key,
+                                      child: Text(
+                                        entry.value,
+                                        style: TextStyle(color: textColor),
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                          onChanged: (String? langCode) async {
+                            if (langCode != null) {
+                              final prefs =
+                                  await SharedPreferences.getInstance();
+                              await prefs.setString(
+                                'selectedLanguage',
+                                langCode,
+                              );
+
+                              // Change la langue dans toute l'app instantanément sans redémarrer
+                              appLocaleNotifier.value = Locale(langCode);
+
+                              if (mounted) {
+                                setState(() {
+                                  _selectedLanguage = langCode;
+                                });
+                                Navigator.pop(context);
+                              }
+                            } else {
+                              if (mounted) Navigator.pop(context);
+                            }
+                          },
+                        ),
+                      ),
                   _buildSettingTile(
                     icon: Icons.notifications,
-                    title: 'Gérer les notifications',
+                    title: l10n?.manageNotifications ?? 'Gérer les notifications',
                     isDarkMode: isDarkMode,
                     trailing: Icon(
                       Icons.chevron_right,
@@ -2888,7 +3218,9 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                   _buildSettingTile(
                     icon: Icons.palette,
-                    title: 'Personnalisation des thèmes et cartes',
+                    title: l10n?.customizationThemeCards ??
+                        'Personnalisation des thèmes et cartes',
+                    subtitle: l10n?.relookAppHere ?? 'Relookez votre application ici',
                     isDarkMode: isDarkMode,
                     onTap: () {
                       Navigator.pop(context);
@@ -2897,7 +3229,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                   _buildSettingTile(
                     icon: Icons.school_outlined,
-                    title: 'Tutoriel d\'intégration',
+                    title: l10n?.onboardingTutorialMenu ?? 'Tutoriel d\'intégration',
                     isDarkMode: isDarkMode,
                     onTap: () {
                       Navigator.pop(context);
@@ -2906,12 +3238,12 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                   _buildSettingTile(
                     icon: Icons.smart_toy,
-                    title: 'Personnalisation de l\'IA',
+                    title: l10n?.customizationAI ?? 'Personnalisation de l\'IA',
                     isDarkMode: isDarkMode,
                     trailing: Text(
                       _iaPreference == 'ressenti'
-                          ? 'Ressenti'
-                          : 'Qualité de journée',
+                          ? (l10n?.feelingFilter ?? 'Ressenti')
+                          : (l10n?.dayQualityFilter ?? 'Qualité de journée'),
                       style: TextStyle(
                         color:
                             isDarkMode
@@ -2927,19 +3259,26 @@ class _ProfilePageState extends State<ProfilePage> {
 
                   _buildSettingTile(
                     icon: Icons.privacy_tip,
-                    title: 'Vie Privée',
+                    title: l10n?.privacyPolicy ?? 'Vie Privée & Confidentialité',
                     isDarkMode: isDarkMode,
-                    onTap: () {},
+                    onTap: () {
+                      Navigator.pop(context);
+                      LegalService.openPrivacy(context);
+                    },
                   ),
                   _buildSettingTile(
                     icon: Icons.help,
-                    title: 'Aide',
+                    title: l10n?.termsOfService ??
+                        "Conditions d'utilisation (EULA) & Aide",
                     isDarkMode: isDarkMode,
-                    onTap: () {},
+                    onTap: () {
+                      Navigator.pop(context);
+                      LegalService.openTerms(context);
+                    },
                   ),
                   _buildSettingTile(
                     icon: Icons.info,
-                    title: 'À Propos',
+                    title: l10n?.about ?? 'À Propos',
                     isDarkMode: isDarkMode,
                     onTap: () {
                       Navigator.pop(context);
@@ -2947,12 +3286,23 @@ class _ProfilePageState extends State<ProfilePage> {
                     },
                   ),
                   ListTile(
-                    leading: const Icon(Icons.exit_to_app, color: Colors.red),
-                    title: const Text(
-                      'Déconnexion',
-                      style: TextStyle(color: Colors.red),
+                    leading: const Icon(Icons.exit_to_app, color: Colors.orange),
+                    title: Text(
+                      AppLocalizations.of(context)?.logout ?? 'Déconnexion',
+                      style: const TextStyle(color: Colors.orange),
                     ),
                     onTap: _logout,
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.delete_forever, color: Colors.red),
+                    title: Text(
+                      l10n?.deleteAccount ?? 'Supprimer mon compte',
+                      style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+                    ),
+                    onTap: () {
+                      Navigator.pop(context);
+                      _deleteAccount();
+                    },
                   ),
                   const SizedBox(height: 20),
                 ],
@@ -2961,6 +3311,453 @@ class _ProfilePageState extends State<ProfilePage> {
           },
         );
       },
+    );
+  }
+}
+
+class _VipSubscriptionDialog extends StatefulWidget {
+  final bool isVip;
+  final Future<void> Function([Package? package]) onBuySubscription;
+  final Future<void> Function() onRestorePurchases;
+  final Future<void> Function() onManageSubscription;
+
+  const _VipSubscriptionDialog({
+    required this.isVip,
+    required this.onBuySubscription,
+    required this.onRestorePurchases,
+    required this.onManageSubscription,
+  });
+
+  @override
+  State<_VipSubscriptionDialog> createState() => _VipSubscriptionDialogState();
+}
+
+class _VipSubscriptionDialogState extends State<_VipSubscriptionDialog> {
+  bool _isLoading = true;
+  Offerings? _offerings;
+  Package? _monthlyPackage;
+  Package? _annualPackage;
+  String _selectedPlan = 'annual'; // Annuel sélectionné par défaut
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchOfferings();
+  }
+
+  Future<void> _fetchOfferings() async {
+    try {
+      final offerings = await Purchases.getOfferings();
+      if (!mounted) return;
+
+      Package? monthly;
+      Package? annual;
+
+      if (offerings.current != null) {
+        monthly = offerings.current!.monthly;
+        annual = offerings.current!.annual;
+
+        for (final pkg in offerings.current!.availablePackages) {
+          final id = pkg.identifier.toLowerCase();
+          final prodId = pkg.storeProduct.identifier.toLowerCase();
+          final type = pkg.packageType;
+
+          if (monthly == null &&
+              (type == PackageType.monthly ||
+                  id.contains('month') ||
+                  prodId.contains('mensuel'))) {
+            monthly = pkg;
+          }
+
+          if (annual == null &&
+              (type == PackageType.annual ||
+                  id.contains('ann') ||
+                  id.contains('year') ||
+                  prodId.contains('annuel'))) {
+            annual = pkg;
+          }
+        }
+      }
+
+      setState(() {
+        _offerings = offerings;
+        _monthlyPackage = monthly;
+        _annualPackage = annual;
+        if (annual != null) {
+          _selectedPlan = 'annual';
+        } else if (monthly != null) {
+          _selectedPlan = 'monthly';
+        }
+        _isLoading = false;
+      });
+    } catch (e) {
+      debugPrint("Erreur lors de la récupération des offres RevenueCat: $e");
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  Widget _buildAdvantage(IconData icon, String text, bool isDarkMode) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: Colors.amber.shade700, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: 13,
+                color: isDarkMode ? Colors.white70 : Colors.black87,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPlanOption({
+    required String planKey,
+    required String title,
+    required String priceText,
+    required String subtitle,
+    required bool isDarkMode,
+    String? badgeText,
+  }) {
+    final isSelected = _selectedPlan == planKey;
+    final primaryColor = Colors.amber.shade700;
+
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _selectedPlan = planKey;
+        });
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? (isDarkMode ? Colors.amber.shade900.withOpacity(0.25) : Colors.amber.shade50)
+              : (isDarkMode ? const Color(0xFF2C2C2C) : Colors.grey.shade100),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isSelected
+                ? primaryColor
+                : (isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300),
+            width: isSelected ? 2 : 1,
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Icon(
+              isSelected ? Icons.check_circle_rounded : Icons.radio_button_off,
+              color: isSelected ? primaryColor : (isDarkMode ? Colors.grey.shade500 : Colors.grey.shade400),
+              size: 22,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 6,
+                    runSpacing: 2,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: isDarkMode ? Colors.white : Colors.black87,
+                        ),
+                      ),
+                      if (badgeText != null)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: Colors.amber.shade700,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            badgeText,
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              priceText,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+                color: isSelected ? primaryColor : (isDarkMode ? Colors.white : Colors.black87),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final dialogBg = isDarkMode ? const Color(0xFF1E1E1E) : Colors.white;
+
+    // Prix dynamiques provenant du Play Store via RevenueCat, ou prix de repli mis à jour
+    final String monthlyPriceStr = _monthlyPackage?.storeProduct.priceString != null
+        ? '${_monthlyPackage!.storeProduct.priceString} / mois'
+        : '4,99 € / mois';
+
+    final String annualPriceStr = _annualPackage?.storeProduct.priceString != null
+        ? '${_annualPackage!.storeProduct.priceString} / an'
+        : '47,99 € / an';
+
+    return AlertDialog(
+      backgroundColor: dialogBg,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+      ),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      contentPadding: const EdgeInsets.fromLTRB(16, 20, 16, 10),
+      title: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: Colors.amber.shade100,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.star_rounded, color: Colors.amber.shade800, size: 26),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              widget.isVip ? "Daytalia VIP" : (AppLocalizations.of(context)?.upgradeToVip ?? "Passer à Daytalia VIP"),
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: isDarkMode ? Colors.white : Colors.black87,
+              ),
+            ),
+          ),
+        ],
+      ),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              if (widget.isVip) ...[
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.green.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.green.shade400),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.verified, color: Colors.green, size: 28),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              "Abonnement VIP actif ✨",
+                              style: TextStyle(
+                                color: Colors.green,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              "Vous profitez de l'ensemble des avantages Daytalia VIP.",
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: isDarkMode ? Colors.grey.shade300 : Colors.black87,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+              ] else ...[
+                Row(
+                  children: [
+                    Text(
+                      "Choisissez votre formule :",
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: isDarkMode ? Colors.grey.shade300 : Colors.black87,
+                      ),
+                    ),
+                    if (_isLoading) ...[
+                      const SizedBox(width: 8),
+                      const SizedBox(
+                        width: 12,
+                        height: 12,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 10),
+
+                // OPTION ANNUELLE (-20%)
+                _buildPlanOption(
+                  planKey: 'annual',
+                  title: "Abonnement Annuel",
+                  priceText: annualPriceStr,
+                  subtitle: "Facturation annuelle, résiliable à tout moment",
+                  isDarkMode: isDarkMode,
+                  badgeText: "-20%",
+                ),
+
+                // OPTION MENSUELLE
+                _buildPlanOption(
+                  planKey: 'monthly',
+                  title: "Abonnement Mensuel",
+                  priceText: monthlyPriceStr,
+                  subtitle: "Sans engagement, résiliable à tout moment",
+                  isDarkMode: isDarkMode,
+                ),
+
+                const SizedBox(height: 8),
+              ],
+
+              Text(
+                AppLocalizations.of(context)?.vipBenefitsIncluded ?? "Avantages inclus :",
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                  color: isDarkMode ? Colors.white : Colors.black87,
+                ),
+              ),
+              const SizedBox(height: 8),
+              _buildAdvantage(Icons.auto_stories, "Accès au meilleur modèle IA pour votre autobiographie.", isDarkMode),
+              _buildAdvantage(Icons.auto_awesome, "Analyse IA illimitée de votre niveau de vie.", isDarkMode),
+              _buildAdvantage(Icons.history_edu, "Génération d'autobiographie sans délai d'attente.", isDarkMode),
+              _buildAdvantage(Icons.psychology, "Conseils personnalisés de l'IA sur chaque journée.", isDarkMode),
+              _buildAdvantage(Icons.mic, "Dictée vocale intelligente avec structuration IA.", isDarkMode),
+              _buildAdvantage(Icons.autorenew, "Sauvegarde automatique de vos journées en souvenirs.", isDarkMode),
+              _buildAdvantage(Icons.memory, "Extraction et analyse illimitée de vos souvenirs.", isDarkMode),
+              _buildAdvantage(Icons.compare_arrows, "Recherche de journées similaires.", isDarkMode),
+              _buildAdvantage(Icons.palette, "Thèmes, couleurs, cartes et émojis exclusifs.", isDarkMode),
+
+              const SizedBox(height: 12),
+              const Divider(),
+              Center(
+                child: TextButton.icon(
+                  icon: const Icon(Icons.restore, size: 16),
+                  label: const Text("Restaurer les achats", style: TextStyle(fontSize: 12)),
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    widget.onRestorePurchases();
+                  },
+                ),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  GestureDetector(
+                    onTap: () => LegalService.openTerms(context),
+                    child: const Text(
+                      "Conditions (CGU/EULA)",
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Colors.blueAccent,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                  ),
+                  const Text(" • ", style: TextStyle(fontSize: 11, color: Colors.grey)),
+                  GestureDetector(
+                    onTap: () => LegalService.openPrivacy(context),
+                    child: const Text(
+                      "Confidentialité",
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Colors.blueAccent,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                "Abonnement renouvelé automatiquement selon les conditions du store. Résiliable à tout moment.",
+                style: TextStyle(fontSize: 10, color: isDarkMode ? Colors.grey.shade500 : Colors.grey.shade600),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          child: const Text('Fermer'),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.amber.shade700,
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          child: widget.isVip
+              ? const Text('Gérer mon abonnement')
+              : Text(_selectedPlan == 'annual'
+                  ? 'Continuer ($annualPriceStr)'
+                  : 'Continuer ($monthlyPriceStr)'),
+          onPressed: () {
+            Navigator.of(context).pop();
+            if (widget.isVip) {
+              widget.onManageSubscription();
+            } else {
+              final packageToBuy = _selectedPlan == 'annual'
+                  ? (_annualPackage ?? _offerings?.current?.annual ?? _offerings?.current?.availablePackages.firstOrNull)
+                  : (_monthlyPackage ?? _offerings?.current?.monthly ?? _offerings?.current?.availablePackages.firstOrNull);
+              widget.onBuySubscription(packageToBuy);
+            }
+          },
+        ),
+      ],
     );
   }
 }

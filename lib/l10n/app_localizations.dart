@@ -3055,6 +3055,30 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Entrez le code de vérification'**
   String get enterVerificationCode;
+
+  /// No description provided for @rateAppTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous aimez Daytalia ?'**
+  String get rateAppTitle;
+
+  /// No description provided for @rateAppMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre avis compte énormément ! Notez l\'application sur Google Play pour nous soutenir.'**
+  String get rateAppMessage;
+
+  /// No description provided for @rateAppLater.
+  ///
+  /// In fr, this message translates to:
+  /// **'Noter plus tard'**
+  String get rateAppLater;
+
+  /// No description provided for @rateAppNever.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ne plus voir'**
+  String get rateAppNever;
 }
 
 class _AppLocalizationsDelegate

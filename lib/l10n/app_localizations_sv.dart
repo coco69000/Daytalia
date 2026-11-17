@@ -1533,4 +1533,17 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get enterVerificationCode => 'Entrez le code de vérification';
+
+  @override
+  String get rateAppTitle => 'Vous aimez Daytalia ?';
+
+  @override
+  String get rateAppMessage =>
+      'Votre avis compte énormément ! Notez l\'application sur Google Play pour nous soutenir.';
+
+  @override
+  String get rateAppLater => 'Noter plus tard';
+
+  @override
+  String get rateAppNever => 'Ne plus voir';
 }

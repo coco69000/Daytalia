@@ -482,6 +482,10 @@
   "sendCode": "Send code",
   "loginWithEmail": "Log in with email",
   "loginWithPhone": "Log in with phone number",
-  "enterVerificationCode": "Enter verification code"
+  "enterVerificationCode": "Enter verification code",
+  "rateAppTitle": "Enjoying Daytalia?",
+  "rateAppMessage": "Your feedback means a lot! Rate the app on Google Play to support us.",
+  "rateAppLater": "Rate later",
+  "rateAppNever": "Don't show again"
 }
 

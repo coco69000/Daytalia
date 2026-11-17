@@ -1523,4 +1523,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get enterVerificationCode => 'Enter verification code';
+
+  @override
+  String get rateAppTitle => 'Enjoying Daytalia?';
+
+  @override
+  String get rateAppMessage =>
+      'Your feedback means a lot! Rate the app on Google Play to support us.';
+
+  @override
+  String get rateAppLater => 'Rate later';
+
+  @override
+  String get rateAppNever => 'Don\'t show again';
 }

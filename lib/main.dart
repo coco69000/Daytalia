@@ -29,6 +29,7 @@ import 'theme_manager.dart';
 import 'time_capsule_page.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'l10n/app_localizations.dart';
+import 'services/rate_app_service.dart';
 
 class RestartWidget extends StatefulWidget {
   final Widget child;
@@ -1017,6 +1018,9 @@ class _HomeBarrePageState extends State<HomeBarrePage>
   void initState() {
     super.initState();
     _pageController = PageController(initialPage: _selectedIndex);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      RateAppService.onAppOpened(context, isMounted: () => mounted);
+    });
   }
 
   @override
@@ -1213,21 +1217,37 @@ class _HomeBarrePageState extends State<HomeBarrePage>
     );
     if (result == true && mounted) {
       _refreshHomePage();
+      RateAppService.onPositiveActionCompleted(
+        context,
+        isMounted: () => mounted,
+      );
     }
   }
 
-  void _navigateToRaconterJournee() {
-    Navigator.push(
+  Future<void> _navigateToRaconterJournee() async {
+    final result = await Navigator.push<bool>(
       context,
       MaterialPageRoute(builder: (context) => const JourneePage()),
     );
+    if (result == true && mounted) {
+      RateAppService.onPositiveActionCompleted(
+        context,
+        isMounted: () => mounted,
+      );
+    }
   }
 
-  void _navigateToRaconterSouvenir() {
-    Navigator.push(
+  Future<void> _navigateToRaconterSouvenir() async {
+    final result = await Navigator.push<bool>(
       context,
       MaterialPageRoute(builder: (context) => const SouvenirPage()),
     );
+    if (result == true && mounted) {
+      RateAppService.onPositiveActionCompleted(
+        context,
+        isMounted: () => mounted,
+      );
+    }
   }
 
   Widget _buildOptionButton({

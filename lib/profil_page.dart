@@ -15,6 +15,8 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'home_page.dart';
 import 'memories_page.dart';
 import 'inscription_page.dart';
+import 'journee_page.dart';
+import 'souvenir_page.dart';
 import 'main.dart';
 import 'journee_model.dart';
 import 'souvenir_model.dart';
@@ -915,29 +917,73 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   void _modifierJournee(JourneeModel journee) {
-    // Redirection vers la page d'édition.
-    // Il faut que la route existe dans ton application.
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Naviguez vers la page d\'édition (à connecter avec votre routeur).',
-        ),
-      ),
-    );
-    // Exemple d'implémentation :
-    // Navigator.push(context, MaterialPageRoute(builder: (_) => JourneePage(journeeToEdit: journee))).then((_) => _loadPinnedItems());
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => JourneePage(journeeToEdit: journee)),
+    ).then((_) => _loadPinnedItems());
   }
 
   void _modifierSouvenir(SouvenirModel souvenir) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Naviguez vers la page d\'édition (à connecter avec votre routeur).',
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => SouvenirPage(souvenirToEdit: souvenir)),
+    ).then((_) => _loadPinnedItems());
+  }
+
+  void _unpinItem(String itemType, int index) {
+    setState(() {
+      if (itemType == 'journee') {
+        _pinnedJournees[index] = null;
+        _savePinnedItems('pinnedJournees', _pinnedJournees);
+      } else {
+        _pinnedSouvenirs[index] = null;
+        _savePinnedItems('pinnedSouvenirs', _pinnedSouvenirs);
+      }
+    });
+  }
+
+  void _showPinOptionsSheet(
+    Map<String, dynamic> data,
+    String itemType,
+    int index,
+  ) {
+    showModalBottomSheet(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.visibility_outlined),
+              title: const Text('Voir le détail'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _handlePinTap(data, itemType);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.swap_horiz),
+              title: const Text('Remplacer l\'épingle'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _selectItemToPin(index: index, itemType: itemType);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.push_pin_outlined, color: Colors.red),
+              title: const Text(
+                'Désépingler',
+                style: TextStyle(color: Colors.red),
+              ),
+              onTap: () {
+                Navigator.pop(ctx);
+                _unpinItem(itemType, index);
+              },
+            ),
+          ],
         ),
       ),
     );
-    // Exemple d'implémentation :
-    // Navigator.push(context, MaterialPageRoute(builder: (_) => SouvenirPage(souvenirToEdit: souvenir))).then((_) => _loadPinnedItems());
   }
 
   Future<void> _selectItemToPin({
@@ -1243,6 +1289,16 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _manageSubscription() async {
+    if (Platform.isIOS) {
+      final iosUri = Uri.parse('https://apps.apple.com/account/subscriptions');
+      try {
+        await launchUrl(iosUri, mode: LaunchMode.externalApplication);
+      } catch (e) {
+        debugPrint("Impossible d'ouvrir les abonnements Apple: $e");
+      }
+      return;
+    }
+
     final uri = Uri.parse('https://play.google.com/store/account/subscriptions?package=com.parrel.daytalia');
     try {
       if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
@@ -1303,13 +1359,15 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  Future<void> _buyVipSubscription([Package? packageToBuy]) async {
+  Future<void> _buyVipSubscription([Package? packageToBuy, String preferredPlan = 'annual']) async {
     try {
       Package? package = packageToBuy;
       if (package == null) {
         Offerings offerings = await Purchases.getOfferings();
         if (offerings.current != null && offerings.current!.availablePackages.isNotEmpty) {
-          package = offerings.current!.annual ?? offerings.current!.availablePackages.first;
+          package = preferredPlan == 'monthly'
+              ? (offerings.current!.monthly ?? offerings.current!.availablePackages.first)
+              : (offerings.current!.annual ?? offerings.current!.availablePackages.first);
         }
       }
 
@@ -1671,6 +1729,9 @@ class _ProfilePageState extends State<ProfilePage> {
                       ); // APPEL DU NOUVEAU POPUP
                     }
                   },
+                  onLongPress: (maybeData != null && !(isVipSlot && !_isVip))
+                      ? () => _showPinOptionsSheet(maybeData, itemType, index)
+                      : null,
                   isVipLocked: isVipSlot && !_isVip,
                 );
               }),
@@ -1685,6 +1746,7 @@ class _ProfilePageState extends State<ProfilePage> {
     required Map<String, dynamic>? data,
     required bool isDarkMode,
     required VoidCallback onTap,
+    VoidCallback? onLongPress,
     bool isVipLocked = false,
   }) {
     if (isVipLocked) {
@@ -1761,6 +1823,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
     return GestureDetector(
       onTap: onTap,
+      onLongPress: onLongPress,
       child: Container(
         width: 150,
         height: 192,
@@ -3612,7 +3675,7 @@ Future<bool> _savePersonalizationPreferences({
 
 class _VipSubscriptionDialog extends StatefulWidget {
   final bool isVip;
-  final Future<void> Function([Package? package]) onBuySubscription;
+  final Future<void> Function([Package? package, String preferredPlan]) onBuySubscription;
   final Future<void> Function() onRestorePurchases;
   final Future<void> Function() onManageSubscription;
 
@@ -4040,17 +4103,19 @@ class _VipSubscriptionDialogState extends State<_VipSubscriptionDialog> {
               : Text(_selectedPlan == 'annual'
                   ? 'Continuer ($annualPriceStr)'
                   : 'Continuer ($monthlyPriceStr)'),
-          onPressed: () {
-            Navigator.of(context).pop();
-            if (widget.isVip) {
-              widget.onManageSubscription();
-            } else {
-              final packageToBuy = _selectedPlan == 'annual'
-                  ? (_annualPackage ?? _offerings?.current?.annual ?? _offerings?.current?.availablePackages.firstOrNull)
-                  : (_monthlyPackage ?? _offerings?.current?.monthly ?? _offerings?.current?.availablePackages.firstOrNull);
-              widget.onBuySubscription(packageToBuy);
-            }
-          },
+          onPressed: (!widget.isVip && _isLoading)
+              ? null
+              : () {
+                  Navigator.of(context).pop();
+                  if (widget.isVip) {
+                    widget.onManageSubscription();
+                  } else {
+                    final packageToBuy = _selectedPlan == 'annual'
+                        ? (_annualPackage ?? _offerings?.current?.annual)
+                        : (_monthlyPackage ?? _offerings?.current?.monthly);
+                    widget.onBuySubscription(packageToBuy, _selectedPlan);
+                  }
+                },
         ),
       ],
     );
@@ -4062,4 +4127,114 @@ extension StringExtension on String {
     if (isEmpty) return this;
     return "${this[0].toUpperCase()}${substring(1).toLowerCase()}";
   }
+}
+
+Future<void> showGlobalVipSubscriptionDialog(BuildContext context) async {
+  bool isVip = false;
+  final user = FirebaseAuth.instance.currentUser;
+  if (user != null) {
+    try {
+      final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+      isVip = doc.data()?['isVip'] == true;
+    } catch (_) {}
+  }
+
+  if (!context.mounted) return;
+
+  await showDialog(
+    context: context,
+    builder: (dialogCtx) {
+      return _VipSubscriptionDialog(
+        isVip: isVip,
+        onBuySubscription: ([Package? packageToBuy, String preferredPlan = 'annual']) async {
+          try {
+            Package? package = packageToBuy;
+            if (package == null) {
+              final offerings = await Purchases.getOfferings();
+              if (offerings.current != null && offerings.current!.availablePackages.isNotEmpty) {
+                package = preferredPlan == 'monthly'
+                    ? (offerings.current!.monthly ?? offerings.current!.availablePackages.first)
+                    : (offerings.current!.annual ?? offerings.current!.availablePackages.first);
+              }
+            }
+            if (package != null) {
+              final purchaseResult = await Purchases.purchasePackage(package);
+              final customerInfo = purchaseResult.customerInfo;
+              final active = customerInfo.entitlements.all["daytalia_vip"]?.isActive == true ||
+                  customerInfo.entitlements.all["vip"]?.isActive == true ||
+                  customerInfo.activeSubscriptions.isNotEmpty;
+              if (active && user != null) {
+                await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
+                  'isVip': true,
+                }).catchError((_) {});
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text("Félicitations ! Vous êtes maintenant membre VIP ✨"),
+                      backgroundColor: Colors.green,
+                    ),
+                  );
+                }
+              }
+            } else if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text("Offre en cours de synchronisation avec le store...")),
+              );
+            }
+          } catch (e) {
+            if (e is PlatformException &&
+                PurchasesErrorHelper.getErrorCode(e) == PurchasesErrorCode.purchaseCancelledError) {
+              return;
+            }
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text("Achat annulé ou erreur : $e")),
+              );
+            }
+          }
+        },
+        onRestorePurchases: () async {
+          try {
+            final customerInfo = await Purchases.restorePurchases();
+            final active = customerInfo.entitlements.all["daytalia_vip"]?.isActive == true ||
+                customerInfo.entitlements.all["vip"]?.isActive == true ||
+                customerInfo.activeSubscriptions.isNotEmpty;
+            if (active && user != null) {
+              await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
+                'isVip': true,
+              }).catchError((_) {});
+            }
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(active
+                      ? 'Achats restaurés avec succès ! ✨'
+                      : 'Aucun abonnement actif trouvé à restaurer.'),
+                  backgroundColor: active ? Colors.green : null,
+                ),
+              );
+            }
+          } catch (e) {
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Erreur lors de la restauration : $e'), backgroundColor: Colors.red),
+              );
+            }
+          }
+        },
+        onManageSubscription: () async {
+          if (Platform.isIOS) {
+            await launchUrl(Uri.parse('https://apps.apple.com/account/subscriptions'),
+                mode: LaunchMode.externalApplication);
+          } else {
+            final uri = Uri.parse('https://play.google.com/store/account/subscriptions?package=com.parrel.daytalia');
+            if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+              await launchUrl(Uri.parse('https://play.google.com/store/account/subscriptions'),
+                  mode: LaunchMode.externalApplication);
+            }
+          }
+        },
+      );
+    },
+  );
 }

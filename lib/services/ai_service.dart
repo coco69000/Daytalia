@@ -14,6 +14,7 @@ class AiService {
     int maxTokens = 1000,
     Map<String, dynamic>? responseFormat,
     String? model,
+    bool deferCooldown = false,
   }) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
@@ -34,6 +35,7 @@ class AiService {
         'max_tokens': maxTokens,
         if (responseFormat != null) 'response_format': responseFormat,
         if (model != null) 'model': model,
+        if (deferCooldown) 'deferCooldown': true,
       };
 
       final result = await callable.call(payload);
@@ -84,6 +86,18 @@ class AiService {
       responseFormat: responseFormat,
       model: model,
     );
+  }
+
+  /// Confirme la mise à jour du cooldown d'autobiographie côté serveur (uniquement après acceptation par l'utilisateur)
+  static Future<void> confirmAutobiographyUpdate() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    try {
+      final callable = _functions.httpsCallable('confirmAutobiographyUpdate');
+      await callable.call();
+    } catch (e) {
+      debugPrint('[AiService] Erreur confirmAutobiographyUpdate : $e');
+    }
   }
 
   /// Streaming des réponses IA avec cadence mot à mot fluide

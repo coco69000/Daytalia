@@ -642,7 +642,14 @@ Widget _buildMonthCalendar(DateTime monthDate, bool isDark, Color textColor, Col
                   MaterialPageRoute(
                     builder: (context) => DayDetailsPage(selectedDay: currentDay),
                   ),
-                );
+                ).then((_) async {
+                  if (mounted) {
+                    await _loadAllMemories();
+                    if (!widget.isPinningMode) {
+                      await _updateAverageRatingForMonth(_currentDisplayedMonth);
+                    }
+                  }
+                });
               }
             },
             child: Container(
@@ -988,7 +995,7 @@ Widget build(BuildContext context) {
       builder: (context, snapshot) {
         final colors = snapshot.data ?? {};
         final String colorPref = colors['color'] ?? 'bleu';
-        final bool isDark = _backgroundColor == Colors.black;
+        final bool isDark = appBrightnessNotifier.value == Brightness.dark;
 
         Color cardColor;
         switch (colorPref) {
@@ -1190,7 +1197,7 @@ Widget build(BuildContext context) {
   }
 
   void _showPopupCard(BuildContext context, JourneeModel journee) {
-  final isDark = _backgroundColor == Colors.black;
+  final isDark = appBrightnessNotifier.value == Brightness.dark;
 
   showGeneralDialog(
     context: context,
@@ -1440,8 +1447,7 @@ Widget build(BuildContext context) {
 
     Query journeesQuery = FirebaseFirestore.instance
         .collection('journees')
-        .where('userId', isEqualTo: user.uid)
-        .where('id', isNotEqualTo: selectedJournee.id);
+        .where('userId', isEqualTo: user.uid);
 
     if (searchAfter != null) {
       journeesQuery = journeesQuery.where(
@@ -1453,8 +1459,10 @@ Widget build(BuildContext context) {
     final allJourneesSnapshot = await journeesQuery.limit(30).get();
     final similarJourneesFutures = <Future<MapEntry<JourneeModel, double>?>>[];
 
-    // 🛡️ CORRECTION : Ne comparer que les 5 journées les plus récentes maximum
-    final docsToCompare = allJourneesSnapshot.docs.take(5);
+    // 🛡️ CORRECTION : Filtrer la journée courante en mémoire (car 'id' est FieldPath.documentId)
+    final docsToCompare = allJourneesSnapshot.docs
+        .where((doc) => doc.id != selectedJournee.id)
+        .take(5);
 
     for (var doc in docsToCompare) {
       final journee = JourneeModel.fromFirestore(doc);
@@ -1566,18 +1574,25 @@ Widget build(BuildContext context) {
 
       if (canModify) {
         bool? wasModified;
+        final fullDoc = await FirebaseFirestore.instance
+            .collection(collection)
+            .doc(docId)
+            .get();
+        if (!mounted) return;
 
         if (memory['type'] == 'journee') {
-          JourneeModel journee = JourneeModel(
-            id: docId,
-            texte: memory['texte'],
-            estPublic: memory['estPublic'],
-            date: memory['date'],
-            emoji: memory['emoji'],
-            note: memory['note'] as int?,
-            userId: currentUser?.uid,
-            qualite: memory['qualite'] ?? 'normale',
-          );
+          JourneeModel journee = fullDoc.exists
+              ? JourneeModel.fromFirestore(fullDoc)
+              : JourneeModel(
+                  id: docId,
+                  texte: memory['texte'],
+                  estPublic: memory['estPublic'],
+                  date: memory['date'],
+                  emoji: memory['emoji'],
+                  note: memory['note'] as int?,
+                  userId: currentUser?.uid,
+                  qualite: memory['qualite'] ?? 'normale',
+                );
           wasModified = await Navigator.push<bool>(
             context,
             MaterialPageRoute(
@@ -1590,19 +1605,21 @@ Widget build(BuildContext context) {
             orElse: () => SouvenirQualite.nostalgie,
           );
 
-          SouvenirModel souvenir = SouvenirModel(
-            id: docId,
-            userId: currentUser!.uid,
-            texte: memory['texte'] ?? '',
-            date: memory['date'] as DateTime,
-            estPublic: memory['estPublic'] ?? false,
-            qualite: qualiteEnum,
-            noteQualite: memory['noteQualite'] ?? 0,
-            photoUrls: List<String>.from(memory['photoUrls'] ?? []),
-            isRepost: memory['isRepost'] ?? false,
-            repostedFromUserId: memory['repostedFromUserId'],
-            repostedFromUserName: memory['repostedFromUserName'],
-          );
+          SouvenirModel souvenir = fullDoc.exists
+              ? SouvenirModel.fromFirestore(fullDoc)
+              : SouvenirModel(
+                  id: docId,
+                  userId: currentUser!.uid,
+                  texte: memory['texte'] ?? '',
+                  date: memory['date'] as DateTime,
+                  estPublic: memory['estPublic'] ?? false,
+                  qualite: qualiteEnum,
+                  noteQualite: memory['noteQualite'] ?? 0,
+                  photoUrls: List<String>.from(memory['photoUrls'] ?? []),
+                  isRepost: memory['isRepost'] ?? false,
+                  repostedFromUserId: memory['repostedFromUserId'],
+                  repostedFromUserName: memory['repostedFromUserName'],
+                );
 
           wasModified = await Navigator.push<bool>(
             context,

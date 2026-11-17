@@ -229,12 +229,12 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
 
         for (final st in stSnap.docs) {
           final extraits =
-              await st.reference
-                  .collection('extraits')
-                  .where('lastAnalyzedAutobiographie', isEqualTo: null)
-                  .limit(1)
-                  .get();
-          final has = extraits.docs.isNotEmpty;
+              await st.reference.collection('extraits').get();
+          final has = extraits.docs.any((d) {
+            final data = d.data();
+            return !data.containsKey('lastAnalyzedAutobiographie') ||
+                data['lastAnalyzedAutobiographie'] == null;
+          });
           stUpd['$themeId||${st.id}'] = has;
           if (has) hasNew = true;
         }
@@ -372,12 +372,19 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
         final stKey = '${themeDoc.id}||${stDoc.id}';
         if (effectiveKeys != null && !effectiveKeys.contains(stKey)) continue;
 
-        Query q = stDoc.reference.collection('extraits');
-        if (onlyNew) q = q.where('lastAnalyzedAutobiographie', isEqualTo: null);
-        final extraitsSnap = await q.limit(15).get();
+        final extraitsSnap =
+            await stDoc.reference.collection('extraits').get();
 
+        int addedForSub = 0;
         for (final doc in extraitsSnap.docs) {
+          if (addedForSub >= 15) break;
           final data = doc.data() as Map<String, dynamic>?;
+          if (onlyNew &&
+              data != null &&
+              data.containsKey('lastAnalyzedAutobiographie') &&
+              data['lastAnalyzedAutobiographie'] != null) {
+            continue;
+          }
           final text = data?['texte'] as String? ?? '';
           if (text.isEmpty) continue;
           elements.add({
@@ -386,6 +393,7 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
             'date': (data?['date'] as Timestamp?)?.toDate() ?? DateTime.now(),
           });
           refs.add(doc.reference);
+          addedForSub++;
         }
       }
     }
@@ -560,6 +568,7 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
       final raw = (await AiService.generateCompletion(
         actionType: 'autobiographie',
         maxTokens: 2000,
+        deferCooldown: true,
         messages: [{'role': 'user', 'content': prompt}],
       )).trim();
 
@@ -663,6 +672,7 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
         actionType: 'autobiographie',
         maxTokens: 1500,
         temperature: 0.7,
+        deferCooldown: true,
         messages: [
           {'role': 'system', 'content': systemMsg},
           {'role': 'user', 'content': userMsg},
@@ -714,6 +724,7 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
           }, SetOptions(merge: true));
 
       if (!_isVip) {
+        await AiService.confirmAutobiographyUpdate();
         await _loadVipData();
       }
 
@@ -1455,16 +1466,29 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
                             ),
                           ),
                         ]
-                        : themesUsed
-                            .map(
-                              (id) => Chip(
-                                label: Text(
-                                  _categoryNames[id as String] ?? id,
-                                  style: const TextStyle(fontSize: 11),
-                                ),
+                        : themesUsed.map((rawId) {
+                            final idStr = rawId.toString();
+                            String label = _categoryNames[idStr] ?? idStr;
+                            if (idStr.contains('||')) {
+                              final parts = idStr.split('||');
+                              final tId = parts[0];
+                              final stId = parts.length > 1 ? parts[1] : '';
+                              final tName = _categoryNames[tId] ?? tId;
+                              final stList = _sousThemesParTheme[tId] ?? [];
+                              final stMatch = stList.cast<Map<String, dynamic>>().firstWhere(
+                                (st) => st['id'] == stId,
+                                orElse: () => <String, dynamic>{},
+                              );
+                              final stName = stMatch['nom'] as String? ?? stId;
+                              label = stName.isNotEmpty ? '$tName — $stName' : tName;
+                            }
+                            return Chip(
+                              label: Text(
+                                label,
+                                style: const TextStyle(fontSize: 11),
                               ),
-                            )
-                            .toList(),
+                            );
+                          }).toList(),
               ),
               const SizedBox(height: 10),
             ],
@@ -2026,6 +2050,23 @@ class _ThemeSelectionDialogState extends State<_ThemeSelectionDialog> {
             children: [
               CheckboxListTile(
                 dense: true,
+                secondary: sousThemes.isNotEmpty
+                    ? IconButton(
+                        icon: Icon(
+                          isExpanded ? Icons.expand_less : Icons.expand_more,
+                          size: 20,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            if (isExpanded) {
+                              _expandedThemes.remove(themeId);
+                            } else {
+                              _expandedThemes.add(themeId);
+                            }
+                          });
+                        },
+                      )
+                    : null,
                 title: Text(
                   themeNom,
                   style: const TextStyle(
@@ -2119,12 +2160,61 @@ class _ChapterReaderScreenState extends State<_ChapterReaderScreen> {
               children: [
                 Text('${AppLocalizations.of(context)?.chapterTitle ?? 'Chapitre'} $num', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
                 const SizedBox(height: 16),
-                Text(text, style: const TextStyle(fontSize: 16, height: 1.7)),
+                ..._buildReaderContentWidgets(text),
               ],
             ),
           );
         },
       ),
     );
+  }
+
+  List<Widget> _buildReaderContentWidgets(String text) {
+    final widgets = <Widget>[];
+    final imageRegex = RegExp(r'\[IMAGE:(.*?)\]');
+    int lastEnd = 0;
+
+    for (final match in imageRegex.allMatches(text)) {
+      if (match.start > lastEnd) {
+        final chunk = text.substring(lastEnd, match.start).trim();
+        if (chunk.isNotEmpty) {
+          widgets.add(
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(chunk, style: const TextStyle(fontSize: 16, height: 1.7)),
+            ),
+          );
+        }
+      }
+      final url = match.group(1)?.trim() ?? '';
+      if (url.isNotEmpty) {
+        widgets.add(
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.network(
+                url,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              ),
+            ),
+          ),
+        );
+      }
+      lastEnd = match.end;
+    }
+
+    if (lastEnd < text.length) {
+      final remaining = text.substring(lastEnd).trim();
+      if (remaining.isNotEmpty) {
+        widgets.add(Text(remaining, style: const TextStyle(fontSize: 16, height: 1.7)));
+      }
+    }
+
+    if (widgets.isEmpty) {
+      widgets.add(Text(text, style: const TextStyle(fontSize: 16, height: 1.7)));
+    }
+    return widgets;
   }
 }

@@ -71,7 +71,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
   List<Souvenir> _allSouvenirs = [];
   List<Souvenir> _displayedSouvenirs = [];
   List<Souvenir> _hiddenSouvenirs = [];
-  final int _maxFloatingSouvenirs = 100;
+  final int _maxFloatingSouvenirs = 8;
   Map<String, double> _souvenirZOrders = {};
 
   List<PinnedItemState> _pinnedJourneesState = [];
@@ -1895,13 +1895,18 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     if (confirm != true || currentUser == null) return;
 
     try {
+      final friendSnap = await _firestore
+          .collection('friends')
+          .where('users', arrayContains: currentUser!.uid)
+          .get();
+
       final batch = _firestore.batch();
-      batch.update(_firestore.collection('users').doc(currentUser!.uid), {
-        'friends': FieldValue.arrayRemove([widget.userId]),
-      });
-      batch.update(_firestore.collection('users').doc(widget.userId), {
-        'friends': FieldValue.arrayRemove([currentUser!.uid]),
-      });
+      for (final doc in friendSnap.docs) {
+        final users = List<dynamic>.from(doc.data()['users'] ?? []);
+        if (users.contains(widget.userId)) {
+          batch.delete(doc.reference);
+        }
+      }
       await batch.commit();
 
       if (mounted) {

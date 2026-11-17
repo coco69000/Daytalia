@@ -5,6 +5,7 @@ import 'package:archive/archive.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import 'package:share_plus/share_plus.dart';
 
 class ExportService {
   /// Nettoie les artefacts d'encodage courants (UTF-8 lu en ISO-8859-1)
@@ -213,7 +214,7 @@ class ExportService {
 ''');
 
       // Paragraphes du chapitre
-      final paragraphs = cleanContent.split('\n\n');
+      final paragraphs = cleanContent.split(RegExp(r'\r?\n'));
       for (final p in paragraphs) {
         final sanitized = _escapeXml(p.trim());
         if (sanitized.isNotEmpty) {
@@ -235,11 +236,15 @@ class ExportService {
 
     final zipEncoder = ZipEncoder();
     final docxBytes = Uint8List.fromList(zipEncoder.encode(archive));
+    final filename = 'Autobiographie_${cleanAuthor.replaceAll(' ', '_')}.docx';
 
-    await Printing.sharePdf(
-      bytes: docxBytes,
-      filename: 'Autobiographie_${cleanAuthor.replaceAll(' ', '_')}.docx',
-    );
+    await Share.shareXFiles([
+      XFile.fromData(
+        docxBytes,
+        name: filename,
+        mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      ),
+    ]);
   }
 
   static void _addFileToArchive(Archive archive, String path, String content) {

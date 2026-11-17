@@ -70,10 +70,11 @@ Future<Map<String, dynamic>> getUserSubscriptionData() async {
 
 void showVipPromotionPopup(BuildContext context, String featureName) {
   final loc = AppLocalizations.of(context);
+  final parentContext = context;
   showDialog(
     context: context,
     builder:
-        (context) => AlertDialog(
+        (dialogCtx) => AlertDialog(
           title: Row(
             children: [
               const Icon(Icons.star, color: Colors.amber),
@@ -87,20 +88,15 @@ void showVipPromotionPopup(BuildContext context, String featureName) {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(context).pop(),
+              onPressed: () => Navigator.of(dialogCtx).pop(),
               child: Text(loc?.later ?? "Plus tard"),
             ),
             ElevatedButton(
               onPressed: () {
-                Navigator.of(context).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      loc?.redirectingToSubscription ??
-                          "Redirection vers la page d'abonnement...",
-                    ),
-                  ),
-                );
+                Navigator.of(dialogCtx).pop();
+                if (parentContext.mounted) {
+                  showGlobalVipSubscriptionDialog(parentContext);
+                }
               },
               child: Text(loc?.becomeVip ?? "Devenir VIP"),
             ),
@@ -1266,6 +1262,8 @@ void _setupFriendsJourneesListener() {
         setState(() {
           _today = tomorrow;
         });
+        _setupFriendsJourneesListener();
+        _setupGlobalJourneesListener();
         _scheduleMidnightUpdate();
       }
     });
@@ -2894,7 +2892,8 @@ Réponds simplement avec les conseils, un par ligne.
         (userSubscriptionData['lastIaAnalysisUpdate'] ??
                 userSubscriptionData['lastIaUpdate'])
             as Timestamp?;
-    final lastIaUpdate = lastIaUpdateTimestamp?.toDate();
+    DateTime? lastIaUpdate = lastIaUpdateTimestamp?.toDate();
+    bool isUpdatingIA = false;
 
     final userDoc = data['userDoc'] as DocumentSnapshot;
     final userData =
@@ -2946,19 +2945,23 @@ Réponds simplement avec les conseils, un par ligne.
         for (final categoryDoc in categoriesSnapshot.docs) {
           final categoryName = categoryDoc.data()['nom'] ?? 'Inconnue';
           final elementsSnapshot =
-              await categoryDoc.reference
-                  .collection('elements')
-                  .where('lastAnalyzed', isEqualTo: null)
-                  .get();
+              await categoryDoc.reference.collection('elements').get();
 
           for (final elementDoc in elementsSnapshot.docs) {
             final elementData = elementDoc.data();
+            if (elementData.containsKey('lastAnalyzed') &&
+                elementData['lastAnalyzed'] != null) {
+              continue;
+            }
+            final rawDate = elementData['date'];
+            final dateIso = rawDate is Timestamp
+                ? rawDate.toDate().toIso8601String()
+                : DateTime.now().toIso8601String();
             newLifeEvents.add({
               'category': categoryName,
               'text': elementData['texte'],
               'explanation': elementData['explication'],
-              'date':
-                  (elementData['date'] as Timestamp).toDate().toIso8601String(),
+              'date': dateIso,
             });
             elementsToUpdateRefs.add(elementDoc.reference);
           }
@@ -2991,6 +2994,7 @@ Réponds simplement avec les conseils, un par ligne.
 
         try {
           final content = await AiService.generateCompletion(
+            actionType: 'qol_analysis',
             maxTokens: 800,
             messages: [
               {
@@ -3071,18 +3075,18 @@ Réponds simplement avec les conseils, un par ligne.
 
     return StatefulBuilder(
             builder: (context, setStateDialog) {
-              bool isUpdatingIA = false;
               bool canUpdateIA = false;
               int remainingDays = 0;
 
               if (isVip) {
                 canUpdateIA = true;
               } else {
-                if (lastIaUpdate == null) {
+                final currentLastIaUpdate = lastIaUpdate;
+                if (currentLastIaUpdate == null) {
                   canUpdateIA = true;
                 } else {
                   remainingDays =
-                      7 - DateTime.now().difference(lastIaUpdate).inDays;
+                      7 - DateTime.now().difference(currentLastIaUpdate).inDays;
                   canUpdateIA = remainingDays <= 0;
                 }
               }
@@ -3339,9 +3343,6 @@ Réponds simplement avec les conseils, un par ligne.
                                                     resultIA['analyse'],
                                                 'iaRecommendations':
                                                     resultIA['recommandations'],
-                                                if (!isVip)
-                                                  'lastIaAnalysisUpdate':
-                                                      FieldValue.serverTimestamp(),
                                               });
 
                                           setStateDialog(() {
@@ -3351,6 +3352,9 @@ Réponds simplement avec les conseils, un par ligne.
                                                 resultIA['analyse'];
                                             userData['iaRecommendations'] =
                                                 resultIA['recommandations'];
+                                            if (!isVip) {
+                                              lastIaUpdate = DateTime.now();
+                                            }
                                           });
                                         } catch (e) {
                                           if (context.mounted)
@@ -3941,10 +3945,19 @@ Réponds simplement avec les conseils, un par ligne.
                                     ),
                                   ),
                                 )
-                                : _buildTextWithBlurredAsterisks(
-                                  shouldShowPartialMask
-                                      ? journee.texte1Masked!
-                                      : (journee.texte1 ?? ''),
+                                : shouldShowPartialMask
+                                ? _buildTextWithBlurredAsterisks(
+                                  journee.texte1Masked ?? '',
+                                  style: TextStyle(
+                                    fontSize: _calculateFontSize(
+                                      journee.texte1 ?? '',
+                                    ),
+                                    color: mainTextColor,
+                                    height: 1.5,
+                                  ),
+                                )
+                                : Text(
+                                  journee.texte1 ?? '',
                                   style: TextStyle(
                                     fontSize: _calculateFontSize(
                                       journee.texte1 ?? '',
@@ -4973,6 +4986,10 @@ Réponds simplement avec les conseils, un par ligne.
   }
 
   List<SouvenirModel> _getSouvenirsForJournee(JourneeModel journee) {
+    final currentUid = FirebaseAuth.instance.currentUser?.uid;
+    if (currentUid == null || journee.userId != currentUid) {
+      return [];
+    }
     try {
       final journeeDate = DateTime(
         journee.date.year,
@@ -5617,27 +5634,40 @@ Réponds simplement avec les conseils, un par ligne.
   }
 
   Widget _buildTextWithBlurredAsterisks(String text, {TextStyle? style}) {
-    List<TextSpan> spans = [];
-    // Affiche le texte avec un effet de flou sans chercher les astérisques
-    spans.add(
-      TextSpan(
-        text: text,
-        style: (style ?? const TextStyle()).copyWith(
-          color: Colors.transparent, // Rend le texte invisible
-          shadows: [
-            Shadow(
-              blurRadius: 8.0, // Règle le flou ici
-              color: (style?.color ?? Colors.black).withOpacity(0.9),
-              offset: const Offset(0, 0),
-            ),
-          ],
+    final baseStyle = style ?? const TextStyle(fontSize: 18, height: 1.5, color: Colors.black);
+    final List<TextSpan> spans = [];
+    final regex = RegExp(r'\*+');
+    int lastEnd = 0;
+
+    for (final match in regex.allMatches(text)) {
+      if (match.start > lastEnd) {
+        spans.add(TextSpan(text: text.substring(lastEnd, match.start)));
+      }
+      spans.add(
+        TextSpan(
+          text: match.group(0),
+          style: baseStyle.copyWith(
+            color: Colors.transparent,
+            shadows: [
+              Shadow(
+                blurRadius: 8.0,
+                color: (baseStyle.color ?? Colors.black).withOpacity(0.9),
+                offset: const Offset(0, 0),
+              ),
+            ],
+          ),
         ),
-      ),
-    );
+      );
+      lastEnd = match.end;
+    }
+
+    if (lastEnd < text.length) {
+      spans.add(TextSpan(text: text.substring(lastEnd)));
+    }
 
     return RichText(
       text: TextSpan(
-        style: style ?? const TextStyle(fontSize: 18, height: 1.5, color: Colors.black),
+        style: baseStyle,
         children: spans,
       ),
     );

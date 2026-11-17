@@ -373,27 +373,29 @@ void _toggleListening() async {
 
   _speech.listen(
     onResult: (result) {
-      if (!mounted) return;
+      if (!mounted || !result.finalResult) return;
+      final words = result.recognizedWords.trim();
+      if (words.isEmpty) return;
+
       if (isVip) {
-        if (result.finalResult) {
-          if (_vipAudioBuffer.isNotEmpty && !_vipAudioBuffer.endsWith(' ')) {
-            _vipAudioBuffer += " ";
-          }
-          _vipAudioBuffer += result.recognizedWords;
-        } else if (_vipAudioBuffer.isEmpty) {
-          _vipAudioBuffer = result.recognizedWords;
+        if (_vipAudioBuffer.isNotEmpty && !_vipAudioBuffer.endsWith(' ')) {
+          _vipAudioBuffer += " ";
         }
+        _vipAudioBuffer += words;
       } else {
         final selection = _controller.selection;
-        final textToInsert = result.recognizedWords;
-        if (textToInsert.isNotEmpty) {
-          final lengthToReplace = selection.end - selection.start;
-          _controller.document.replace(selection.start, lengthToReplace, textToInsert);
-          _controller.updateSelection(
-            TextSelection.collapsed(offset: selection.start + textToInsert.length),
-            quill.ChangeSource.local,
-          );
-        }
+        final plainBefore = selection.start > 0
+            ? _controller.document.toPlainText().substring(0, selection.start)
+            : '';
+        final needsSpace = plainBefore.isNotEmpty && !plainBefore.endsWith(' ') && !plainBefore.endsWith('\n');
+        final textToInsert = needsSpace ? ' $words' : words;
+
+        final lengthToReplace = selection.end - selection.start;
+        _controller.document.replace(selection.start, lengthToReplace, textToInsert);
+        _controller.updateSelection(
+          TextSelection.collapsed(offset: selection.start + textToInsert.length),
+          quill.ChangeSource.local,
+        );
       }
     },
     localeId: 'fr_FR',

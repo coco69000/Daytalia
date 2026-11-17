@@ -682,6 +682,10 @@ class _AddFriendsPageState extends State<AddFriendsPage>
         );
       }
       await requestDoc.reference.delete();
+      if (accept) {
+        await _loadFriends();
+      }
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(accept ? (AppLocalizations.of(context)?.friendAddedMessage ?? 'Ami ajouté') : (AppLocalizations.of(context)?.requestDeclinedMessage ?? 'Demande refusée'))),
       );
@@ -724,6 +728,9 @@ class _AddFriendsPageState extends State<AddFriendsPage>
           .delete();
 
       if (!mounted) return;
+      setState(() {
+        _friends.removeWhere((f) => f['friendshipId'] == friendshipId);
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('$friendName ${AppLocalizations.of(context)?.friendRemovedSuccess ?? 'a été supprimé(e) de vos amis.'}')),
       );

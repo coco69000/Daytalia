@@ -86,6 +86,7 @@ dependencies:
   pdf: ^3.10.7
   printing: ^5.11.1
   archive: ^4.0.2
+  share_plus: ^10.1.4
   firebase_app_check: ^0.3.2+10
   video_player: ^2.14.1
 

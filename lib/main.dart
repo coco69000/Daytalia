@@ -72,10 +72,19 @@ class _RestartWidgetState extends State<RestartWidget> {
   }
 }
 
+final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
+
 Future<void> initializeRevenueCat() async {
   String apiKey;
   if (Platform.isIOS) {
-    apiKey = 'test_WEeylCgExhgCmPGXCJGVgTMkFko';
+    // TODO: Fournir la clé publique Apple RevenueCat (appl_...) via --dart-define=REVENUECAT_APPLE_API_KEY=appl_... en production
+    apiKey = const String.fromEnvironment(
+      'REVENUECAT_APPLE_API_KEY',
+      defaultValue: 'test_WEeylCgExhgCmPGXCJGVgTMkFko',
+    );
+    if (kReleaseMode && apiKey.startsWith('test_')) {
+      debugPrint('[RevenueCat] ATTENTION: Clé de test utilisée en release iOS !');
+    }
   } else if (Platform.isAndroid) {
     apiKey = 'goog_nvhIxgVLbFDJTOhNYhcogODWmzv';
   } else {
@@ -136,6 +145,7 @@ Future<void> main() async {
       try {
         if (user != null) {
           await Purchases.logIn(user.uid);
+          await Purchases.getCustomerInfo();
         } else {
           if (!await Purchases.isAnonymous) {
             await Purchases.logOut();
@@ -361,6 +371,7 @@ class MyApp extends StatelessWidget {
           builder: (context, brightness, child) {
             final isDarkMode = brightness == Brightness.dark;
             return MaterialApp(
+              navigatorKey: rootNavigatorKey,
               title: 'Daytalia',
               locale: currentLocale,
               localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -405,8 +416,13 @@ class _ForceUpdateGateState extends State<ForceUpdateGate> {
     _hasShownSoftDialog = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      final navContext = rootNavigatorKey.currentContext;
+      if (navContext == null) {
+        _hasShownSoftDialog = false;
+        return;
+      }
       showDialog(
-        context: context,
+        context: navContext,
         barrierDismissible: true,
         builder: (ctx) => AlertDialog(
           shape: RoundedRectangleBorder(
@@ -416,7 +432,7 @@ class _ForceUpdateGateState extends State<ForceUpdateGate> {
             children: [
               Icon(
                 Icons.system_update_rounded,
-                color: Theme.of(context).colorScheme.primary,
+                color: Theme.of(navContext).colorScheme.primary,
               ),
               const SizedBox(width: 10),
               const Text("Mise à jour disponible"),

@@ -36,6 +36,7 @@ class SouvenirPage extends StatefulWidget {
 
 class _SouvenirPageState extends State<SouvenirPage> {
   final _formKey = GlobalKey<FormState>();
+  final GlobalKey _textFieldKey = GlobalKey();
   final TextEditingController _souvenirController = TextEditingController();
   DateTime _selectedDate = DateTime.now();
   bool _isPublic = false;
@@ -339,7 +340,7 @@ class _SouvenirPageState extends State<SouvenirPage> {
 
 
     OverlayState? overlayState = Overlay.of(context);
-    final RenderBox? renderBox = context.findRenderObject() as RenderBox?;
+    final RenderBox? renderBox = (_textFieldKey.currentContext?.findRenderObject() ?? context.findRenderObject()) as RenderBox?;
     if (renderBox == null) return;
 
     final Offset offset = renderBox.localToGlobal(Offset.zero);
@@ -352,7 +353,7 @@ class _SouvenirPageState extends State<SouvenirPage> {
         builder: (context, brightness, child) {
           final isDarkMode = brightness == Brightness.dark;
           return Positioned(
-            top: offset.dy + fieldHeight + 50, // Ajusté pour être sous le champ
+            top: offset.dy + fieldHeight + 4, // Positionné juste sous le champ de texte
             left: offset.dx,
             width: fieldWidth,
             child: Material(
@@ -545,9 +546,9 @@ class _SouvenirPageState extends State<SouvenirPage> {
 
       await FirebaseFirestore.instance.collection('users').doc(currentUser.uid).update({'qualiteDeVieActuelle': nouvelleQualiteDeVie});
 
-      // Classify excerpts into biographical themes (fire-and-forget)
+      // Classify excerpts into biographical themes
       if (_souvenirController.text.isNotEmpty) {
-        _classifierExtraitsParThemes(_souvenirController.text, souvenirId, _selectedDate);
+        await _classifierExtraitsParThemes(_souvenirController.text, souvenirId, _selectedDate);
       }
 
       if (mounted) {
@@ -713,6 +714,7 @@ class _SouvenirPageState extends State<SouvenirPage> {
               'date': Timestamp.fromDate(_selectedDate), // Date du souvenir
               'isRepost': _isRepublishing, // Si le souvenir est une republication
               'repostedFromUserId': _isRepublishing ? _originalSouvenirToRepublish!.userId : null,
+              'lastAnalyzed': null,
               'repostedFromUserName': _isRepublishing ? await _getUsernameById(_originalSouvenirToRepublish!.userId!) : null,
             });
             elementsTraites++;
@@ -731,6 +733,7 @@ class _SouvenirPageState extends State<SouvenirPage> {
     debugPrint('[THEME_CLASSIFY] ── Début classification souvenir $souvenirId (${texte.length} chars) ──');
     try {
       final rawResponse = await AiService.generateCompletion(
+        actionType: 'souvenir_analysis',
         maxTokens: 1200,
         messages: [
           {
@@ -818,7 +821,7 @@ Texte à analyser : $texte''',
           final mergedTexte = existingTexte + '\n' + texteExtrait;
           await doc.reference.update({
              'texte': mergedTexte,
-             'lastAnalyzedAutobiographie': FieldValue.delete(), // Mettre à null pour repasser en IA si besoin
+             'lastAnalyzedAutobiographie': null,
              'souvenirId': souvenirId,
              'sourceType': 'journee_et_souvenir', // Indique fusion
           });
@@ -828,6 +831,7 @@ Texte à analyser : $texte''',
             'souvenirId': souvenirId,
             'sourceType': 'souvenir',
             'date': Timestamp.fromDate(dateEvent),
+            'lastAnalyzedAutobiographie': null,
           });
         }
         saved++;
@@ -920,6 +924,7 @@ Texte à analyser : $texte''',
                       child: Padding(
                         padding: const EdgeInsets.all(8.0),
                         child: TextFormField(
+                          key: _textFieldKey,
                           controller: _souvenirController,
                           decoration: InputDecoration(
                             labelText: "Que s'est-il passé ?",

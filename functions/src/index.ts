@@ -551,7 +551,8 @@ export const generateAiCompletion = onCall(
       temperature,
       max_tokens,
       response_format,
-      model: requestedModel
+      model: requestedModel,
+      deferCooldown,
     } = request.data ?? {};
 
     // 🛡️ SÉCURITÉ 0 : Validation stricte des types d'actions autorisés (anti-proxy abusif)
@@ -559,6 +560,7 @@ export const generateAiCompletion = onCall(
       'autobiographie',
       'souvenir_analysis',
       'analyse_complete_journee',
+      'qol_analysis',
       'general'
     ];
     if (!actionType || !ALLOWED_ACTION_TYPES.includes(actionType)) {
@@ -606,6 +608,21 @@ export const generateAiCompletion = onCall(
         const diffDays = (Date.now() - lastAutobio.getTime()) / (1000 * 60 * 60 * 24);
         if (diffDays < 14) {
           const remainingDays = Math.ceil(14 - diffDays);
+          throw new HttpsError(
+            'permission-denied',
+            `Cooldown non expiré. Vous devez attendre encore ${remainingDays} jour(s) ou passer VIP.`
+          );
+        }
+      }
+    }
+
+    // 2b. VÉRIFICATION SERVEUR DU COOLDOWN QUALITÉ DE VIE (7 jours)
+    if (actionType === 'qol_analysis' && !isVip) {
+      const lastQol = userData.lastIaAnalysisUpdate?.toDate();
+      if (lastQol) {
+        const diffDays = (Date.now() - lastQol.getTime()) / (1000 * 60 * 60 * 24);
+        if (diffDays < 7) {
+          const remainingDays = Math.ceil(7 - diffDays);
           throw new HttpsError(
             'permission-denied',
             `Cooldown non expiré. Vous devez attendre encore ${remainingDays} jour(s) ou passer VIP.`
@@ -714,9 +731,15 @@ export const generateAiCompletion = onCall(
       const content = json.choices?.[0]?.message?.content ?? '';
 
       // Mise à jour automatique des dates après succès
-      if (actionType === 'autobiographie' && !isVip) {
+      if (actionType === 'autobiographie' && !isVip && deferCooldown !== true) {
         await userDocRef.update({
           lastAutobiographyUpdate: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      }
+
+      if (actionType === 'qol_analysis' && !isVip) {
+        await userDocRef.update({
+          lastIaAnalysisUpdate: admin.firestore.FieldValue.serverTimestamp(),
         });
       }
 
@@ -736,6 +759,21 @@ export const generateAiCompletion = onCall(
     }
   },
 );
+
+export const confirmAutobiographyUpdate = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'Vous devez être connecté.');
+  }
+  const userId = request.auth.uid;
+  const userDocRef = db.collection('users').doc(userId);
+  const userSnap = await userDocRef.get();
+  if (userSnap.exists && userSnap.data()?.isVip !== true) {
+    await userDocRef.update({
+      lastAutobiographyUpdate: admin.firestore.FieldValue.serverTimestamp(),
+    });
+  }
+  return { success: true };
+});
 
 // Désactivé : Le client Flutter incrémente likeCount de manière atomique (jusqu'à 5 likes par jour).
 // Ce trigger écrasait ce cumul avec le simple décompte des documents utilisateurs distincts.
@@ -839,42 +877,76 @@ export const deleteUserAccount = onCall(async (request) => {
   const uid = request.auth.uid;
 
   try {
-    // 1. Supprimer les journées
+    const storageBucket = admin.storage().bucket();
+    const deleteStorageUrls = async (urls: unknown) => {
+      if (!Array.isArray(urls)) return;
+      for (const url of urls) {
+        if (typeof url !== 'string' || !url.includes('/o/')) continue;
+        try {
+          const encodedPath = url.split('/o/')[1]?.split('?')[0];
+          if (encodedPath) {
+            const filePath = decodeURIComponent(encodedPath);
+            await storageBucket.file(filePath).delete({ ignoreNotFound: true });
+          }
+        } catch (err) {
+          console.warn('Storage delete warning:', err);
+        }
+      }
+    };
+
+    // 1. Supprimer les journées (+ sous-collection comments + médias Storage)
     const jDocs = await db.collection('journees').where('userId', '==', uid).get();
     for (const doc of jDocs.docs) {
-      await doc.ref.delete();
+      const data = doc.data();
+      await deleteStorageUrls(data.photoUrls);
+      await deleteStorageUrls(data.videoUrls);
+      await db.recursiveDelete(doc.ref);
     }
 
-    // 2. Supprimer les souvenirs
+    // 2. Supprimer les souvenirs (+ sous-collection comments + médias Storage)
     const sDocs = await db.collection('souvenirs').where('userId', '==', uid).get();
     for (const doc of sDocs.docs) {
-      await doc.ref.delete();
+      const data = doc.data();
+      await deleteStorageUrls(data.photoUrls);
+      await deleteStorageUrls(data.videoUrls);
+      await db.recursiveDelete(doc.ref);
     }
 
     // 3. Supprimer les capsules temporelles
     const capDocs = await db.collection('time_capsules').where('userId', '==', uid).get();
     for (const doc of capDocs.docs) {
-      await doc.ref.delete();
+      await db.recursiveDelete(doc.ref);
     }
 
-    // 4. Supprimer les sous-collections de l'utilisateur (chapters, themes, categories, private_journees)
-    const subcollections = ['chapters', 'themes_biographiques', 'categories_elements', 'private_journees'];
-    for (const sub of subcollections) {
-      const subDocs = await db.collection('users').doc(uid).collection(sub).get();
-      for (const doc of subDocs.docs) {
-        await doc.ref.delete().catch(() => { });
-      }
+    // 4. Supprimer les amitiés et demandes d'amis
+    const friendDocs = await db.collection('friends').where('users', 'array-contains', uid).get();
+    for (const doc of friendDocs.docs) {
+      await doc.ref.delete().catch(() => { });
+    }
+    const sentReqDocs = await db.collection('friend_requests').where('senderId', '==', uid).get();
+    for (const doc of sentReqDocs.docs) {
+      await doc.ref.delete().catch(() => { });
+    }
+    const receivedReqDocs = await db.collection('friend_requests').where('receiverId', '==', uid).get();
+    for (const doc of receivedReqDocs.docs) {
+      await doc.ref.delete().catch(() => { });
     }
 
-    // 5. Supprimer le pseudo
+    // 5. Supprimer le pseudo et les médias de profil
     const userDoc = await db.collection('users').doc(uid).get();
-    const username = userDoc.data()?.username;
+    const userData = userDoc.data();
+    const username = userData?.username;
     if (username) {
       await db.collection('usernames').doc(username.toLowerCase()).delete().catch(() => { });
     }
+    if (userData?.photoUrl) {
+      await deleteStorageUrls([userData.photoUrl]);
+    }
+    await storageBucket.deleteFiles({ prefix: `users/${uid}/` }).catch(() => { });
 
-    // 6. Supprimer le document utilisateur
-    await db.collection('users').doc(uid).delete();
+    // 6. Supprimer récursivement le document utilisateur et toutes ses sous-collections imbriquées
+    // (chapters, themes_biographiques/sous_themes/extraits, categories_elements/elements, private_journees, likes, private_security)
+    await db.recursiveDelete(db.collection('users').doc(uid));
 
     // 7. Supprimer le compte Firebase Auth
     await admin.auth().deleteUser(uid);

@@ -226,6 +226,15 @@ class _InscriptionPageState extends State<InscriptionPage> {
         await _signInAndNavigate(credential);
       } else if (_currentFlow == AuthFlow.changeNumber_VerifyNew) {
         debugPrint('[AUTH] OTP flow: change number verification path');
+        // Valide réellement le code OTP auprès de Firebase Auth avant de passer à l'étape suivante
+        final credResult = await _auth.signInWithCredential(credential);
+        if (credResult.additionalUserInfo?.isNewUser == true) {
+          // Supprime le compte Auth temporaire pour libérer le nouveau numéro côté serveur
+          await credResult.user?.delete();
+        } else {
+          await _auth.signOut();
+        }
+
         if (mounted) {
           setState(() {
             _currentFlow = AuthFlow.recoveryInfo;
@@ -346,10 +355,18 @@ class _InscriptionPageState extends State<InscriptionPage> {
   Future<void> _signInAndNavigate(PhoneAuthCredential credential) async {
     try {
       final userCredential = await _auth.signInWithCredential(credential);
-      print('signInWithCredential OK: uid=${userCredential.user?.uid}');
+      final uid = userCredential.user?.uid;
+      print('signInWithCredential OK: uid=$uid');
+      if (uid == null) throw Exception('UID utilisateur introuvable');
+
+      // Toujours vérifier l'existence du profil APRÈS authentification (règles Firestore)
+      final userDoc = await _firestore.collection('users').doc(uid).get();
+      final bool profileExists = userDoc.exists;
       if (!mounted) return;
-      if (!_isExistingUser) {
+
+      if (!profileExists) {
         setState(() {
+          _isExistingUser = false;
           _isLoading = false;
           _currentFlow = AuthFlow.newUserInfo;
           if (_phoneNumber.isEmpty && userCredential.user?.phoneNumber != null) {
@@ -357,6 +374,7 @@ class _InscriptionPageState extends State<InscriptionPage> {
           }
         });
       } else {
+        setState(() => _isExistingUser = true);
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(builder: (_) => const HomeBarrePage()),
           (_) => false,

@@ -638,18 +638,23 @@ class _JourneePageState extends State<JourneePage> {
     setState(() => _isListening = true);
     _speech.listen(
       onResult: (result) {
-        if (!mounted) return;
+        if (!mounted || !result.finalResult) return;
         final selection = _controller.selection;
-        final textToInsert = result.recognizedWords;
-        
-        if (textToInsert.isNotEmpty) {
-          final lengthToReplace = selection.end - selection.start;
-          _controller.document.replace(selection.start, lengthToReplace, textToInsert);
-          _controller.updateSelection(
-            TextSelection.collapsed(offset: selection.start + textToInsert.length),
-            quill.ChangeSource.local,
-          );
-        }
+        final words = result.recognizedWords.trim();
+        if (words.isEmpty) return;
+
+        final plainBefore = selection.start > 0
+            ? _controller.document.toPlainText().substring(0, selection.start)
+            : '';
+        final needsSpace = plainBefore.isNotEmpty && !plainBefore.endsWith(' ') && !plainBefore.endsWith('\n');
+        final textToInsert = needsSpace ? ' $words' : words;
+
+        final lengthToReplace = selection.end - selection.start;
+        _controller.document.replace(selection.start, lengthToReplace, textToInsert);
+        _controller.updateSelection(
+          TextSelection.collapsed(offset: selection.start + textToInsert.length),
+          quill.ChangeSource.local,
+        );
       },
       localeId: 'fr_FR',
     );
@@ -681,16 +686,14 @@ class _JourneePageState extends State<JourneePage> {
   _speech.listen(
     onResult: (result) {
       if (!mounted) return;
-      // On accumule le texte dans le buffer VIP
+      // On accumule uniquement les résultats finaux dans le buffer VIP
       if (result.finalResult) {
-         if (_vipAudioBuffer.isNotEmpty && !_vipAudioBuffer.endsWith(' ')) {
-           _vipAudioBuffer += " ";
-         }
-         _vipAudioBuffer += result.recognizedWords;
-      } else {
-        if (_vipAudioBuffer.isEmpty) {
-           _vipAudioBuffer = result.recognizedWords;
+        final words = result.recognizedWords.trim();
+        if (words.isEmpty) return;
+        if (_vipAudioBuffer.isNotEmpty && !_vipAudioBuffer.endsWith(' ')) {
+          _vipAudioBuffer += " ";
         }
+        _vipAudioBuffer += words;
       }
     },
     localeId: 'fr_FR',
@@ -802,50 +805,54 @@ RÉPONDS STRICTEMENT AU FORMAT JSON SUIVANT, SANS AUCUN TEXTE AUTOUR :
 }
 ''';
 
-      final rawResponse = await AiService.generateCompletion(
-        actionType: 'analyse_complete_journee',
-        maxTokens: 800,
-        temperature: 0.3,
-        messages: [{'role': 'user', 'content': prompt}],
-      );
+      try {
+        final rawResponse = await AiService.generateCompletion(
+          actionType: 'analyse_complete_journee',
+          maxTokens: 1800,
+          temperature: 0.3,
+          messages: [{'role': 'user', 'content': prompt}],
+        );
 
-      String cleanJson = rawResponse
-          .replaceAll(RegExp(r'^```(?:json)?\s*', multiLine: true), '')
-          .replaceAll(RegExp(r'\s*```$', multiLine: true), '')
-          .trim();
+        String cleanJson = rawResponse
+            .replaceAll(RegExp(r'^```(?:json)?\s*', multiLine: true), '')
+            .replaceAll(RegExp(r'\s*```$', multiLine: true), '')
+            .trim();
 
-      final match = RegExp(r'\{[\s\S]*\}').firstMatch(cleanJson);
-      if (match != null) {
-        cleanJson = match.group(0)!;
+        final match = RegExp(r'\{[\s\S]*\}').firstMatch(cleanJson);
+        if (match != null) {
+          cleanJson = match.group(0)!;
+        }
+
+        final Map<String, dynamic> parsed = jsonDecode(cleanJson);
+
+        // 1. Récupération de la note
+        if (avecNoteIA && parsed['note'] != null) {
+          _note = (parsed['note'] as num).toInt().clamp(0, 100);
+          _manualNoteSelected = false;
+        } else if (!avecNoteIA) {
+          _note = null;
+        }
+
+        // 2. Récupération des mots-clés
+        if (parsed['mots_cles'] is List) {
+          _motsCles = List<String>.from(parsed['mots_cles']).take(5).toList();
+        }
+
+        // 3. Récupération du résumé souvenir
+        if (parsed['resume_souvenir'] is String) {
+          _cachedSouvenirSummary = parsed['resume_souvenir'];
+        }
+
+        // 4. Enregistrement direct des extraits biographiques (sans autre appel IA !)
+        final List extraits = parsed['extraits'] as List? ?? [];
+        if (extraits.isNotEmpty) {
+          await _dispatchExtraitsBiographiques(extraits, currentText);
+        }
+      } catch (aiErr) {
+        debugPrint('[IA_UNIQUE] Erreur parsing/IA non bloquante : $aiErr');
       }
 
-      final Map<String, dynamic> parsed = jsonDecode(cleanJson);
-
-      // 1. Récupération de la note
-      if (avecNoteIA && parsed['note'] != null) {
-        _note = (parsed['note'] as num).toInt().clamp(0, 100);
-        _manualNoteSelected = false;
-      } else if (!avecNoteIA) {
-        _note = null;
-      }
-
-      // 2. Récupération des mots-clés
-      if (parsed['mots_cles'] is List) {
-        _motsCles = List<String>.from(parsed['mots_cles']).take(5).toList();
-      }
-
-      // 3. Récupération du résumé souvenir
-      if (parsed['resume_souvenir'] is String) {
-        _cachedSouvenirSummary = parsed['resume_souvenir'];
-      }
-
-      // 4. Enregistrement direct des extraits biographiques (sans autre appel IA !)
-      final List extraits = parsed['extraits'] as List? ?? [];
-      if (extraits.isNotEmpty) {
-        await _dispatchExtraitsBiographiques(extraits, currentText);
-      }
-
-      // 5. Enregistrement final dans Firestore
+      // 5. Enregistrement final dans Firestore (toujours exécuté même si l'IA a échoué)
       await _enregistrerJournee();
     } catch (e) {
       debugPrint('[IA_UNIQUE] Erreur : $e');
@@ -1108,7 +1115,8 @@ RÉPONDS STRICTEMENT AU FORMAT JSON SUIVANT, SANS AUCUN TEXTE AUTOUR :
           'videoUrls': uploadedVideoUrls,
           'emoji': _selectedEmoji,
           'commentaire': null, // Le commentaire n'est plus un champ distinct
-          'qualite': SouvenirQualite.bonheur.toString(),
+          'qualite': SouvenirQualite.bonheur.name,
+          'estPublic': _estPublic,
           'isRepost': _isRepublishing,
           'repostedFromUserId':
               _isRepublishing ? _originalJourneeToRepublish!.userId : null,
@@ -1258,6 +1266,7 @@ RÉPONDS STRICTEMENT AU FORMAT JSON SUIVANT, SANS AUCUN TEXTE AUTOUR :
         'texte': passage,
         'sourceType': 'journee',
         'date': Timestamp.fromDate(dateEvent),
+        'lastAnalyzedAutobiographie': null,
       });
 
       // 2. Sauvegarde dans 'categories_elements' (pour la Qualité de vie)
@@ -1273,6 +1282,7 @@ RÉPONDS STRICTEMENT AU FORMAT JSON SUIVANT, SANS AUCUN TEXTE AUTOUR :
         'explication': sousTheme,
         'date': Timestamp.fromDate(dateEvent),
         'isRepost': false,
+        'lastAnalyzed': null,
       });
     }
   }
@@ -2327,21 +2337,27 @@ Texte à analyser : $texte''',
     final bool hasMedia = _displayMedia.isNotEmpty;
     final bool hasAnyContent = hasEnoughWords || hasMedia || _selectedEmoji != null || _manualNoteSelected;
 
+    final bool canSaveManual = hasEnoughWords || hasMedia || _selectedEmoji != null;
+
     if (_manualNoteSelected) {
       return ElevatedButton(
-        onPressed: hasEnoughWords
+        onPressed: canSaveManual
             ? () {
-                _analyserEtEnregistrer(false);
+                if (hasEnoughWords) {
+                  _analyserEtEnregistrer(false);
+                } else {
+                  _enregistrerJournee();
+                }
               }
             : null,
         style: ElevatedButton.styleFrom(
           padding: const EdgeInsets.symmetric(vertical: 16),
-          backgroundColor: hasEnoughWords ? Colors.orange.shade700 : Colors.grey.shade400,
+          backgroundColor: canSaveManual ? Colors.orange.shade700 : Colors.grey.shade400,
           foregroundColor: Colors.white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
-        child: Text(hasEnoughWords ? (AppLocalizations.of(context)?.saveWithoutAINote ?? 'Enregistrer sans note IA') : (AppLocalizations.of(context)?.min10WordsRequired ?? 'Min. 10 mots requis')),
+        child: Text(canSaveManual ? (AppLocalizations.of(context)?.saveWithoutAINote ?? 'Enregistrer sans note IA') : (AppLocalizations.of(context)?.min10WordsRequired ?? 'Min. 10 mots requis')),
       );
     }
     
@@ -2359,17 +2375,18 @@ Texte à analyser : $texte''',
           child: Text(AppLocalizations.of(context)?.analyzeAndRateWithAI ?? 'Analyser et noter avec IA'),
         );
       } else {
+        final bool canSaveDirect = hasMedia || _selectedEmoji != null;
         return ElevatedButton(
-          onPressed: hasAnyContent && hasEnoughWords ? _enregistrerJournee : null,
+          onPressed: canSaveDirect ? _enregistrerJournee : null,
           style: ElevatedButton.styleFrom(
             padding: const EdgeInsets.symmetric(vertical: 16),
-            backgroundColor: hasEnoughWords ? Colors.blue.shade700 : Colors.grey.shade400,
+            backgroundColor: canSaveDirect ? Colors.blue.shade700 : Colors.grey.shade400,
             foregroundColor: Colors.white,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           child: Text(
-            !hasEnoughWords
+            !canSaveDirect
                 ? (AppLocalizations.of(context)?.writeAtLeast10WordsToSave ?? 'Écrivez au moins 10 mots pour enregistrer')
                 : (AppLocalizations.of(context)?.saveBtn ?? 'Enregistrer'),
           ),
@@ -2701,7 +2718,6 @@ Texte à analyser : $texte''',
           _isEditingManualNote = false;
           _manualProgress = 50.0;
         }
-        _postAsSouvenir = false;
       });
     }
   }

@@ -16,6 +16,22 @@
         { "fieldPath": "estPublic", "order": "ASCENDING" },
         { "fieldPath": "date", "order": "DESCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "time_capsules",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "userId", "order": "ASCENDING" },
+        { "fieldPath": "unlockDate", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "time_capsules",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "notified", "order": "ASCENDING" },
+        { "fieldPath": "unlockDate", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []

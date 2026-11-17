@@ -1490,4 +1490,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get checkValidation => 'Check validation';
+
+  @override
+  String get changePassword => 'Change password';
+
+  @override
+  String get newPassword => 'New password';
+
+  @override
+  String get changeUsername => 'Change username (once a month)';
+
+  @override
+  String get newUsername => 'New username';
+
+  @override
+  String get associatedEmail => 'Associated email address';
+
+  @override
+  String get emailVerified => 'Verified';
+
+  @override
+  String get emailNotVerified => 'Not verified';
+
+  @override
+  String get sendCode => 'Send code';
+
+  @override
+  String get loginWithEmail => 'Log in with email';
+
+  @override
+  String get loginWithPhone => 'Log in with phone number';
+
+  @override
+  String get enterVerificationCode => 'Enter verification code';
 }

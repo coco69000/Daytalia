@@ -1504,4 +1504,38 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get checkValidation => 'Sprawdź weryfikację';
+
+  @override
+  String get changePassword => 'Changer de mot de passe';
+
+  @override
+  String get newPassword => 'Nouveau mot de passe';
+
+  @override
+  String get changeUsername =>
+      'Changer de nom d\'utilisateur (1 fois par mois)';
+
+  @override
+  String get newUsername => 'Nouveau pseudo';
+
+  @override
+  String get associatedEmail => 'Adresse e-mail associée';
+
+  @override
+  String get emailVerified => 'Vérifiée';
+
+  @override
+  String get emailNotVerified => 'Non vérifiée';
+
+  @override
+  String get sendCode => 'Envoyer le code';
+
+  @override
+  String get loginWithEmail => 'Se connecter par e-mail';
+
+  @override
+  String get loginWithPhone => 'Se connecter avec un numéro';
+
+  @override
+  String get enterVerificationCode => 'Entrez le code de vérification';
 }

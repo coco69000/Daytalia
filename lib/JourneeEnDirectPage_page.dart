@@ -506,16 +506,17 @@ Future<void> _processVipTextWithAI(String rawText) async {
         }
       }
 
+      DocumentSnapshot userDoc = await FirebaseFirestore.instance.collection('users').doc(currentUser.uid).get();
+      final userData = userDoc.data() as Map<String, dynamic>? ?? {};
+      final String? userCountry = userData['country'];
+
       final journeeData = {
+        'texte': texte,
         'texte1': texte,
         'estPublic': _estPublic,
-
-        // 👇 LA CORRECTION EST ICI 👇
         'date': widget.journeeToEdit != null 
             ? Timestamp.fromDate(widget.journeeToEdit!.date) 
             : Timestamp.now(),
-        // 👆 FIN DE LA CORRECTION 👆
-
         'userId': currentUser.uid,
         'photoUrls': uploadedPhotoUrls,
         'videoUrls': uploadedVideoUrls,
@@ -524,6 +525,10 @@ Future<void> _processVipTextWithAI(String rawText) async {
         'commentaire': null,
         'cardColor': _selectedCardColor,
       };
+
+      if (userCountry != null && userCountry.isNotEmpty) {
+        journeeData['userCountry'] = userCountry;
+      }
 
       if (widget.journeeToEdit != null) {
         await FirebaseFirestore.instance

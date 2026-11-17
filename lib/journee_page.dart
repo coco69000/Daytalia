@@ -1082,6 +1082,17 @@ RÉPONDS STRICTEMENT AU FORMAT JSON SUIVANT, SANS AUCUN TEXTE AUTOUR :
         }
       }
 
+      // Notifier les amis si la publication est publique et qu'il s'agit d'une nouvelle journée
+      if (_estPublic && widget.journeeToEdit == null && !_isRepublishing) {
+        final currentUserDoc =
+            await FirebaseFirestore.instance
+                .collection('users')
+                .doc(currentUser.uid)
+                .get();
+        final myUsername = currentUserDoc.data()?['username'] ?? 'Un ami';
+        NotificationService.notifyFriendsOfNewPost(myUsername);
+      }
+
       if (_postAsSouvenir) {
         // ✅ On utilise le résumé déjà calculé par l'appel unique, SANS réappeler l'IA !
         final souvenirTexte = (_cachedSouvenirSummary != null && _cachedSouvenirSummary!.isNotEmpty)

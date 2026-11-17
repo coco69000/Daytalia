@@ -471,5 +471,17 @@
   "liveDay": "Live day",
   "timeCapsuleAddOption": "Time capsule",
   "accountPendingValidation": "Account pending validation",
-  "checkValidation": "Check validation"
+  "checkValidation": "Check validation",
+  "changePassword": "Change password",
+  "newPassword": "New password",
+  "changeUsername": "Change username (once a month)",
+  "newUsername": "New username",
+  "associatedEmail": "Associated email address",
+  "emailVerified": "Verified",
+  "emailNotVerified": "Not verified",
+  "sendCode": "Send code",
+  "loginWithEmail": "Log in with email",
+  "loginWithPhone": "Log in with phone number",
+  "enterVerificationCode": "Enter verification code"
 }
+

@@ -108,6 +108,8 @@ class _ProfilePageState extends State<ProfilePage> {
   String _iaPreference = 'ressenti';
   String _selectedLanguage = 'fr';
   bool _profileCardBlurEnabled = false;
+  String? _userEmail;
+  bool _emailVerified = false;
 
   String _normalizeLangCode(String lang) {
     final l = lang.trim().toLowerCase();
@@ -296,6 +298,8 @@ class _ProfilePageState extends State<ProfilePage> {
         _bioController.text = _bio;
         _myFriends = myFriendsList;
         _friendCount = myFriendsList.length; // Nombre d'amis exact
+        _userEmail = data['email'] as String? ?? '';
+        _emailVerified = data['emailVerified'] as bool? ?? false;
       });
     } catch (e) {
       debugPrint('Erreur de chargement du profil : $e');
@@ -2322,7 +2326,9 @@ class _ProfilePageState extends State<ProfilePage> {
                       await _firestore
                           .collection('users')
                           .doc(currentUser.uid)
-                          .update({'notificationPrefs.$key': val});
+                          .set({
+                            'notificationPrefs': {key: val}
+                          }, SetOptions(merge: true));
                     },
                   );
                 }
@@ -2892,6 +2898,9 @@ Future<bool> _savePersonalizationPreferences({
         await _currentUser.delete();
       }
 
+      // Purge explicite de la session locale
+      await _auth.signOut();
+
       if (mounted) {
         Navigator.of(context, rootNavigator: true).pop(); // fermer loader
         Navigator.of(context).pushAndRemoveUntil(
@@ -2925,6 +2934,254 @@ Future<bool> _savePersonalizationPreferences({
         );
       }
     }
+  }
+
+  // --- DIALOGUE CHANGEMENT DE PSEUDO (1 FOIS / MOIS) ---
+  void _showChangeUsernameDialog() {
+    final controller = TextEditingController(text: _username);
+    bool isLoading = false;
+    String error = '';
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setDState) => AlertDialog(
+          title: Text(AppLocalizations.of(context)?.changeUsername ?? "Changer de nom d'utilisateur"),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                "Vous ne pouvez changer de pseudo qu'une seule fois tous les 30 jours.",
+                style: TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context)?.newUsername ?? "Nouveau pseudo",
+                  errorText: error.isEmpty ? null : error,
+                  prefixIcon: const Icon(Icons.alternate_email),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(AppLocalizations.of(context)?.cancel ?? "Annuler"),
+            ),
+            ElevatedButton(
+              onPressed: isLoading ? null : () async {
+                final newUsername = controller.text.trim();
+                if (newUsername.length < 3) {
+                  setDState(() => error = "Le pseudo doit contenir au moins 3 caractères.");
+                  return;
+                }
+                setDState(() {
+                  isLoading = true;
+                  error = '';
+                });
+                try {
+                  final callable = FirebaseFunctions.instance.httpsCallable('updateUsername');
+                  await callable.call({'newUsername': newUsername});
+                  setState(() => _username = newUsername);
+                  if (ctx.mounted) {
+                    Navigator.pop(ctx);
+                  }
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text("Nom d'utilisateur mis à jour !"), backgroundColor: Colors.green),
+                    );
+                  }
+                } catch (e) {
+                  setDState(() {
+                    isLoading = false;
+                    error = e.toString().replaceAll(RegExp(r'\[.*?\]'), '').trim();
+                  });
+                }
+              },
+              child: isLoading
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : Text(AppLocalizations.of(context)?.save ?? "Enregistrer"),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // --- DIALOGUE MOT DE PASSE ---
+  void _showChangePasswordDialog() {
+    final controller = TextEditingController();
+    bool isLoading = false;
+    String error = '';
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setDState) => AlertDialog(
+          title: Text(AppLocalizations.of(context)?.changePassword ?? "Changer de mot de passe"),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: controller,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context)?.newPassword ?? "Nouveau mot de passe",
+                  errorText: error.isEmpty ? null : error,
+                  prefixIcon: const Icon(Icons.lock_outline),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(AppLocalizations.of(context)?.cancel ?? "Annuler"),
+            ),
+            ElevatedButton(
+              onPressed: isLoading ? null : () async {
+                final newPass = controller.text.trim();
+                if (newPass.length < 6) {
+                  setDState(() => error = "Au moins 6 caractères requis.");
+                  return;
+                }
+                setDState(() {
+                  isLoading = true;
+                  error = '';
+                });
+                try {
+                  final callable = FirebaseFunctions.instance.httpsCallable('updateUserPassword');
+                  await callable.call({'newPassword': newPass});
+                  if (ctx.mounted) {
+                    Navigator.pop(ctx);
+                  }
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text("Mot de passe mis à jour !"), backgroundColor: Colors.green),
+                    );
+                  }
+                } catch (e) {
+                  setDState(() {
+                    isLoading = false;
+                    error = e.toString().replaceAll(RegExp(r'\[.*?\]'), '').trim();
+                  });
+                }
+              },
+              child: isLoading
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : Text(AppLocalizations.of(context)?.save ?? "Enregistrer"),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // --- DIALOGUE E-MAIL AVEC OTP ---
+  void _showEmailBindingDialog() {
+    final emailController = TextEditingController(text: _userEmail);
+    final codeController = TextEditingController();
+    bool codeSent = false;
+    bool isLoading = false;
+    String error = '';
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setDState) => AlertDialog(
+          title: Text(AppLocalizations.of(context)?.associatedEmail ?? "Adresse e-mail"),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!codeSent) ...[
+                const Text(
+                  "Un code de vérification vous sera envoyé par mail pour valider cette adresse.",
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: InputDecoration(
+                    labelText: "Adresse e-mail",
+                    errorText: error.isEmpty ? null : error,
+                    prefixIcon: const Icon(Icons.email_outlined),
+                  ),
+                ),
+              ] else ...[
+                Text(
+                  "Entrez le code à 6 chiffres envoyé à ${emailController.text.trim()}",
+                  style: const TextStyle(fontSize: 13),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: codeController,
+                  keyboardType: TextInputType.number,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 22, letterSpacing: 6, fontWeight: FontWeight.bold),
+                  decoration: InputDecoration(
+                    labelText: "Code de vérification",
+                    errorText: error.isEmpty ? null : error,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(AppLocalizations.of(context)?.cancel ?? "Annuler"),
+            ),
+            ElevatedButton(
+              onPressed: isLoading ? null : () async {
+                setDState(() {
+                  isLoading = true;
+                  error = '';
+                });
+
+                try {
+                  if (!codeSent) {
+                    final email = emailController.text.trim();
+                    final callable = FirebaseFunctions.instance.httpsCallable('sendEmailBindingOtp');
+                    await callable.call({'email': email});
+                    setDState(() {
+                      codeSent = true;
+                      isLoading = false;
+                    });
+                  } else {
+                    final code = codeController.text.trim();
+                    final callable = FirebaseFunctions.instance.httpsCallable('verifyAndBindEmail');
+                    final res = await callable.call({'code': code});
+                    setState(() {
+                      _userEmail = res.data['email'];
+                      _emailVerified = true;
+                    });
+                    if (ctx.mounted) {
+                      Navigator.pop(ctx);
+                    }
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text("Adresse e-mail vérifiée et associée !"), backgroundColor: Colors.green),
+                      );
+                    }
+                  }
+                } catch (e) {
+                  setDState(() {
+                    isLoading = false;
+                    error = e.toString().replaceAll(RegExp(r'\[.*?\]'), '').trim();
+                  });
+                }
+              },
+              child: isLoading
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : Text(codeSent ? (AppLocalizations.of(context)?.authVerifyBtn ?? "Vérifier") : (AppLocalizations.of(context)?.sendCode ?? "Envoyer le code")),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildSettingTile({
@@ -3200,6 +3457,44 @@ Future<bool> _savePersonalizationPreferences({
                           },
                         ),
                       ),
+
+                  // Changer de nom d'utilisateur (1 mois)
+                  _buildSettingTile(
+                    icon: Icons.person_outline,
+                    title: AppLocalizations.of(context)?.changeUsername ?? "Nom d'utilisateur",
+                    subtitle: '@$_username',
+                    isDarkMode: isDarkMode,
+                    onTap: () {
+                      Navigator.pop(context);
+                      _showChangeUsernameDialog();
+                    },
+                  ),
+
+                  // Adresse e-mail associée
+                  _buildSettingTile(
+                    icon: Icons.alternate_email,
+                    title: AppLocalizations.of(context)?.associatedEmail ?? "Adresse e-mail",
+                    subtitle: _userEmail != null && _userEmail!.isNotEmpty
+                        ? '$_userEmail (${_emailVerified ? (AppLocalizations.of(context)?.emailVerified ?? "Vérifiée") : (AppLocalizations.of(context)?.emailNotVerified ?? "Non vérifiée")})'
+                        : "Aucune adresse associée",
+                    isDarkMode: isDarkMode,
+                    onTap: () {
+                      Navigator.pop(context);
+                      _showEmailBindingDialog();
+                    },
+                  ),
+
+                  // Mot de passe
+                  _buildSettingTile(
+                    icon: Icons.lock_outline,
+                    title: AppLocalizations.of(context)?.changePassword ?? "Mot de passe",
+                    isDarkMode: isDarkMode,
+                    onTap: () {
+                      Navigator.pop(context);
+                      _showChangePasswordDialog();
+                    },
+                  ),
+
                   _buildSettingTile(
                     icon: Icons.notifications,
                     title: l10n?.manageNotifications ?? 'Gérer les notifications',

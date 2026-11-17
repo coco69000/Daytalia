@@ -7,6 +7,45 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 class ExportService {
+  /// Nettoie les artefacts d'encodage courants (UTF-8 lu en ISO-8859-1)
+  static String _cleanText(String input) {
+    var text = input;
+    final Map<String, String> mojibakeMap = {
+      'Ã©': 'é',
+      'Ã¨': 'è',
+      'Ãª': 'ê',
+      'Ã«': 'ë',
+      'Ã ': 'à',
+      'Ã¢': 'â',
+      'Ã®': 'î',
+      'Ã¯': 'ï',
+      'Ã´': 'ô',
+      'Ã¹': 'ù',
+      'Ã»': 'û',
+      'Ã§': 'ç',
+      'Ã‰': 'É',
+      'Ãˆ': 'È',
+      'ÃŠ': 'Ê',
+      'Ã€': 'À',
+      'Ã‡': 'Ç',
+      'â€™': "'",
+      'â€˜': "'",
+      'â€“': "–",
+      'â€”': "—",
+      'â€¦': "…",
+      'Â«': "«",
+      'Â»': "»",
+      'Â°': "°",
+      'Â ': " ",
+    };
+
+    mojibakeMap.forEach((corrupted, fixed) {
+      text = text.replaceAll(corrupted, fixed);
+    });
+
+    return text;
+  }
+
   // ==========================================
   // 1. EXPORT FORMAT PDF (Livre imprimable)
   // ==========================================
@@ -14,7 +53,21 @@ class ExportService {
     required String authorName,
     required List<Map<String, dynamic>> chapters,
   }) async {
-    final pdf = pw.Document();
+    // Chargement de polices TrueType Google Fonts avec support complet Unicode / Accents français
+    final baseFont = await PdfGoogleFonts.merriweatherRegular();
+    final boldFont = await PdfGoogleFonts.merriweatherBold();
+    final italicFont = await PdfGoogleFonts.merriweatherItalic();
+
+    final pdf = pw.Document(
+      theme: pw.ThemeData.withFont(
+        base: baseFont,
+        bold: boldFont,
+        italic: italicFont,
+      ),
+    );
+
+    final cleanAuthor = _cleanText(authorName);
+    final RegExp imgRegExp = RegExp(r'\[IMAGE:(.*?)\]');
 
     // Page de garde
     pdf.addPage(
@@ -35,7 +88,7 @@ class ExportService {
                 ),
                 pw.SizedBox(height: 20),
                 pw.Text(
-                  authorName,
+                  cleanAuthor,
                   style: const pw.TextStyle(
                     fontSize: 20,
                     color: PdfColors.grey800,
@@ -57,13 +110,15 @@ class ExportService {
     );
 
     // Chapitres
-    final RegExp imgRegExp = RegExp(r'\[IMAGE:(.*?)\]');
     for (var i = 0; i < chapters.length; i++) {
       final chap = chapters[i];
       final num = chap['number'] ?? (i + 1);
       final rawContent = chap['content'] as String? ?? '';
-      // Nettoyage des balises images pour le flux textuel PDF standard
-      final cleanContent = rawContent.replaceAll(imgRegExp, '\n[Photo]\n').trim();
+      
+      // Nettoyage des images et correction de l'encodage du texte
+      final cleanContent = _cleanText(
+        rawContent.replaceAll(imgRegExp, '\n[Photo]\n').trim(),
+      );
 
       pdf.addPage(
         pw.MultiPage(
@@ -96,7 +151,7 @@ class ExportService {
 
     await Printing.layoutPdf(
       onLayout: (PdfPageFormat format) async => pdf.save(),
-      name: 'Autobiographie_${authorName.replaceAll(' ', '_')}.pdf',
+      name: 'Autobiographie_${cleanAuthor.replaceAll(' ', '_')}.pdf',
     );
   }
 
@@ -108,6 +163,7 @@ class ExportService {
     required List<Map<String, dynamic>> chapters,
   }) async {
     final archive = Archive();
+    final cleanAuthor = _cleanText(authorName);
 
     // 1. [Content_Types].xml
     const contentTypesXml = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -132,11 +188,11 @@ class ExportService {
   <w:body>
     <w:p>
       <w:pPr><w:jc w:val="center"/></w:pPr>
-      <w:r><w:rPr><w:b/><w:sz w:val="56"/></w:rPr><w:t>Mon Autobiographie</w:t></w:r>
+      <w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:b/><w:sz w:val="56"/></w:rPr><w:t xml:space="preserve">Mon Autobiographie</w:t></w:r>
     </w:p>
     <w:p>
       <w:pPr><w:jc w:val="center"/></w:pPr>
-      <w:r><w:rPr><w:i/><w:sz w:val="28"/><w:color w:val="555555"/></w:rPr><w:t>$authorName</w:t></w:r>
+      <w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:i/><w:sz w:val="28"/><w:color w:val="555555"/></w:rPr><w:t xml:space="preserve">${_escapeXml(cleanAuthor)}</w:t></w:r>
     </w:p>
     <w:p><w:r><w:br w:type="page"/></w:r></w:p>
 ''');
@@ -146,13 +202,13 @@ class ExportService {
       final chap = chapters[i];
       final num = chap['number'] ?? (i + 1);
       final rawContent = chap['content'] as String? ?? '';
-      final cleanContent = rawContent.replaceAll(imgRegExp, '').trim();
+      final cleanContent = _cleanText(rawContent.replaceAll(imgRegExp, '').trim());
 
       // Titre Chapitre
       buffer.write('''
     <w:p>
       <w:pPr><w:spacing w:before="360" w:after="200"/></w:pPr>
-      <w:r><w:rPr><w:b/><w:sz w:val="36"/><w:color w:val="1E40AF"/></w:rPr><w:t>Chapitre $num</w:t></w:r>
+      <w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:b/><w:sz w:val="36"/><w:color w:val="1E40AF"/></w:rPr><w:t xml:space="preserve">Chapitre $num</w:t></w:r>
     </w:p>
 ''');
 
@@ -164,7 +220,7 @@ class ExportService {
           buffer.write('''
     <w:p>
       <w:pPr><w:spacing w:after="160" w:line="320" w:lineRule="auto"/></w:pPr>
-      <w:r><w:rPr><w:sz w:val="24"/></w:rPr><w:t>$sanitized</w:t></w:r>
+      <w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="24"/></w:rPr><w:t xml:space="preserve">$sanitized</w:t></w:r>
     </w:p>
 ''');
         }
@@ -177,14 +233,12 @@ class ExportService {
 
     _addFileToArchive(archive, 'word/document.xml', buffer.toString());
 
-    // Compression Zip / Docx
     final zipEncoder = ZipEncoder();
-    final docxBytes = Uint8List.fromList(zipEncoder.encode(archive)!);
+    final docxBytes = Uint8List.fromList(zipEncoder.encode(archive));
 
-    // Partage et sauvegarde du fichier .docx
     await Printing.sharePdf(
       bytes: docxBytes,
-      filename: 'Autobiographie_${authorName.replaceAll(' ', '_')}.docx',
+      filename: 'Autobiographie_${cleanAuthor.replaceAll(' ', '_')}.docx',
     );
   }
 
@@ -193,12 +247,12 @@ class ExportService {
     archive.addFile(ArchiveFile(path, bytes.length, bytes));
   }
 
+  /// Échappe uniquement les caractères réservés XML valides.
+  /// ATTENTION : Ne JAMAIS échapper l'apostrophe (') en &apos; dans Word OpenXML !
   static String _escapeXml(String text) {
     return text
         .replaceAll('&', '&amp;')
         .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;')
-        .replaceAll("'", '&apos;');
+        .replaceAll('>', '&gt;');
   }
 }

@@ -842,17 +842,6 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
   }
 
   // --- GESTION DES IMAGES & ÉDITION MANUELLE ---
-  void _insertImageTag(int num, String url) {
-    final ctrl = _editControllers[num];
-    if (ctrl == null) return;
-    final tag = '\n\n[IMAGE:$url]\n\n';
-    final sel = ctrl.selection;
-    if (sel.isValid && sel.start >= 0) {
-      ctrl.text = ctrl.text.replaceRange(sel.start, sel.end, tag);
-    } else {
-      ctrl.text += tag;
-    }
-  }
 
   Future<void> _pickAndUploadImage(int chapterNumber) async {
     final picker = ImagePicker();

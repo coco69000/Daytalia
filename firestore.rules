@@ -92,6 +92,11 @@ service cloud.firestore {
       match /private_journees/{docId} {
         allow read, write, delete: if isOwner(userId);
       }
+
+      // Sécurité critique : Codes OTP (inaccessible depuis les clients, Admin SDK uniquement)
+      match /private_security/{docId} {
+        allow read, write: if false;
+      }
     }
 
     // --- 2. JOURNÉES ---
@@ -164,13 +169,10 @@ service cloud.firestore {
       allow delete: if isAuthenticated() && request.auth.uid in resource.data.users;
     }
 
-    // --- 5. CAPSULES TEMPORELLES (Strictement privées jusqu'à la date d'ouverture) ---
+    // --- 5. CAPSULES TEMPORELLES (Gérées par leur propriétaire) ---
     match /time_capsules/{capsuleId} {
-      allow read: if isAuthenticated() 
-                  && resource.data.userId == request.auth.uid
-                  && request.time >= resource.data.unlockDate;
+      allow read, update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
       allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
     }
 
     // --- 6. SIGNALEMENTS (Reports) ---
@@ -206,6 +208,16 @@ service cloud.firestore {
 
     match /rate_limits/{limitId} {
       allow read, write: if false;
+    }
+
+    match /email_login_otps/{email} {
+      allow read, write: if false; // Géré exclusivement par Admin SDK (Cloud Functions)
+    }
+
+    // --- 11. CONFIGURATION GLOBALE DE VERSION & MAINTENANCE ---
+    match /config/app_version {
+      allow read: if true;
+      allow write: if false; // Modifiable uniquement depuis la console Firebase Admin
     }
   }
 }

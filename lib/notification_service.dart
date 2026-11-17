@@ -65,7 +65,8 @@ class NotificationService {
     final ownerId = data['userId'] as String?;
     if (ownerId == null || ownerId == currentUser.uid) return;
 
-    final notifType = action == 'commenté' ? 'commentaires' : 'reactions';
+    // Détection robuste insensible aux problèmes d'encodage
+    final notifType = action.toLowerCase().contains('comment') ? 'commentaires' : 'reactions';
     await sendTargetedNotification(
       receiverId: ownerId,
       title: 'Nouvelle interaction !',

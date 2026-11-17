@@ -36,21 +36,33 @@ class _AddFriendsPageState extends State<AddFriendsPage>
   }
 
   Set<String> _phoneNumberVariants(String value) {
-    final normalized = _normalizePhoneNumber(value);
-    final digitsOnly = normalized.replaceAll(RegExp(r'\D'), '');
+    final raw = _normalizePhoneNumber(value);
+    if (raw.isEmpty) return {};
+
+    final digitsOnly = raw.replaceAll(RegExp(r'\D'), '');
+    if (digitsOnly.isEmpty) return {};
+
     final variants = <String>{};
 
-    if (normalized.isNotEmpty) variants.add(normalized);
-    if (digitsOnly.isNotEmpty) variants.add(digitsOnly);
-    if (digitsOnly.isNotEmpty && !normalized.startsWith('+')) {
+    // Normalisation au format international E.164
+    if (raw.startsWith('+')) {
+      variants.add(raw);
+    } else if (raw.startsWith('00') && digitsOnly.length > 2) {
+      // 0033... -> +33...
+      variants.add('+${digitsOnly.substring(2)}');
+    } else if (digitsOnly.startsWith('0') && digitsOnly.length == 10) {
+      // Numéro français classique 06... ou 07... -> +336...
+      variants.add('+33${digitsOnly.substring(1)}');
+    } else if (digitsOnly.startsWith('33') && digitsOnly.length == 11) {
+      // 336... -> +336...
+      variants.add('+$digitsOnly');
+    } else {
+      // Format générique international
       variants.add('+$digitsOnly');
     }
-    if (digitsOnly.startsWith('33') && digitsOnly.length > 2) {
-      variants.add('0${digitsOnly.substring(2)}');
-    }
-    if (digitsOnly.startsWith('0') && digitsOnly.length > 1) {
-      variants.add(digitsOnly.substring(1));
-    }
+
+    // Version en chiffres purs (sans '+') pour compatibilité
+    variants.add(digitsOnly);
 
     return variants;
   }
@@ -275,13 +287,54 @@ class _AddFriendsPageState extends State<AddFriendsPage>
     }
   }
 
+  Future<Set<String>> _getPendingUserIds() async {
+    final currentUser = FirebaseAuth.instance.currentUser;
+    if (currentUser == null) return {};
+
+    final pendingUserIds = <String>{};
+
+    try {
+      final results = await Future.wait([
+        FirebaseFirestore.instance
+            .collection('friend_requests')
+            .where('senderId', isEqualTo: currentUser.uid)
+            .where('status', isEqualTo: 'pending')
+            .get(),
+        FirebaseFirestore.instance
+            .collection('friend_requests')
+            .where('receiverId', isEqualTo: currentUser.uid)
+            .where('status', isEqualTo: 'pending')
+            .get(),
+      ]);
+
+      for (final doc in results[0].docs) {
+        final rId = doc.data()['receiverId']?.toString();
+        if (rId != null && rId.isNotEmpty) pendingUserIds.add(rId);
+      }
+      for (final doc in results[1].docs) {
+        final sId = doc.data()['senderId']?.toString();
+        if (sId != null && sId.isNotEmpty) pendingUserIds.add(sId);
+      }
+    } catch (e) {
+      debugPrint("Erreur récupération pendingUserIds: $e");
+      for (final req in _friendRequests) {
+        final sId = req['senderId']?.toString();
+        if (sId != null && sId.isNotEmpty) pendingUserIds.add(sId);
+      }
+    }
+
+    return pendingUserIds;
+  }
+
   Future<void> _loadAllSuggestions() async {
     print("[DEBUG] _loadAllSuggestions: DÉBUT du chargement de toutes les suggestions.");
     setState(() => _isLoadingSuggestions = true);
 
+    final pendingIds = await _getPendingUserIds();
+
     final results = await Future.wait([
-      _getFriendsOfFriends(),
-      _getContactsOnApp(),
+      _getFriendsOfFriends(pendingIds),
+      _getContactsOnApp(pendingIds),
     ]);
 
     final friendsOfFriends = results[0];
@@ -295,18 +348,28 @@ class _AddFriendsPageState extends State<AddFriendsPage>
         .map((friend) => friend['id']?.toString())
         .whereType<String>()
         .toSet();
+    final contactIds = contactsOnApp
+        .map((c) => c['id']?.toString())
+        .whereType<String>()
+        .toSet();
 
-    final allSuggestions = <String, Map<String, dynamic>>{};
-    for (final user in [...friendsOfFriends, ...contactsOnApp]) {
+    // Ne garder dans les suggestions que les amis d'amis (exclure moi-même, mes amis, mes contacts sur l'app et les demandes en attente)
+    final suggestionsFiltrees = <String, Map<String, dynamic>>{};
+    for (final user in friendsOfFriends) {
       final id = user['id']?.toString();
       if (id == null || id.isEmpty) continue;
-      if (id == currentUserId || myFriendIds.contains(id)) continue;
-      allSuggestions[id] = user;
+      if (id == currentUserId ||
+          myFriendIds.contains(id) ||
+          contactIds.contains(id) ||
+          pendingIds.contains(id)) {
+        continue;
+      }
+      suggestionsFiltrees[id] = user;
     }
 
     if (mounted) {
       setState(() {
-        _suggestions = allSuggestions.values.toList();
+        _suggestions = suggestionsFiltrees.values.toList();
         _isLoadingSuggestions = false;
       });
     }
@@ -342,7 +405,7 @@ class _AddFriendsPageState extends State<AddFriendsPage>
     );
   }
 
-  Future<List<Map<String, dynamic>>> _getFriendsOfFriends() async {
+  Future<List<Map<String, dynamic>>> _getFriendsOfFriends([Set<String>? pendingIds]) async {
     print("[DEBUG] _getFriendsOfFriends: DÉBUT de la recherche des amis d'amis.");
     final currentUser = FirebaseAuth.instance.currentUser;
     if (currentUser == null || _friends.isEmpty) {
@@ -371,6 +434,9 @@ class _AddFriendsPageState extends State<AddFriendsPage>
 
       friendOfFriendIds.remove(currentUser.uid);
       friendOfFriendIds.removeAll(myFriendIds);
+      if (pendingIds != null) {
+        friendOfFriendIds.removeAll(pendingIds);
+      }
 
       if (friendOfFriendIds.isEmpty) return [];
 
@@ -401,7 +467,7 @@ class _AddFriendsPageState extends State<AddFriendsPage>
     }
   }
 
-  Future<List<Map<String, dynamic>>> _getContactsOnApp() async {
+  Future<List<Map<String, dynamic>>> _getContactsOnApp([Set<String>? pendingIds]) async {
     _contactPermissionStatus = await ph.Permission.contacts.request();
     if (_contactPermissionStatus != ph.PermissionStatus.granted) {
       if (mounted) setState(() {});
@@ -417,6 +483,7 @@ class _AddFriendsPageState extends State<AddFriendsPage>
           phoneContacts
               .where((c) => c.phones.isNotEmpty)
               .expand((c) => _phoneNumberVariants(c.phones.first.number))
+              .toSet()
               .toList();
 
       if (phoneNumbers.isEmpty) return [];
@@ -429,6 +496,7 @@ class _AddFriendsPageState extends State<AddFriendsPage>
       final List<Map<String, dynamic>> foundUsers =
           usersData.map((u) => Map<String, dynamic>.from(u as Map)).toList();
 
+      // Tous les numéros présents sur l'application (amis inclus) ne doivent pas être invités par SMS
       final Set<String> foundNumbers = {};
       for (var u in foundUsers) {
         if (u['phoneNumber'] != null) {
@@ -443,14 +511,30 @@ class _AddFriendsPageState extends State<AddFriendsPage>
             return numberVariants.every((number) => !foundNumbers.contains(number));
           }).toList();
 
+      // Exclure moi-même, mes amis actuels et les demandes en attente
+      final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+      final myFriendIds = _friends
+          .map((f) => f['id']?.toString())
+          .whereType<String>()
+          .toSet();
+
+      final List<Map<String, dynamic>> filteredContacts = foundUsers.where((u) {
+        final id = u['id']?.toString();
+        if (id == null || id.isEmpty) return false;
+        if (id == currentUserId) return false;
+        if (myFriendIds.contains(id)) return false;
+        if (pendingIds != null && pendingIds.contains(id)) return false;
+        return true;
+      }).toList();
+
       if (mounted) {
         setState(() {
-          _contactsOnApp = foundUsers;
+          _contactsOnApp = filteredContacts;
           _contactsToInvite = contactsToInvite;
         });
       }
 
-      return foundUsers;
+      return filteredContacts;
     } catch (e) {
       debugPrint("[Contacts] Erreur sécurisée : $e");
       return [];
@@ -552,6 +636,12 @@ class _AddFriendsPageState extends State<AddFriendsPage>
               .get();
       final senderName = senderDoc.data()?['username'] ?? 'Quelqu\'un';
       await _sendFriendRequestNotification(userId, senderName);
+      if (mounted) {
+        setState(() {
+          _suggestions.removeWhere((u) => u['id'] == userId);
+          _contactsOnApp.removeWhere((u) => u['id'] == userId);
+        });
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppLocalizations.of(context)?.friendRequestSentMessage ?? 'Demande d\'ami envoyée')),
       );

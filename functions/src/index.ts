@@ -1,4 +1,5 @@
 import * as admin from 'firebase-admin';
+import * as crypto from 'crypto';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import { onCall, HttpsError, onRequest } from 'firebase-functions/v2/https';
@@ -409,6 +410,43 @@ export const sendRecommendationNotifications = onSchedule(
   },
 );
 
+export const notifyUnlockedTimeCapsules = onSchedule(
+  {
+    schedule: 'every day 09:00',
+    timeZone: 'Europe/Paris',
+    secrets: [oneSignalAppId, oneSignalRestApiKey],
+  },
+  async () => {
+    const now = admin.firestore.Timestamp.now();
+    const readyCapsules = await db
+      .collection('time_capsules')
+      .where('unlockDate', '<=', now)
+      .where('notified', '==', false)
+      .limit(200)
+      .get();
+
+    for (const doc of readyCapsules.docs) {
+      const data = doc.data();
+      const userId = data.userId;
+      if (!userId) continue;
+
+      const userDoc = await db.collection('users').doc(userId).get();
+      const playerId = userDoc.data()?.oneSignalPlayerId;
+
+      if (playerId) {
+        await sendOneSignalNotification({
+          playerId,
+          title: 'Capsule Temporelle ⏳',
+          message: 'Une capsule temporelle que vous aviez scellée est prête à être ouverte !',
+          data: { type: 'time_capsule', capsuleId: doc.id },
+        });
+      }
+
+      await doc.ref.update({ notified: true });
+    }
+  },
+);
+
 const AI_RATE_LIMIT_PER_HOUR_FREE = 15;
 const AI_RATE_LIMIT_PER_HOUR_VIP = 100;
 
@@ -729,8 +767,8 @@ export const findContactsOnApp = onCall(async (request) => {
     return { users: [] };
   }
 
-  // Limite de 200 numéros max par requête pour éviter le scraping massif
-  const limitedNumbers = phoneNumbers.slice(0, 200);
+  // Limite de 500 numéros max par requête pour éviter le scraping massif
+  const limitedNumbers = phoneNumbers.slice(0, 500);
   const matchedUsers: Array<{ id: string; name: string; username: string; profilePicUrl: string; phoneNumber: string }> = [];
 
   // Traitement par lots de 30 (limite Firestore whereIn)
@@ -847,5 +885,471 @@ export const deleteUserAccount = onCall(async (request) => {
     throw new HttpsError('internal', 'Impossible de supprimer le compte.');
   }
 });
+
+// 1. CHANGEMENT DE NOM D'UTILISATEUR (1 FOIS TOUS LES 30 JOURS)
+export const updateUsername = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'Vous devez être connecté.');
+  }
+
+  const uid = request.auth.uid;
+  const rawUsername = request.data?.newUsername;
+
+  if (!rawUsername || typeof rawUsername !== 'string') {
+    throw new HttpsError('invalid-argument', 'Nom d\'utilisateur invalide.');
+  }
+
+  const newUsername = rawUsername.trim().toLowerCase();
+  const usernameRegex = /^[a-zA-Z0-9_]{3,20}$/;
+
+  if (!usernameRegex.test(newUsername)) {
+    throw new HttpsError(
+      'invalid-argument',
+      'Le pseudo doit faire entre 3 et 20 caractères et ne contenir que des lettres, chiffres ou _'
+    );
+  }
+
+  const userDocRef = db.collection('users').doc(uid);
+  const userSnap = await userDocRef.get();
+  if (!userSnap.exists) {
+    throw new HttpsError('not-found', 'Utilisateur introuvable.');
+  }
+
+  const userData = userSnap.data() || {};
+  const currentUsername = (userData.username || '').toLowerCase();
+
+  if (currentUsername === newUsername) {
+    return { success: true, message: 'Le pseudo est identique.' };
+  }
+
+  // Vérification de la période de 30 jours
+  const lastChange = userData.lastUsernameChange?.toDate();
+  if (lastChange) {
+    const diffDays = (Date.now() - lastChange.getTime()) / (1000 * 60 * 60 * 24);
+    if (diffDays < 30) {
+      const remainingDays = Math.ceil(30 - diffDays);
+      throw new HttpsError(
+        'permission-denied',
+        `Vous devez attendre encore ${remainingDays} jour(s) avant de pouvoir changer de pseudo.`
+      );
+    }
+  }
+
+  // Vérifier si le pseudo est déjà pris
+  const newUsernameDoc = await db.collection('usernames').doc(newUsername).get();
+  if (newUsernameDoc.exists && newUsernameDoc.data()?.uid !== uid) {
+    throw new HttpsError('already-exists', 'Ce pseudo est déjà pris.');
+  }
+
+  // Recalcul des mots-clés de recherche
+  const name = userData.name || '';
+  const searchKeywords = new Set<string>();
+  const addSubstrings = (input: string) => {
+    const clean = input.toLowerCase().replace(/[^\w\s]/g, '').trim();
+    for (let i = 1; i <= clean.length; i++) searchKeywords.add(clean.substring(0, i));
+    const words = clean.split(/\s+/);
+    for (const w of words) {
+      for (let i = 1; i <= w.length; i++) searchKeywords.add(w.substring(0, i));
+    }
+  };
+  addSubstrings(newUsername);
+  addSubstrings(name);
+
+  const batch = db.batch();
+
+  // Supprimer l'ancien pseudo
+  if (currentUsername) {
+    batch.delete(db.collection('usernames').doc(currentUsername));
+  }
+
+  // Attribuer le nouveau
+  batch.set(db.collection('usernames').doc(newUsername), { uid });
+
+  // Mettre à jour l'utilisateur
+  batch.update(userDocRef, {
+    username: newUsername,
+    searchKeywords: Array.from(searchKeywords),
+    lastUsernameChange: admin.firestore.FieldValue.serverTimestamp(),
+  });
+
+  await batch.commit();
+  return { success: true, username: newUsername };
+});
+
+// 2. MISE À JOUR OU DÉFINITION DU MOT DE PASSE DU COMPTE
+export const updateUserPassword = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'Vous devez être connecté.');
+  }
+
+  const newPassword = request.data?.newPassword;
+  if (!newPassword || typeof newPassword !== 'string' || newPassword.length < 6) {
+    throw new HttpsError('invalid-argument', 'Le mot de passe doit comporter au moins 6 caractères.');
+  }
+
+  try {
+    await admin.auth().updateUser(request.auth.uid, {
+      password: newPassword,
+    });
+    return { success: true };
+  } catch (error: any) {
+    throw new HttpsError('internal', error?.message || 'Erreur lors du changement de mot de passe.');
+  }
+});
+
+// 3. ENVOI DU CODE OTP POUR LIAISON / MODIFICATION D'EMAIL
+export const sendEmailBindingOtp = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'Non authentifié.');
+  }
+
+  const email = (request.data?.email || '').trim().toLowerCase();
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!email || !emailRegex.test(email)) {
+    throw new HttpsError('invalid-argument', 'Adresse e-mail invalide.');
+  }
+
+  // Vérifier qu'aucun autre compte n'utilise déjà cet e-mail
+  const existingUser = await db.collection('users').where('email', '==', email).limit(1).get();
+  if (!existingUser.empty && existingUser.docs[0].id !== request.auth.uid) {
+    throw new HttpsError('already-exists', 'Cette adresse e-mail est déjà associée à un autre compte.');
+  }
+
+  // Génération du code OTP 6 chiffres
+  const code = crypto.randomInt(100000, 999999).toString();
+  const expiresAt = admin.firestore.Timestamp.fromMillis(Date.now() + 15 * 60 * 1000); // 15 min
+
+  await db.collection('users').doc(request.auth.uid).collection('private_security').doc('email_bind').set({
+    pendingEmail: email,
+    code,
+    expiresAt,
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+  });
+
+  // Déclenche l'envoi du mail via la collection 'mail' (extension Firebase Trigger Email ou SMTP)
+  await db.collection('mail').add({
+    to: email,
+    message: {
+      subject: 'Code de vérification de votre adresse e-mail - Daytalia',
+      text: `Votre code de vérification pour associer votre adresse e-mail à Daytalia est : ${code}. Il expire dans 15 minutes.`,
+      html: `<h2>Daytalia</h2><p>Voici votre code de vérification pour associer votre adresse e-mail :</p><h3>${code}</h3><p>Ce code expire dans 15 minutes.</p>`,
+    },
+  });
+
+  return { success: true };
+});
+
+// 4. VALIDATION DU CODE OTP ET LIAISON D'EMAIL
+export const verifyAndBindEmail = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'Non authentifié.');
+  }
+
+  const code = (request.data?.code || '').trim();
+  const docRef = db.collection('users').doc(request.auth.uid).collection('private_security').doc('email_bind');
+  const snap = await docRef.get();
+
+  if (!snap.exists) {
+    throw new HttpsError('not-found', 'Aucune demande de vérification en cours.');
+  }
+
+  const data = snap.data()!;
+  if (data.code !== code) {
+    throw new HttpsError('invalid-argument', 'Code de vérification incorrect.');
+  }
+
+  if (Date.now() > data.expiresAt.toMillis()) {
+    throw new HttpsError('deadline-exceeded', 'Le code de vérification a expiré.');
+  }
+
+  const verifiedEmail = data.pendingEmail;
+
+  // Mise à jour de Firestore et Firebase Auth
+  await db.collection('users').doc(request.auth.uid).update({
+    email: verifiedEmail,
+    emailVerified: true,
+  });
+
+  try {
+    await admin.auth().updateUser(request.auth.uid, {
+      email: verifiedEmail,
+      emailVerified: true,
+    });
+  } catch (_) { }
+
+  await docRef.delete();
+  return { success: true, email: verifiedEmail };
+});
+
+// 5. ENVOI DU CODE OTP DE CONNEXION PAR EMAIL
+export const sendEmailLoginOtp = onCall(async (request) => {
+  const email = (request.data?.email || '').trim().toLowerCase();
+  if (!email) {
+    throw new HttpsError('invalid-argument', 'Veuillez saisir votre adresse e-mail.');
+  }
+
+  // Vérifier qu'un utilisateur possède cet email vérifié
+  const snap = await db.collection('users').where('email', '==', email).limit(1).get();
+  if (snap.empty) {
+    throw new HttpsError('not-found', 'Aucun compte associé à cette adresse e-mail.');
+  }
+
+  const code = crypto.randomInt(100000, 999999).toString();
+  const expiresAt = admin.firestore.Timestamp.fromMillis(Date.now() + 10 * 60 * 1000);
+
+  await db.collection('email_login_otps').doc(email).set({
+    code,
+    uid: snap.docs[0].id,
+    expiresAt,
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+  });
+
+  await db.collection('mail').add({
+    to: email,
+    message: {
+      subject: 'Votre code de connexion Daytalia',
+      text: `Votre code de connexion à Daytalia est : ${code}. Il expire dans 10 minutes.`,
+      html: `<h2>Connexion Daytalia</h2><p>Voici votre code de connexion sécurisé :</p><h2 style="color: #2563EB;">${code}</h2><p>Ce code expire dans 10 minutes.</p>`,
+    },
+  });
+
+  return { success: true };
+});
+
+// 6. VÉRIFICATION DU CODE OTP ET GÉNÉRATION D'UN TOKEN DE CONNEXION
+export const verifyEmailLoginOtp = onCall(async (request) => {
+  const email = (request.data?.email || '').trim().toLowerCase();
+  const code = (request.data?.code || '').trim();
+
+  const otpDoc = await db.collection('email_login_otps').doc(email).get();
+  if (!otpDoc.exists) {
+    throw new HttpsError('not-found', 'Aucun code demandé pour cet e-mail.');
+  }
+
+  const data = otpDoc.data()!;
+  if (data.code !== code) {
+    throw new HttpsError('invalid-argument', 'Code de connexion incorrect.');
+  }
+
+  if (Date.now() > data.expiresAt.toMillis()) {
+    throw new HttpsError('deadline-exceeded', 'Ce code a expiré.');
+  }
+
+  const uid = data.uid;
+  await otpDoc.ref.delete();
+
+  // Création du custom token pour authentifier directement Flutter
+  const customToken = await admin.auth().createCustomToken(uid);
+  return { customToken };
+});
+
+// 7. CHANGEMENT DE NUMÉRO DIRECT PAR L'UTILISATEUR CONNECTÉ OU VÉRIFIÉ
+export const updateUserPhoneNumber = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'Non authentifié.');
+  }
+
+  const uid = request.auth.uid;
+  const newPhone = (request.data?.newPhoneNumber || '').trim();
+
+  if (!newPhone || !/^\+[1-9]\d{7,14}$/.test(newPhone)) {
+    throw new HttpsError('invalid-argument', 'Format de téléphone invalide.');
+  }
+
+  // Vérifier qu'aucun autre compte n'a ce numéro
+  const snap = await db.collection('users').where('phoneNumber', '==', newPhone).limit(1).get();
+  if (!snap.empty && snap.docs[0].id !== uid) {
+    throw new HttpsError('already-exists', 'Ce numéro de téléphone est déjà utilisé par un autre compte.');
+  }
+
+  await db.collection('users').doc(uid).update({
+    phoneNumber: newPhone,
+  });
+
+  try {
+    await admin.auth().updateUser(uid, { phoneNumber: newPhone });
+  } catch (_) { }
+
+  return { success: true };
+});
+
+// 8. Étape A : Recherche de l'ancien numéro et envoi du code par mail si un email est présent
+export const preparePhoneChange = onCall(async (request) => {
+  const oldPhone = (request.data?.oldPhoneNumber || '').trim();
+  if (!oldPhone) {
+    throw new HttpsError('invalid-argument', 'Ancien numéro manquant.');
+  }
+
+  const snap = await db.collection('users').where('phoneNumber', '==', oldPhone).limit(1).get();
+  if (snap.empty) {
+    throw new HttpsError('not-found', 'Aucun compte associé à cet ancien numéro.');
+  }
+
+  const userDoc = snap.docs[0];
+  const userData = userDoc.data();
+  const email = (userData.email || '').trim().toLowerCase();
+  const hasEmail = Boolean(email && userData.emailVerified === true);
+
+  let maskedEmail: string | null = null;
+  if (hasEmail) {
+    // Masquage pour affichage sécurisé (ex: c***@gmail.com)
+    const [user, domain] = email.split('@');
+    maskedEmail = `${user.charAt(0)}***@${domain}`;
+
+    // Génération et envoi de l'OTP par email
+    const emailCode = crypto.randomInt(100000, 999999).toString();
+    const expiresAt = admin.firestore.Timestamp.fromMillis(Date.now() + 15 * 60 * 1000);
+
+    await userDoc.ref.collection('private_security').doc('phone_change_otp').set({
+      code: emailCode,
+      expiresAt,
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+
+    await db.collection('mail').add({
+      to: email,
+      message: {
+        subject: 'Sécurité Daytalia - Code de confirmation pour changement de numéro',
+        text: `Votre code de validation pour changer votre numéro de téléphone est : ${emailCode}. Il expire dans 15 minutes.`,
+        html: `<h2>Changement de numéro Daytalia</h2><p>Une demande de changement de numéro a été initiée. Voici votre code :</p><h2 style="color:#2563EB;">${emailCode}</h2><p>Ce code expire dans 15 minutes.</p>`,
+      },
+    });
+  }
+
+  return {
+    found: true,
+    hasEmail,
+    maskedEmail,
+  };
+});
+
+// 9. Étape B : Vérification stricte des identifiants, de l'email ou de l'empreinte appareil
+export const verifyAndApplyPhoneChange = onCall(async (request) => {
+  const {
+    oldPhoneNumber,
+    newPhoneNumber,
+    username,
+    fullName,
+    birthDate, // format YYYY-MM-DD
+    emailOtpCode,
+    deviceFingerprint,
+  } = request.data || {};
+
+  if (!oldPhoneNumber || !newPhoneNumber || !username || !fullName || !birthDate) {
+    throw new HttpsError('invalid-argument', 'Veuillez remplir tous les champs obligatoires.');
+  }
+
+  // 1. Récupération du compte lié à l'ancien numéro
+  const snap = await db.collection('users').where('phoneNumber', '==', oldPhoneNumber).limit(1).get();
+  if (snap.empty) {
+    throw new HttpsError('not-found', 'Compte introuvable pour cet ancien numéro.');
+  }
+
+  const userDoc = snap.docs[0];
+  const userData = userDoc.data();
+  const uid = userDoc.id;
+
+  // 2. Vérification que le nouveau numéro n'est pas déjà pris
+  const newPhoneSnap = await db.collection('users').where('phoneNumber', '==', newPhoneNumber).limit(1).get();
+  if (!newPhoneSnap.empty && newPhoneSnap.docs[0].id !== uid) {
+    throw new HttpsError('already-exists', 'Ce nouveau numéro est déjà associé à un autre compte.');
+  }
+
+  // 3. Vérification de la concordance du pseudo
+  const storedUsername = (userData.username || '').trim().toLowerCase();
+  if (storedUsername !== username.trim().toLowerCase()) {
+    throw new HttpsError('permission-denied', 'Le nom d\'utilisateur ne correspond pas au compte.');
+  }
+
+  // 4. Vérification de la concordance du nom / prénom
+  const cleanInputName = fullName.trim().toLowerCase().replace(/\s+/g, ' ');
+  const storedName = (userData.name || `${userData.firstName || ''} ${userData.lastName || ''}`).trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!storedName.includes(cleanInputName) && !cleanInputName.includes(storedName)) {
+    throw new HttpsError('permission-denied', 'Le nom et prénom ne correspondent pas à ce compte.');
+  }
+
+  // 5. Vérification de la date de naissance (insensible aux décalages de fuseau horaire)
+  const storedBirthDate = (userData.birthDate as admin.firestore.Timestamp)?.toDate();
+  if (!storedBirthDate) {
+    throw new HttpsError('failed-precondition', 'Date de naissance non enregistrée sur le profil.');
+  }
+  const [inYear, inMonth, inDay] = String(birthDate).split('-').map(Number);
+  const pad = (n: number) => n.toString().padStart(2, '0');
+  const targetStr = `${inYear}-${pad(inMonth)}-${pad(inDay)}`;
+
+  const utcStr = `${storedBirthDate.getUTCFullYear()}-${pad(storedBirthDate.getUTCMonth() + 1)}-${pad(storedBirthDate.getUTCDate())}`;
+  const localStr = `${storedBirthDate.getFullYear()}-${pad(storedBirthDate.getMonth() + 1)}-${pad(storedBirthDate.getDate())}`;
+  const parisStr = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Paris',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(storedBirthDate);
+
+  const isBirthMatch = targetStr === utcStr || targetStr === localStr || targetStr === parisStr;
+
+  if (!isBirthMatch) {
+    throw new HttpsError('permission-denied', 'La date de naissance ne correspond pas.');
+  }
+
+  // 6. Contrôle de sécurité (Email OTP VS Empreinte Appareil)
+  const userEmail = (userData.email || '').trim().toLowerCase();
+  const hasAssociatedEmail = Boolean(userEmail && userData.emailVerified === true);
+
+  if (hasAssociatedEmail) {
+    // CAS A : Email présent -> Exige le code OTP reçu par email
+    if (!emailOtpCode) {
+      throw new HttpsError('invalid-argument', 'Veuillez saisir le code de vérification reçu sur votre adresse e-mail.');
+    }
+
+    const otpDoc = await userDoc.ref.collection('private_security').doc('phone_change_otp').get();
+    if (!otpDoc.exists) {
+      throw new HttpsError('not-found', 'Aucun code e-mail en attente. Veuillez recommencer.');
+    }
+
+    const otpData = otpDoc.data()!;
+    if (otpData.code !== emailOtpCode.trim()) {
+      throw new HttpsError('permission-denied', 'Le code de vérification e-mail est incorrect.');
+    }
+
+    if (Date.now() > otpData.expiresAt.toMillis()) {
+      throw new HttpsError('deadline-exceeded', 'Le code e-mail a expiré.');
+    }
+
+    // Supprimer le code OTP après usage
+    await otpDoc.ref.delete();
+  } else {
+    // CAS B : Aucun email lié -> Vérification de l'empreinte d'appareil (device fingerprint)
+    const storedDevice = (userData.deviceFingerprint || '').trim();
+    const currentDevice = (deviceFingerprint || '').trim();
+
+    if (!storedDevice || storedDevice !== currentDevice) {
+      throw new HttpsError(
+        'permission-denied',
+        'DEVICE_MISMATCH:Pour des raisons de sécurité, veuillez réaliser cette procédure sur votre ancien appareil. Si vous ne l\'avez plus, contactez le support à contact@daytalia.com.'
+      );
+    }
+  }
+
+  // 7. Validation et application du nouveau numéro
+  await userDoc.ref.update({
+    phoneNumber: newPhoneNumber,
+    deviceFingerprint: deviceFingerprint || userData.deviceFingerprint || null,
+    accountBlocked: false,
+    recoveryStatus: 'none',
+    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+  });
+
+  try {
+    await admin.auth().updateUser(uid, { phoneNumber: newPhoneNumber });
+  } catch (err) {
+    console.warn(`Impossible de mettre à jour le téléphone dans Auth pour ${uid}:`, err);
+  }
+
+  // Génération d'un token pour connecter directement l'utilisateur
+  const customToken = await admin.auth().createCustomToken(uid);
+  return { success: true, customToken };
+});
+
 
 

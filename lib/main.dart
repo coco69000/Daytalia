@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:purchases_flutter/purchases_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -18,6 +19,7 @@ import 'memories_page.dart';
 import 'journee_page.dart';
 import 'souvenir_page.dart';
 import 'JourneeEnDirectPage_page.dart';
+import 'journee_model.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -114,6 +116,10 @@ Future<void> main() async {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
+
+    // Initialisation du service OneSignal et demande de permission
+    debugPrint('[BOOT] Initializing OneSignal Push Services');
+    await initializePushServices();
 
     // --- ACTIVATION FIREBASE APP CHECK ---
     await FirebaseAppCheck.instance.activate(
@@ -331,6 +337,16 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   );
 }
 
+// --- CONFIGURATION DE LA VERSION ACTUELLE (DAYTALIA) ---
+const int CURRENT_APP_BUILD_NUMBER = 6;
+const String CURRENT_APP_VERSION_NAME = "1.0.0";
+
+// URL du Play Store et de l'App Store par défaut
+const String ANDROID_STORE_URL =
+    "https://play.google.com/store/apps/details?id=com.parrel.daytalia";
+const String IOS_STORE_URL =
+    "https://apps.apple.com/app/idXXXXXXXXX"; // À remplacer par l'ID réel dès attribution
+
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
@@ -353,10 +369,265 @@ class MyApp extends StatelessWidget {
               darkTheme: AppTheme.darkTheme,
               home: const AuthWrapper(),
               debugShowCheckedModeBanner: false,
+              builder: (context, appChild) {
+                return ForceUpdateGate(
+                  child: appChild ?? const SizedBox.shrink(),
+                );
+              },
             );
           },
         );
       },
+    );
+  }
+}
+
+// --- WIDGET ENVELOPPE DE SÉCURITÉ GLOBALE (FORCE & SOFT UPDATE) ---
+class ForceUpdateGate extends StatefulWidget {
+  final Widget child;
+  const ForceUpdateGate({super.key, required this.child});
+
+  @override
+  State<ForceUpdateGate> createState() => _ForceUpdateGateState();
+}
+
+class _ForceUpdateGateState extends State<ForceUpdateGate> {
+  bool _hasShownSoftDialog = false;
+
+  void _showSoftUpdateDialog(
+    BuildContext context,
+    String message,
+    String storeUrl,
+    String newVersion,
+  ) {
+    if (_hasShownSoftDialog) return;
+    _hasShownSoftDialog = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      showDialog(
+        context: context,
+        barrierDismissible: true,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: Row(
+            children: [
+              Icon(
+                Icons.system_update_rounded,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              const SizedBox(width: 10),
+              const Text("Mise à jour disponible"),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                message.isNotEmpty
+                    ? message
+                    : "Une nouvelle version ($newVersion) de Daytalia est disponible avec des nouveautés et corrections !",
+                style: const TextStyle(fontSize: 14, height: 1.4),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text("Plus tard"),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                Navigator.pop(ctx);
+                final uri = Uri.parse(storeUrl);
+                if (await canLaunchUrl(uri)) {
+                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                }
+              },
+              child: const Text("Mettre à jour"),
+            ),
+          ],
+        ),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<DocumentSnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('config')
+          .doc('app_version')
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData || !snapshot.data!.exists) {
+          return widget.child;
+        }
+
+        final data = snapshot.data!.data() as Map<String, dynamic>? ?? {};
+        final int minRequiredBuildNumber =
+            (data['minRequiredBuildNumber'] as num?)?.toInt() ?? 1;
+        final int latestBuildNumber =
+            (data['latestBuildNumber'] as num?)?.toInt() ?? minRequiredBuildNumber;
+        final bool isMaintenance = data['isMaintenance'] == true;
+        final String updateMessage = data['updateMessage'] ??
+            (isMaintenance
+                ? "Daytalia est actuellement en maintenance pour améliorer votre expérience. Merci de patienter."
+                : "Une nouvelle version de Daytalia est disponible ! Vous devez mettre à jour l'application pour continuer.");
+
+        // Détection automatique du bon Store (iOS vs Android)
+        final String defaultStoreUrl =
+            Platform.isIOS ? IOS_STORE_URL : ANDROID_STORE_URL;
+        final String storeUrl = (Platform.isIOS
+                ? data['storeUrlIos']
+                : data['storeUrlAndroid']) ??
+            data['storeUrl'] ??
+            defaultStoreUrl;
+        final String minVersionName =
+            data['minRequiredVersionName'] ?? "Dernière version";
+        final String latestVersionName =
+            data['latestVersionName'] ?? minVersionName;
+
+        // 1. CAS BLOQUANT : Version obsolète ou maintenance activée (Écran complet infranchissable)
+        if (CURRENT_APP_BUILD_NUMBER < minRequiredBuildNumber || isMaintenance) {
+          return ForceUpdateScreen(
+            message: updateMessage,
+            storeUrl: storeUrl,
+            isMaintenance: isMaintenance,
+            minVersion: minVersionName,
+          );
+        }
+
+        // 2. CAS RECOMMANDÉ : Mise à jour disponible mais non obligatoire (Popup alert)
+        if (CURRENT_APP_BUILD_NUMBER < latestBuildNumber) {
+          _showSoftUpdateDialog(
+            context,
+            updateMessage,
+            storeUrl,
+            latestVersionName,
+          );
+        }
+
+        return widget.child;
+      },
+    );
+  }
+}
+
+// --- ÉCRAN DE BLOCAGE TOTAL (HARD UPDATE) ---
+class ForceUpdateScreen extends StatelessWidget {
+  final String message;
+  final String storeUrl;
+  final bool isMaintenance;
+  final String minVersion;
+
+  const ForceUpdateScreen({
+    super.key,
+    required this.message,
+    required this.storeUrl,
+    required this.isMaintenance,
+    required this.minVersion,
+  });
+
+  Future<void> _openStore() async {
+    final uri = Uri.parse(storeUrl);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primaryColor = Theme.of(context).colorScheme.primary;
+    final backgroundColor =
+        isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
+
+    return PopScope(
+      canPop: false, // Empêche le bouton retour physique ou gestuel
+      child: Scaffold(
+        backgroundColor: backgroundColor,
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 28.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: (isMaintenance ? Colors.orange : primaryColor)
+                        .withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    isMaintenance
+                        ? Icons.construction_rounded
+                        : Icons.system_update_rounded,
+                    size: 72,
+                    color: isMaintenance ? Colors.orange : primaryColor,
+                  ),
+                ),
+                const SizedBox(height: 28),
+                Text(
+                  isMaintenance ? "Maintenance en cours" : "Mise à jour requise",
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 15,
+                    height: 1.4,
+                    color: isDark ? Colors.white70 : Colors.black87,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                if (!isMaintenance)
+                  Chip(
+                    label: Text("Version minimale requise : $minVersion"),
+                    backgroundColor: primaryColor.withValues(alpha: 0.1),
+                  ),
+                const SizedBox(height: 36),
+                if (!isMaintenance)
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: ElevatedButton.icon(
+                      onPressed: _openStore,
+                      icon: const Icon(
+                        Icons.download_rounded,
+                        color: Colors.white,
+                      ),
+                      label: const Text(
+                        "Mettre à jour maintenant",
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: primaryColor,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        elevation: 4,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -705,16 +976,19 @@ class _AppInitializerState extends State<AppInitializer> {
         await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
           'oneSignalPlayerId': playerId,
         }, SetOptions(merge: true));
-        print("--- OneSignal: Player ID $playerId enregistré pour ${user.uid}");
+        debugPrint("--- OneSignal: Player ID $playerId enregistré pour ${user.uid}");
       } catch (e) {
-        print(
-          "--- ERREUR OneSignal: Impossible d'enregistrer le Player ID: $e",
-        );
+        debugPrint("--- ERREUR OneSignal: $e");
       }
     } else {
       OneSignal.User.pushSubscription.addObserver((state) {
-        if (state.current.id != null && state.current.id!.isNotEmpty) {
-          _initOneSignalAndSavePlayerId();
+        final newId = OneSignal.User.pushSubscription.id;
+        if (newId != null && newId.isNotEmpty) {
+          FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+            'oneSignalPlayerId': newId,
+          }, SetOptions(merge: true)).catchError((e) {
+            debugPrint("--- ERREUR OneSignal observer: $e");
+          });
         }
       });
     }
@@ -899,9 +1173,43 @@ class _HomeBarrePageState extends State<HomeBarrePage>
   }
 
   void _navigateToJourneeEnDirect() async {
+    final user = FirebaseAuth.instance.currentUser;
+    JourneeModel? existingDirectJournee;
+
+    if (user != null) {
+      try {
+        final now = DateTime.now();
+        final startOfDay = DateTime(now.year, now.month, now.day);
+        final endOfDay = DateTime(now.year, now.month, now.day, 23, 59, 59, 999);
+
+        final query = await FirebaseFirestore.instance
+            .collection('journees')
+            .where('userId', isEqualTo: user.uid)
+            .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
+            .where('date', isLessThanOrEqualTo: Timestamp.fromDate(endOfDay))
+            .get();
+
+        for (final doc in query.docs) {
+          final data = doc.data();
+          if (data['note'] == null) {
+            existingDirectJournee = JourneeModel.fromFirestore(doc);
+            break;
+          }
+        }
+      } catch (e) {
+        debugPrint('[DIRECT] Erreur recherche journée en direct existante: $e');
+      }
+    }
+
+    if (!mounted) return;
+
     final result = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (context) => const JourneeEnDirectPage()),
+      MaterialPageRoute(
+        builder: (context) => JourneeEnDirectPage(
+          journeeToEdit: existingDirectJournee,
+        ),
+      ),
     );
     if (result == true && mounted) {
       _refreshHomePage();

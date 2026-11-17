@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl_phone_field/intl_phone_field.dart';
@@ -12,6 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'main.dart'; // Import pour accéder à HomeBarrePage
 import 'l10n/app_localizations.dart';
 import 'services/legal_service.dart';
+import 'services/device_service.dart';
 
 enum AuthFlow {
   phoneInput,
@@ -21,6 +23,8 @@ enum AuthFlow {
   changeNumber_EnterNew,
   changeNumber_VerifyNew,
   recoveryInfo,
+  emailInput,       // NOUVEAU
+  emailOtpVerify,   // NOUVEAU
 }
 
 class InscriptionPage extends StatefulWidget {
@@ -43,6 +47,8 @@ class _InscriptionPageState extends State<InscriptionPage> {
   final _lastNameController = TextEditingController();  // Nom
   final _usernameController = TextEditingController();
   final _otpController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _emailOtpController = TextEditingController();
 
   AuthFlow _currentFlow = AuthFlow.phoneInput;
   bool _isLoading = false;
@@ -54,6 +60,8 @@ class _InscriptionPageState extends State<InscriptionPage> {
   String _countryISOCode = 'FR';
   String _oldPhoneNumber = '';
   String _newPhoneNumber = '';
+  bool _recoveryHasEmail = false;
+  String? _recoveryMaskedEmail;
   DateTime? _birthDate;
   final _birthDateController = TextEditingController();
   String? _recoveryUserUid;
@@ -82,6 +90,8 @@ class _InscriptionPageState extends State<InscriptionPage> {
     _lastNameController.dispose();
     _usernameController.dispose();
     _otpController.dispose();
+    _emailController.dispose();
+    _emailOtpController.dispose();
     _birthDateController.dispose();
     super.dispose();
   }
@@ -99,9 +109,13 @@ class _InscriptionPageState extends State<InscriptionPage> {
       _nameController.clear();
       _firstNameController.clear();
       _lastNameController.clear();
+      _emailController.clear();
+      _emailOtpController.clear();
       _phoneNumber = '';
       _oldPhoneNumber = '';
       _newPhoneNumber = '';
+      _recoveryHasEmail = false;
+      _recoveryMaskedEmail = null;
       _birthDate = null;
       _birthDateController.clear();
       _recoveryUserUid = null;
@@ -296,39 +310,19 @@ class _InscriptionPageState extends State<InscriptionPage> {
 
     setState(() => _isLoading = true);
     try {
-      final userQuery =
-          await _firestore
-              .collection('users')
-              .where('phoneNumber', isEqualTo: _oldPhoneNumber)
-              .limit(1)
-              .get();
+      final callable = FirebaseFunctions.instance.httpsCallable('preparePhoneChange');
+      final result = await callable.call({'oldPhoneNumber': _oldPhoneNumber});
 
-      if (userQuery.docs.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context)?.authNoAccountFoundOldPhone ??
-                  'Aucun compte trouvé avec cet ancien numéro.',
-            ),
-          ),
-        );
-        return;
-      }
-
-      final doc = userQuery.docs.first;
+      final data = Map<String, dynamic>.from(result.data as Map);
       setState(() {
-        _recoveryUserUid = doc.id;
-        _recoveryUserData = doc.data();
+        _recoveryHasEmail = data['hasEmail'] == true;
+        _recoveryMaskedEmail = data['maskedEmail'] as String?;
         _currentFlow = AuthFlow.changeNumber_EnterNew;
       });
     } catch (e) {
+      final err = e.toString().replaceAll(RegExp(r'\[.*?\]'), '').trim();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context)?.authErrorOccurred ??
-                'Une erreur est survenue.',
-          ),
-        ),
+        SnackBar(content: Text(err), backgroundColor: Colors.red),
       );
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -479,6 +473,7 @@ class _InscriptionPageState extends State<InscriptionPage> {
         'profileImageUrl': profileImageUrl,
         'qualiteDeVieActuelle': _qualityOfLife.toInt(),
         'qualityOfLife': _qualityOfLife.toInt(),
+        'deviceFingerprint': await DeviceService.getDeviceFingerprint(),
         'accountBlocked': false,
         'recoveryStatus': 'none',
         'notificationPrefs': {
@@ -529,7 +524,69 @@ class _InscriptionPageState extends State<InscriptionPage> {
     }
   }
 
-  Future<void> _submitRecoveryRequest() async {
+  Future<void> _sendEmailOtp() async {
+    final email = _emailController.text.trim().toLowerCase();
+    if (email.isEmpty || !email.contains('@')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Veuillez entrer une adresse e-mail valide.')),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    try {
+      final callable = FirebaseFunctions.instance.httpsCallable('sendEmailLoginOtp');
+      await callable.call({'email': email});
+      setState(() {
+        _isLoading = false;
+        _currentFlow = AuthFlow.emailOtpVerify;
+      });
+    } catch (e) {
+      setState(() => _isLoading = false);
+      final cleanErr = e.toString().replaceAll(RegExp(r'\[.*?\]'), '').trim();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(cleanErr), backgroundColor: Colors.red),
+      );
+    }
+  }
+
+  Future<void> _verifyEmailOtpAndLogin() async {
+    final email = _emailController.text.trim().toLowerCase();
+    final code = _emailOtpController.text.trim();
+
+    if (code.length != 6) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Entrez le code à 6 chiffres reçu par mail.')),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    try {
+      final callable = FirebaseFunctions.instance.httpsCallable('verifyEmailLoginOtp');
+      final result = await callable.call({'email': email, 'code': code});
+      final customToken = result.data['customToken'] as String?;
+
+      if (customToken != null) {
+        await _auth.signInWithCustomToken(customToken);
+        if (mounted) {
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => const HomeBarrePage()),
+            (_) => false,
+          );
+        }
+      }
+    } catch (e) {
+      setState(() => _isLoading = false);
+      final cleanErr = e.toString().replaceAll(RegExp(r'\[.*?\]'), '').trim();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(cleanErr), backgroundColor: Colors.red),
+      );
+    }
+  }
+
+  // ÉTAPE 2 : Soumission finale et validation de l'ensemble des critères de changement de numéro
+  Future<void> _submitPhoneChangeVerification() async {
     if (!_formKey.currentState!.validate() || _birthDate == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -542,49 +599,61 @@ class _InscriptionPageState extends State<InscriptionPage> {
       return;
     }
 
-    if (_recoveryUserUid == null) {
+    if (_recoveryHasEmail && _emailOtpController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context)?.authAccountToRecoverNotFound ??
-                'Compte à récupérer introuvable.',
-          ),
+        const SnackBar(
+          content: Text('Veuillez entrer le code reçu par e-mail.'),
+          backgroundColor: Colors.orange,
         ),
       );
       return;
     }
 
     setState(() => _isLoading = true);
+
     try {
-      final requestData = {
-        'oldUserUid': _recoveryUserUid,
+      final deviceFingerprint = await DeviceService.getDeviceFingerprint();
+      final birthDateStr = DateFormat('yyyy-MM-dd').format(_birthDate!);
+
+      final callable = FirebaseFunctions.instance.httpsCallable('verifyAndApplyPhoneChange');
+      final result = await callable.call({
         'oldPhoneNumber': _oldPhoneNumber,
         'newPhoneNumber': _newPhoneNumber,
-        'name': _nameController.text.trim(),
-        'username': _usernameController.text.toLowerCase().trim(),
-        'birthDate': Timestamp.fromDate(_birthDate!),
-        'status': 'pending',
-        'createdAt': FieldValue.serverTimestamp(),
-      };
+        'username': _usernameController.text.trim(),
+        'fullName': _nameController.text.trim(),
+        'birthDate': birthDateStr,
+        'emailOtpCode': _recoveryHasEmail ? _emailOtpController.text.trim() : null,
+        'deviceFingerprint': deviceFingerprint,
+      });
 
-      await _firestore.collection('recovery_requests').add(requestData);
-      await _sendRecoveryEmailDraft(requestData);
+      final customToken = result.data['customToken'] as String?;
+      if (customToken != null) {
+        // Connexion immédiate au compte mis à jour
+        await _auth.signInWithCustomToken(customToken);
 
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context)?.authRecoveryRequestSent ??
-                'Demande envoyée. Votre compte sera débloqué après validation Firebase.',
-          ),
-        ),
-      );
-      _resetToStart();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Numéro mis à jour avec succès ! Bienvenue.'),
+              backgroundColor: Colors.green,
+            ),
+          );
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => const HomeBarrePage()),
+            (_) => false,
+          );
+        }
+      }
     } catch (e) {
-      if (mounted) {
-        final errPrefix = AppLocalizations.of(context)?.authRecoveryErrorPrefix ?? 'Erreur lors de l\'envoi de la demande :';
+      final rawError = e.toString().replaceAll(RegExp(r'\[.*?\]'), '').trim();
+
+      if (rawError.contains('DEVICE_MISMATCH:')) {
+        // CAS D'ERREUR D'APPAREIL : Affichage d'un dialogue d'information avec option mail
+        final message = rawError.replaceAll('DEVICE_MISMATCH:', '').trim();
+        _showDeviceMismatchDialog(message);
+      } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$errPrefix $e')),
+          SnackBar(content: Text(rawError), backgroundColor: Colors.red),
         );
       }
     } finally {
@@ -592,21 +661,56 @@ class _InscriptionPageState extends State<InscriptionPage> {
     }
   }
 
-  Future<void> _sendRecoveryEmailDraft(Map<String, dynamic> requestData) async {
-    final subject = Uri.encodeComponent(AppLocalizations.of(context)?.authRecoveryEmailSubject ?? 'Demande de récupération Daytalia');
-    final body = Uri.encodeComponent(
-      'Nouvelle demande de récupération Daytalia\n\n'
-      'UID: ${requestData['oldUserUid']}\n'
-      'Ancien numéro: ${requestData['oldPhoneNumber']}\n'
-      'Nouveau numéro: ${requestData['newPhoneNumber']}\n'
-      'Nom Prénom: ${requestData['name']}\n'
-      'Pseudo: ${requestData['username']}\n'
-      'Date de naissance: ${DateFormat('dd/MM/yyyy').format(_birthDate!)}\n',
+  // Dialogue d'alerte spécifique en cas de changement d'appareil sans e-mail
+  void _showDeviceMismatchDialog(String message) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Row(
+          children: const [
+            Icon(Icons.phonelink_erase_rounded, color: Colors.red),
+            SizedBox(width: 8),
+            Text("Sécurité du compte"),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(message, style: const TextStyle(fontSize: 14, height: 1.4)),
+            const SizedBox(height: 16),
+            const Text(
+              "Support : contact@daytalia.com",
+              style: TextStyle(fontWeight: FontWeight.bold, color: Colors.blue),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text("Fermer"),
+          ),
+          ElevatedButton.icon(
+            icon: const Icon(Icons.email_outlined, size: 18),
+            label: const Text("Écrire au support"),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              final Uri emailUri = Uri(
+                scheme: 'mailto',
+                path: 'contact@daytalia.com',
+                queryParameters: {
+                  'subject': 'Assistance changement de numéro Daytalia',
+                  'body': 'Bonjour,\n\nJe souhaite changer mon numéro de téléphone mais je n\'ai plus accès à mon ancien appareil.\nAncien numéro : $_oldPhoneNumber\nNouveau numéro : $_newPhoneNumber\nPseudo : ${_usernameController.text}\n\nMerci.',
+                },
+              );
+              if (await canLaunchUrl(emailUri)) {
+                await launchUrl(emailUri);
+              }
+            },
+          ),
+        ],
+      ),
     );
-    final uri = Uri.parse(
-      'mailto:corentinparrel2@gmail.com?subject=$subject&body=$body',
-    );
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   Future<void> _checkUsername(String username) async {
@@ -678,6 +782,10 @@ class _InscriptionPageState extends State<InscriptionPage> {
         );
       case AuthFlow.recoveryInfo:
         return _buildRecoveryInfoUI(isDarkMode);
+      case AuthFlow.emailInput:
+        return _buildEmailInputUI(isDarkMode);
+      case AuthFlow.emailOtpVerify:
+        return _buildEmailOtpUI(isDarkMode);
     }
   }
 
@@ -791,6 +899,17 @@ class _InscriptionPageState extends State<InscriptionPage> {
                     ),
           ),
           const SizedBox(height: 16),
+          // Bouton basculer vers e-mail
+          OutlinedButton.icon(
+            icon: const Icon(Icons.email_outlined),
+            label: Text(AppLocalizations.of(context)?.loginWithEmail ?? 'Se connecter par e-mail'),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(double.infinity, 50),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            ),
+            onPressed: () => setState(() => _currentFlow = AuthFlow.emailInput),
+          ),
+          const SizedBox(height: 12),
           TextButton(
             style: TextButton.styleFrom(foregroundColor: subtitleColor),
             onPressed:
@@ -1078,140 +1197,269 @@ class _InscriptionPageState extends State<InscriptionPage> {
     );
   }
 
-  Widget _buildRecoveryInfoUI(bool isDarkMode) {
+  Widget _buildEmailInputUI(bool isDarkMode) {
     final textColor = isDarkMode ? Colors.white : Colors.black87;
-    final subtitleColor =
-        isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600;
-    final btnColor = isDarkMode ? Colors.white : Colors.black87;
-    final btnTextColor = isDarkMode ? Colors.black : Colors.white;
+    final subtitleColor = isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600;
+    final cardColor = isDarkMode ? Colors.grey.shade900 : Colors.white;
+    final themeColor = Theme.of(context).colorScheme.primary;
 
-    return Form(
-      key: _formKey,
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 520),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      padding: const EdgeInsets.all(32),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Icon(Icons.mark_email_read_outlined, size: 48, color: themeColor),
+          const SizedBox(height: 16),
+          Text(
+            AppLocalizations.of(context)?.loginWithEmail ?? "Connexion par e-mail",
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: textColor),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            "Entrez l'adresse e-mail associée à votre compte pour recevoir un code de connexion.",
+            textAlign: TextAlign.center,
+            style: TextStyle(color: subtitleColor, fontSize: 13),
+          ),
+          const SizedBox(height: 24),
+          TextField(
+            controller: _emailController,
+            keyboardType: TextInputType.emailAddress,
+            style: TextStyle(color: textColor),
+            decoration: InputDecoration(
+              labelText: "Adresse e-mail",
+              prefixIcon: const Icon(Icons.email_outlined),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+            ),
+          ),
+          const SizedBox(height: 24),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              minimumSize: const Size(double.infinity, 52),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            ),
+            onPressed: _isLoading ? null : _sendEmailOtp,
+            child: _isLoading
+                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                : Text(AppLocalizations.of(context)?.sendCode ?? "Envoyer le code"),
+          ),
+          const SizedBox(height: 12),
+          TextButton(
+            onPressed: () => setState(() => _currentFlow = AuthFlow.phoneInput),
+            child: Text(AppLocalizations.of(context)?.loginWithPhone ?? "Se connecter avec un numéro"),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmailOtpUI(bool isDarkMode) {
+    final textColor = isDarkMode ? Colors.white : Colors.black87;
+    final cardColor = isDarkMode ? Colors.grey.shade900 : Colors.white;
+
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 520),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            AppLocalizations.of(context)?.authFinalizeRecoveryTitle ?? 'Finalisez la récupération de votre compte',
+            "Code reçu par e-mail",
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: textColor,
-            ),
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: textColor),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Text(
-            AppLocalizations.of(context)?.authFinalizeRecoverySubtitle ??
-                'Le nouveau numéro a été vérifié. Complétez les informations pour envoyer la demande de déblocage.',
+            "Veuillez saisir le code à 6 chiffres envoyé à ${_emailController.text.trim()}",
             textAlign: TextAlign.center,
-            style: TextStyle(color: subtitleColor, height: 1.4),
+            style: const TextStyle(color: Colors.grey, fontSize: 13),
           ),
-          const SizedBox(height: 32),
-          _buildTextField(
-            controller: _nameController,
-            label: AppLocalizations.of(context)?.authFullNameLabel ?? 'Nom Prénom',
-            icon: Icons.person_outline,
-            isDarkMode: isDarkMode,
-            validator:
-                (v) =>
-                    (v == null || v.trim().isEmpty)
-                        ? (AppLocalizations.of(context)?.authFullNameRequired ?? 'Veuillez entrer votre nom et prénom')
-                        : null,
-          ),
-          const SizedBox(height: 16),
-          GestureDetector(
-            onTap: _selectBirthDate,
-            child: AbsorbPointer(
-              child: _buildTextField(
-                controller: _birthDateController,
-                label: AppLocalizations.of(context)?.authBirthDateLabel ?? 'Date de naissance',
-                icon: Icons.cake_outlined,
-                isDarkMode: isDarkMode,
-                validator:
-                    (_) =>
-                        _birthDate == null
-                            ? (AppLocalizations.of(context)?.authBirthDateRequired ?? 'Veuillez choisir votre date de naissance')
-                            : null,
-              ),
+          const SizedBox(height: 24),
+          TextField(
+            controller: _emailOtpController,
+            keyboardType: TextInputType.number,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 26, letterSpacing: 8, fontWeight: FontWeight.bold),
+            decoration: InputDecoration(
+              hintText: "000000",
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
             ),
           ),
-          const SizedBox(height: 16),
-          _buildTextField(
-            controller: _usernameController,
-            label: AppLocalizations.of(context)?.authUsernameLabel ?? 'Pseudo',
-            icon: Icons.alternate_email,
-            isDarkMode: isDarkMode,
-            onChanged: _checkUsername,
-            errorText: _usernameError.isEmpty ? null : _usernameError,
-            suffixIcon:
-                _isCheckingUsername
-                    ? Padding(
-                      padding: const EdgeInsets.all(14.0),
-                      child: SizedBox(
-                        height: 16,
-                        width: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: btnColor,
-                        ),
-                      ),
-                    )
-                    : null,
-            validator: (v) {
-              final l10n = AppLocalizations.of(context);
-              if (v == null || v.isEmpty) return l10n?.authUsernameRequired ?? 'Veuillez entrer un pseudo';
-              if (v.length < 3)
-                return l10n?.authUsernameMinLength ?? 'Le pseudo doit faire au moins 3 caractères';
-              if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(v))
-                return l10n?.authUsernameInvalidFormat ?? 'Format invalide (lettres, chiffres, _ )';
-              return null;
-            },
-          ),
-          const SizedBox(height: 32),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: isDarkMode ? Colors.grey.shade900 : Colors.grey.shade200,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Text(
-              AppLocalizations.of(context)?.authRecoveryEmailNotice ??
-                  'Votre demande sera envoyée à corentinparrel2@gmail.com et enregistrée dans Firebase en attente de validation.',
-              style: TextStyle(color: subtitleColor, height: 1.4, fontSize: 13),
-              textAlign: TextAlign.center,
-            ),
-          ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 24),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              minimumSize: const Size(double.infinity, 56),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              backgroundColor: btnColor,
-              foregroundColor: btnTextColor,
-              elevation: 0,
+              minimumSize: const Size(double.infinity, 52),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             ),
-            onPressed: _isLoading ? null : _submitRecoveryRequest,
-            child:
-                _isLoading
-                    ? SizedBox(
-                      height: 24,
-                      width: 24,
-                      child: CircularProgressIndicator(
-                        color: btnTextColor,
-                        strokeWidth: 2,
-                      ),
-                    )
-                    : Text(
-                      AppLocalizations.of(context)?.authSendRecoveryRequestBtn ?? 'Envoyer ma demande',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+            onPressed: _isLoading ? null : _verifyEmailOtpAndLogin,
+            child: _isLoading
+                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                : Text(AppLocalizations.of(context)?.authVerifyBtn ?? "Vérifier et se connecter"),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildRecoveryInfoUI(bool isDarkMode) {
+    final textColor = isDarkMode ? Colors.white : Colors.black87;
+    final subtitleColor = isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600;
+    final btnColor = Theme.of(context).colorScheme.primary;
+    final btnTextColor = Colors.white;
+
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 520),
+      decoration: BoxDecoration(
+        color: isDarkMode ? Colors.grey.shade900 : Colors.white,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      padding: const EdgeInsets.all(28),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              "Vérification d'identité",
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: textColor),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              "Pour transférer votre compte vers votre nouveau numéro ($_newPhoneNumber), confirmez vos informations d'inscription.",
+              textAlign: TextAlign.center,
+              style: TextStyle(color: subtitleColor, fontSize: 13, height: 1.4),
+            ),
+            const SizedBox(height: 24),
+
+            // 1. Nom et Prénom
+            _buildTextField(
+              controller: _nameController,
+              label: "Nom et Prénom",
+              icon: Icons.person_outline,
+              isDarkMode: isDarkMode,
+              validator: (v) => (v == null || v.trim().isEmpty) ? "Veuillez entrer votre nom et prénom" : null,
+            ),
+            const SizedBox(height: 14),
+
+            // 2. Nom d'utilisateur (Pseudo)
+            _buildTextField(
+              controller: _usernameController,
+              label: "Nom d'utilisateur (Pseudo)",
+              icon: Icons.alternate_email,
+              isDarkMode: isDarkMode,
+              validator: (v) => (v == null || v.trim().isEmpty) ? "Veuillez entrer votre pseudo" : null,
+            ),
+            const SizedBox(height: 14),
+
+            // 3. Date de naissance
+            GestureDetector(
+              onTap: _selectBirthDate,
+              child: AbsorbPointer(
+                child: _buildTextField(
+                  controller: _birthDateController,
+                  label: "Date de naissance",
+                  icon: Icons.cake_outlined,
+                  isDarkMode: isDarkMode,
+                  validator: (_) => _birthDate == null ? "Veuillez choisir votre date de naissance" : null,
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // 4. Si un e-mail est associé : Saisie du code reçu par e-mail
+            if (_recoveryHasEmail) ...[
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.blue.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.blue.withOpacity(0.3)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.mark_email_read_outlined, color: Colors.blue, size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            "Code envoyé à ${_recoveryMaskedEmail ?? 'votre e-mail'}",
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    TextFormField(
+                      controller: _emailOtpController,
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 22, letterSpacing: 6, fontWeight: FontWeight.bold),
+                      decoration: InputDecoration(
+                        hintText: "Code à 6 chiffres",
+                        hintStyle: TextStyle(letterSpacing: 0, fontSize: 14, color: subtitleColor),
+                        filled: true,
+                        fillColor: isDarkMode ? Colors.black26 : Colors.white,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      validator: (v) => (v == null || v.trim().length != 6) ? "Code à 6 chiffres requis" : null,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+            ] else ...[
+              // Aucun e-mail : rappel discret de la vérification matérielle
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: isDarkMode ? Colors.white.withOpacity(0.04) : Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.shield_outlined, color: Colors.green.shade600, size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        "Vérification de sécurité par empreinte d'appareil en cours.",
+                        style: TextStyle(fontSize: 12, color: subtitleColor),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
+
+            const SizedBox(height: 10),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size(double.infinity, 54),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                backgroundColor: btnColor,
+                foregroundColor: btnTextColor,
+              ),
+              onPressed: _isLoading ? null : _submitPhoneChangeVerification,
+              child: _isLoading
+                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                  : const Text("Valider le changement de numéro", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
       ),
     );
   }

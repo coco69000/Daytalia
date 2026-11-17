@@ -2989,6 +2989,72 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Vérifier la validation'**
   String get checkValidation;
+
+  /// No description provided for @changePassword.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer de mot de passe'**
+  String get changePassword;
+
+  /// No description provided for @newPassword.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau mot de passe'**
+  String get newPassword;
+
+  /// No description provided for @changeUsername.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer de nom d\'utilisateur (1 fois par mois)'**
+  String get changeUsername;
+
+  /// No description provided for @newUsername.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau pseudo'**
+  String get newUsername;
+
+  /// No description provided for @associatedEmail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Adresse e-mail associée'**
+  String get associatedEmail;
+
+  /// No description provided for @emailVerified.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifiée'**
+  String get emailVerified;
+
+  /// No description provided for @emailNotVerified.
+  ///
+  /// In fr, this message translates to:
+  /// **'Non vérifiée'**
+  String get emailNotVerified;
+
+  /// No description provided for @sendCode.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer le code'**
+  String get sendCode;
+
+  /// No description provided for @loginWithEmail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Se connecter par e-mail'**
+  String get loginWithEmail;
+
+  /// No description provided for @loginWithPhone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Se connecter avec un numéro'**
+  String get loginWithPhone;
+
+  /// No description provided for @enterVerificationCode.
+  ///
+  /// In fr, this message translates to:
+  /// **'Entrez le code de vérification'**
+  String get enterVerificationCode;
 }
 
 class _AppLocalizationsDelegate

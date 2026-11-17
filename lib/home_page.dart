@@ -304,12 +304,15 @@ class _MovingContentCardState extends State<MovingContentCard>
 
     switch (widget.animationType) {
       case 'rotation':
-        _effectController.duration = _getEffectDuration();
+        // Rotation d'un tour complet (360°) déclenchée uniquement à l'impact
+        _effectController.duration = const Duration(milliseconds: 650);
         _effectAnimation = Tween<double>(
-          begin: 0,
+          begin: 0.0,
           end: 2 * math.pi,
-        ).animate(_effectController);
-        _effectController.repeat(reverse: true);
+        ).animate(
+          CurvedAnimation(parent: _effectController, curve: Curves.easeOutCubic),
+        );
+        // NE PAS lancer _effectController.repeat() ici : la carte reste fixe
         break;
       case 'pulsation':
         _effectController.duration = _getEffectDuration();
@@ -459,6 +462,10 @@ class _MovingContentCardState extends State<MovingContentCard>
   }
 
   void _handleCollisionEvent() {
+    // Si l'animation est "rotation", seule CETTE carte tourne à l'impact
+    if (widget.animationType == 'rotation') {
+      _effectController.forward(from: 0.0);
+    }
     widget.onSendToBack();
     _collisionCount++;
     if (_collisionCount >= 3) {
@@ -1973,71 +1980,7 @@ Réponds simplement avec les conseils, un par ligne.
     );
   }
 
-  // Séparation de la logique de contenu pour plus de lisibilité
-  Widget _buildMainContent(
-    bool hasPostedToday,
-    BoxConstraints constraints,
-    Color bgColor,
-  ) {
-    if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
-    }
 
-    if (hasPostedToday) {
-      // Vue en Liste
-      return ValueListenableBuilder<String>(
-        valueListenable: journeeFilterNotifier,
-        builder: (context, filter, _) {
-          final journeesAffichees =
-              _myJournees.where((j) {
-                final isToday =
-                    j.date.year == _today.year &&
-                    j.date.month == _today.month &&
-                    j.date.day == _today.day;
-                return j.note != null || isToday;
-              }).toList();
-
-          return Center(
-            child: Container(
-              constraints: BoxConstraints(
-                maxWidth:
-                    _isFullScreen
-                        ? constraints.maxWidth
-                        : constraints.maxWidth * 0.9,
-                maxHeight:
-                    _isFullScreen
-                        ? constraints.maxHeight
-                        : constraints.maxHeight * 0.85,
-              ),
-              padding:
-                  _isFullScreen
-                      ? const EdgeInsets.symmetric(horizontal: 8, vertical: 18)
-                      : const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: bgColor,
-                borderRadius: BorderRadius.circular(_isFullScreen ? 18 : 16),
-              ),
-              child: _buildJourneeList(
-                journeesAffichees,
-                'Mes Journées',
-                showRepublishButton: false,
-                hasUserPostedToday: hasPostedToday,
-              ),
-            ),
-          );
-        },
-      );
-    } else if (_displayedJournees.isNotEmpty) {
-      // Vue en Cartes Flottantes (Futures imbriqués)
-      return _buildFloatingCards(constraints);
-    } else {
-      // Message Vide
-      return _buildEmptyMessage(
-        AppLocalizations.of(context)?.emptyJourneesMessage ??
-            "Aucune journée à afficher. \nCréez-en une pour commencer !",
-      );
-    }
-  }
 
   Widget _buildSimilarButton(BuildContext context) {
     return GestureDetector(

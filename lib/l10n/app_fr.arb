@@ -471,5 +471,17 @@
   "liveDay": "Journée en direct",
   "timeCapsuleAddOption": "Capsule temporelle",
   "accountPendingValidation": "Compte en attente de validation",
-  "checkValidation": "Vérifier la validation"
+  "checkValidation": "Vérifier la validation",
+  "changePassword": "Changer de mot de passe",
+  "newPassword": "Nouveau mot de passe",
+  "changeUsername": "Changer de nom d'utilisateur (1 fois par mois)",
+  "newUsername": "Nouveau pseudo",
+  "associatedEmail": "Adresse e-mail associée",
+  "emailVerified": "Vérifiée",
+  "emailNotVerified": "Non vérifiée",
+  "sendCode": "Envoyer le code",
+  "loginWithEmail": "Se connecter par e-mail",
+  "loginWithPhone": "Se connecter avec un numéro",
+  "enterVerificationCode": "Entrez le code de vérification"
 }
+

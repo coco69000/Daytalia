@@ -17,6 +17,8 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
 
   // Boîte de dialogue pour créer et sceller une nouvelle capsule
   void _showCreateCapsuleDialog() {
+    if (_user == null) return;
+    final pageMessenger = ScaffoldMessenger.of(context);
     final controller = TextEditingController();
     DateTime unlockDate = DateTime.now().add(const Duration(days: 365));
     bool isSaving = false;
@@ -26,16 +28,16 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
-        builder: (context, setModalState) {
-          final isDark = Theme.of(context).brightness == Brightness.dark;
-          final l10n = AppLocalizations.of(context);
+        builder: (modalContext, setModalState) {
+          final isDark = Theme.of(modalContext).brightness == Brightness.dark;
+          final l10n = AppLocalizations.of(modalContext);
 
           return Container(
             padding: EdgeInsets.only(
               left: 20,
               right: 20,
               top: 20,
-              bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+              bottom: MediaQuery.of(modalContext).viewInsets.bottom + 20,
             ),
             decoration: BoxDecoration(
               color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
@@ -97,7 +99,7 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
                       trailing: const Icon(Icons.edit_calendar),
                       onTap: () async {
                         final picked = await showDatePicker(
-                          context: context,
+                          context: modalContext,
                           initialDate: unlockDate,
                           firstDate: DateTime.now().add(const Duration(days: 7)),
                           lastDate: DateTime.now().add(const Duration(days: 365 * 10)),
@@ -130,13 +132,23 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
                           ? null
                           : () async {
                               final text = controller.text.trim();
-                              if (text.isEmpty) return;
+                              if (text.isEmpty) {
+                                pageMessenger.showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      l10n?.timeCapsuleEmptyMessagePrompt ??
+                                          'Veuillez écrire un message pour votre futur vous.',
+                                    ),
+                                    backgroundColor: Colors.orange,
+                                  ),
+                                );
+                                return;
+                              }
 
-                              final messenger = ScaffoldMessenger.of(context);
                               setModalState(() => isSaving = true);
                               try {
                                 await FirebaseFirestore.instance.collection('time_capsules').add({
-                                  'userId': _user!.uid,
+                                  'userId': _user.uid,
                                   'content': text,
                                   'createdAt': FieldValue.serverTimestamp(),
                                   'unlockDate': Timestamp.fromDate(unlockDate),
@@ -144,20 +156,28 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
                                   'notified': false,
                                 });
                                 if (ctx.mounted) Navigator.pop(ctx);
-                                if (mounted) {
-                                  final dateStr = DateFormat('dd MMMM yyyy').format(unlockDate);
-                                  messenger.showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        l10n?.timeCapsuleSealedUntil(dateStr) ??
-                                            'Capsule scellée jusqu\'au $dateStr !',
-                                      ),
-                                      backgroundColor: Colors.purple,
+                                final dateStr = DateFormat('dd MMMM yyyy').format(unlockDate);
+                                pageMessenger.showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      l10n?.timeCapsuleSealedUntil(dateStr) ??
+                                          'Capsule scellée jusqu\'au $dateStr !',
                                     ),
-                                  );
-                                }
+                                    backgroundColor: Colors.purple,
+                                  ),
+                                );
                               } catch (e) {
-                                setModalState(() => isSaving = false);
+                                if (modalContext.mounted) {
+                                  setModalState(() => isSaving = false);
+                                }
+                                pageMessenger.showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      '${l10n?.timeCapsuleSealError ?? 'Erreur lors du scellement :'} $e',
+                                    ),
+                                    backgroundColor: Colors.red,
+                                  ),
+                                );
                               }
                             },
                     ),
@@ -295,7 +315,6 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
         stream: FirebaseFirestore.instance
             .collection('time_capsules')
             .where('userId', isEqualTo: _user.uid)
-            .orderBy('unlockDate', descending: false)
             .snapshots(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -314,7 +333,12 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
             );
           }
 
-          final docs = snapshot.data?.docs ?? [];
+          final docs = List<QueryDocumentSnapshot>.from(snapshot.data?.docs ?? []);
+          docs.sort((a, b) {
+            final dA = ((a.data() as Map<String, dynamic>)['unlockDate'] as Timestamp).toDate();
+            final dB = ((b.data() as Map<String, dynamic>)['unlockDate'] as Timestamp).toDate();
+            return dA.compareTo(dB);
+          });
           if (docs.isEmpty) {
             return Center(
               child: Padding(

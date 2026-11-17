@@ -471,6 +471,47 @@ Future<void> _processVipTextWithAI(String rawText) async {
       return;
     }
 
+    final now = DateTime.now();
+
+    // Si on éditait une journée en direct et que minuit (00h) est dépassé -> terminé
+    if (widget.journeeToEdit != null) {
+      final editDate = widget.journeeToEdit!.date;
+      final isSameDay = editDate.year == now.year &&
+          editDate.month == now.month &&
+          editDate.day == now.day;
+      if (!isSameDay) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Minuit est passé, cette journée en direct est terminée."),
+            backgroundColor: Colors.orange,
+          ),
+        );
+        return;
+      }
+    } else {
+      // Vérification côté base : 1 seule journée par jour
+      final startOfDay = DateTime(now.year, now.month, now.day);
+      final endOfDay = DateTime(now.year, now.month, now.day, 23, 59, 59, 999);
+      final existingSnap = await FirebaseFirestore.instance
+          .collection('journees')
+          .where('userId', isEqualTo: currentUser.uid)
+          .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
+          .where('date', isLessThanOrEqualTo: Timestamp.fromDate(endOfDay))
+          .get();
+
+      if (existingSnap.docs.any((d) => d.data()['note'] != null)) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text("Vous avez déjà publié votre journée aujourd'hui. Revenez à 00h !"),
+              backgroundColor: Colors.orange,
+            ),
+          );
+        }
+        return;
+      }
+    }
+
     setState(() => _isLoading = true);
 
     try {

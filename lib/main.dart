@@ -1145,6 +1145,41 @@ class _HomeBarrePageState extends State<HomeBarrePage>
     });
   }
 
+  Future<Map<String, dynamic>> _getTodayJourneeStatus() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      return {'hasConfirmed': false, 'liveJournee': null};
+    }
+
+    final now = DateTime.now();
+    final startOfDay = DateTime(now.year, now.month, now.day);
+    final endOfDay = DateTime(now.year, now.month, now.day, 23, 59, 59, 999);
+
+    final query = await FirebaseFirestore.instance
+        .collection('journees')
+        .where('userId', isEqualTo: user.uid)
+        .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
+        .where('date', isLessThanOrEqualTo: Timestamp.fromDate(endOfDay))
+        .get();
+
+    JourneeModel? liveJournee;
+    bool hasConfirmed = false;
+
+    for (final doc in query.docs) {
+      final data = doc.data();
+      if (data['note'] != null) {
+        hasConfirmed = true;
+      } else {
+        liveJournee ??= JourneeModel.fromFirestore(doc);
+      }
+    }
+
+    return {
+      'hasConfirmed': hasConfirmed,
+      'liveJournee': liveJournee,
+    };
+  }
+
   void _showAddOptionsDialog() {
     showModalBottomSheet(
       context: context,
@@ -1152,7 +1187,7 @@ class _HomeBarrePageState extends State<HomeBarrePage>
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
       ),
-      builder: (BuildContext context) {
+      builder: (BuildContext sheetContext) {
         final isDarkMode = appBrightnessNotifier.value == Brightness.dark;
         final Color dialogBackgroundColor =
             isDarkMode ? const Color(0xFF000000) : Colors.white;
@@ -1164,7 +1199,7 @@ class _HomeBarrePageState extends State<HomeBarrePage>
 
         return SafeArea(
           child: Container(
-            constraints: const BoxConstraints(maxHeight: 400),
+            constraints: const BoxConstraints(maxHeight: 420),
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
             decoration: BoxDecoration(
               color: dialogBackgroundColor,
@@ -1172,102 +1207,154 @@ class _HomeBarrePageState extends State<HomeBarrePage>
                 top: Radius.circular(25),
               ),
             ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    AppLocalizations.of(context)?.whatDoYouWantToAdd ??
-                        'Que voulez-vous ajouter ?',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: textColor,
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            child: FutureBuilder<Map<String, dynamic>>(
+              future: _getTodayJourneeStatus(),
+              builder: (context, snapshot) {
+                final bool isLoadingStatus =
+                    snapshot.connectionState == ConnectionState.waiting;
+                final bool hasConfirmedToday =
+                    snapshot.data?['hasConfirmed'] == true;
+                final JourneeModel? liveJournee =
+                    snapshot.data?['liveJournee'] as JourneeModel?;
+
+                // 1 journée max par jour :
+                // - Si confirmée aujourd'hui -> les 2 boutons sont désactivés jusqu'à 00h
+                // - Si une journée en direct est déjà commencée -> "Raconter sa journée" désactivé,
+                //   "Journée en direct" reste actif pour la compléter jusqu'à 00h
+                final bool canCreateNormalDay =
+                    !isLoadingStatus && !hasConfirmedToday && liveJournee == null;
+                final bool canUseLiveDay =
+                    !isLoadingStatus && !hasConfirmedToday;
+
+                return SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Expanded(
-                        child: _buildOptionButton(
-                          icon: Icons.calendar_today,
-                          label:
-                              AppLocalizations.of(context)?.tellMyDay ??
-                              'Raconter sa journée',
-                          onTap: () {
-                            Navigator.pop(context);
-                            _navigateToRaconterJournee();
-                          },
-                          backgroundColor: buttonBackgroundColor,
-                          iconColor: buttonIconColor,
-                          textColor: buttonTextColor,
+                      Text(
+                        AppLocalizations.of(context)?.whatDoYouWantToAdd ??
+                            'Que voulez-vous ajouter ?',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: textColor,
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _buildOptionButton(
-                          icon: Icons.memory,
-                          label:
-                              AppLocalizations.of(context)?.tellAMemory ??
-                              'Raconter un souvenir',
-                          onTap: () {
-                            Navigator.pop(context);
-                            _navigateToRaconterSouvenir();
-                          },
-                          backgroundColor: buttonBackgroundColor,
-                          iconColor: buttonIconColor,
-                          textColor: buttonTextColor,
+                      if (hasConfirmedToday) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          'Journée déjà publiée aujourd\'hui (prochaine à 00h)',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey.shade500,
+                          ),
+                          textAlign: TextAlign.center,
                         ),
+                      ] else if (liveJournee != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          'Journée en direct en cours (modifiable jusqu\'à 00h)',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.blue.shade400,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                      const SizedBox(height: 20),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          Expanded(
+                            child: _buildOptionButton(
+                              icon: Icons.calendar_today,
+                              label:
+                                  AppLocalizations.of(context)?.tellMyDay ??
+                                  'Raconter sa journée',
+                              enabled: canCreateNormalDay,
+                              onTap: canCreateNormalDay
+                                  ? () {
+                                      Navigator.pop(sheetContext);
+                                      _navigateToRaconterJournee();
+                                    }
+                                  : null,
+                              backgroundColor: buttonBackgroundColor,
+                              iconColor: buttonIconColor,
+                              textColor: buttonTextColor,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _buildOptionButton(
+                              icon: Icons.memory,
+                              label:
+                                  AppLocalizations.of(context)?.tellAMemory ??
+                                  'Raconter un souvenir',
+                              onTap: () {
+                                Navigator.pop(sheetContext);
+                                _navigateToRaconterSouvenir();
+                              },
+                              backgroundColor: buttonBackgroundColor,
+                              iconColor: buttonIconColor,
+                              textColor: buttonTextColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          Expanded(
+                            child: _buildOptionButton(
+                              icon: Icons.live_tv,
+                              label: liveJournee != null
+                                  ? 'Continuer (en direct)'
+                                  : (AppLocalizations.of(context)?.liveDay ??
+                                      'Journée en direct'),
+                              enabled: canUseLiveDay,
+                              onTap: canUseLiveDay
+                                  ? () {
+                                      Navigator.pop(sheetContext);
+                                      _navigateToJourneeEnDirect(
+                                        existingDirectJournee: liveJournee,
+                                      );
+                                    }
+                                  : null,
+                              backgroundColor: buttonBackgroundColor,
+                              iconColor: buttonIconColor,
+                              textColor: buttonTextColor,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _buildOptionButton(
+                              icon: Icons.hourglass_top_rounded,
+                              label:
+                                  AppLocalizations.of(
+                                        context,
+                                      )?.timeCapsuleAddOption ??
+                                      'Capsule Temporelle',
+                              onTap: () {
+                                Navigator.pop(sheetContext);
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        const TimeCapsulePage(),
+                                  ),
+                                );
+                              },
+                              backgroundColor: buttonBackgroundColor,
+                              iconColor: buttonIconColor,
+                              textColor: buttonTextColor,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      Expanded(
-                        child: _buildOptionButton(
-                          icon: Icons.live_tv,
-                          label:
-                              AppLocalizations.of(context)?.liveDay ??
-                              'Journée en direct',
-                          onTap: () {
-                            Navigator.pop(context);
-                            _navigateToJourneeEnDirect();
-                          },
-                          backgroundColor: buttonBackgroundColor,
-                          iconColor: buttonIconColor,
-                          textColor: buttonTextColor,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _buildOptionButton(
-                          icon: Icons.hourglass_top_rounded,
-                          label:
-                              AppLocalizations.of(
-                                context,
-                              )?.timeCapsuleAddOption ??
-                              'Capsule Temporelle',
-                          onTap: () {
-                            Navigator.pop(context);
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => const TimeCapsulePage(),
-                              ),
-                            );
-                          },
-                          backgroundColor: buttonBackgroundColor,
-                          iconColor: buttonIconColor,
-                          textColor: buttonTextColor,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                );
+              },
             ),
           ),
         );
@@ -1275,58 +1362,12 @@ class _HomeBarrePageState extends State<HomeBarrePage>
     );
   }
 
-  void _navigateToJourneeEnDirect() async {
-    final user = FirebaseAuth.instance.currentUser;
-    JourneeModel? existingDirectJournee;
-
-    if (user != null) {
-      try {
-        final now = DateTime.now();
-        final startOfDay = DateTime(now.year, now.month, now.day);
-        final endOfDay = DateTime(
-          now.year,
-          now.month,
-          now.day,
-          23,
-          59,
-          59,
-          999,
-        );
-
-        final query =
-            await FirebaseFirestore.instance
-                .collection('journees')
-                .where('userId', isEqualTo: user.uid)
-                .where(
-                  'date',
-                  isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay),
-                )
-                .where(
-                  'date',
-                  isLessThanOrEqualTo: Timestamp.fromDate(endOfDay),
-                )
-                .get();
-
-        for (final doc in query.docs) {
-          final data = doc.data();
-          if (data['note'] == null) {
-            existingDirectJournee = JourneeModel.fromFirestore(doc);
-            break;
-          }
-        }
-      } catch (e) {
-        debugPrint('[DIRECT] Erreur recherche journée en direct existante: $e');
-      }
-    }
-
-    if (!mounted) return;
-
+  void _navigateToJourneeEnDirect({JourneeModel? existingDirectJournee}) async {
     final result = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder:
-            (context) =>
-                JourneeEnDirectPage(journeeToEdit: existingDirectJournee),
+        builder: (context) =>
+            JourneeEnDirectPage(journeeToEdit: existingDirectJournee),
       ),
     );
     if (result == true && mounted) {
@@ -1367,38 +1408,50 @@ class _HomeBarrePageState extends State<HomeBarrePage>
   Widget _buildOptionButton({
     required IconData icon,
     required String label,
-    required VoidCallback onTap,
+    required VoidCallback? onTap,
     required Color backgroundColor,
     required Color iconColor,
     required Color textColor,
+    bool enabled = true,
   }) {
     return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 130,
-        height: 130,
-        decoration: BoxDecoration(
-          color: backgroundColor,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.grey.withOpacity(0.3),
-              blurRadius: 10,
-              offset: const Offset(0, 5),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 50, color: iconColor),
-            const SizedBox(height: 10),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: textColor, fontWeight: FontWeight.bold),
-            ),
-          ],
+      onTap: enabled ? onTap : null,
+      child: Opacity(
+        opacity: enabled ? 1.0 : 0.4,
+        child: Container(
+          width: 130,
+          height: 130,
+          decoration: BoxDecoration(
+            color: enabled ? backgroundColor : Colors.grey.withValues(alpha: 0.2),
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: enabled
+                ? [
+                    BoxShadow(
+                      color: Colors.grey.withOpacity(0.3),
+                      blurRadius: 10,
+                      offset: const Offset(0, 5),
+                    ),
+                  ]
+                : [],
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 50, color: enabled ? iconColor : Colors.grey),
+              const SizedBox(height: 10),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: enabled ? textColor : Colors.grey,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

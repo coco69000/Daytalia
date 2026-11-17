@@ -541,21 +541,19 @@ Future<void> _processVipTextWithAI(String rawText) async {
         await FirebaseFirestore.instance.collection('journees').add(journeeData);
       }
 
-      // --- MODIFICATION ICI ---
-      // Au lieu de juste pop(), on renvoie `true` pour indiquer un succès.
       if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context)?.daySavedSuccessfully ?? 'Journée enregistrée avec succès'), backgroundColor: Colors.green),
+        );
         Navigator.pop(context, true);
       }
-
-      // On peut garder le SnackBar si on le souhaite, mais le pop est plus important
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context)?.daySavedSuccessfully ?? 'Journée enregistrée avec succès'), backgroundColor: Colors.green),
-      );
     } catch (e) {
-      final errPrefix = AppLocalizations.of(context)?.saveError ?? "Erreur lors de l'enregistrement :";
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('$errPrefix $e'), backgroundColor: Colors.red),
-      );
+      if (mounted) {
+        final errPrefix = AppLocalizations.of(context)?.saveError ?? "Erreur lors de l'enregistrement :";
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$errPrefix $e'), backgroundColor: Colors.red),
+        );
+      }
     } finally {
       if(mounted) setState(() => _isLoading = false);
     }

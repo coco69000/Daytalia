@@ -232,26 +232,63 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
 
         final int pinCount = (data['isVip'] ?? false) ? 7 : 3;
 
+        final bool isVisitingOther = widget.userId != currentUser?.uid;
         final List<dynamic> pinnedJourneesRaw = data['pinnedJournees'] ?? [];
+        final List<Map<String, dynamic>> sanitizedPinnedJournees = [];
+        for (int i = 0; i < pinCount; i++) {
+          if (i < pinnedJourneesRaw.length && pinnedJourneesRaw[i] != null) {
+            final item = Map<String, dynamic>.from(pinnedJourneesRaw[i]);
+            if (isVisitingOther && item['id'] != null) {
+              try {
+                final jDoc = await _firestore.collection('journees').doc(item['id'].toString()).get();
+                if (!jDoc.exists || (jDoc.data()?['estPublic'] != true)) {
+                  sanitizedPinnedJournees.add({});
+                  continue;
+                }
+              } catch (_) {
+                sanitizedPinnedJournees.add({});
+                continue;
+              }
+            }
+            sanitizedPinnedJournees.add(item);
+          } else {
+            sanitizedPinnedJournees.add({});
+          }
+        }
         _pinnedJourneesState = List.generate(
           pinCount,
           (index) => PinnedItemState(
-            data: index < pinnedJourneesRaw.length &&
-                    pinnedJourneesRaw[index] != null
-                ? Map<String, dynamic>.from(pinnedJourneesRaw[index])
-                : {},
+            data: sanitizedPinnedJournees[index],
             originalIndex: index,
           ),
         );
 
         final List<dynamic> pinnedSouvenirsRaw = data['pinnedSouvenirs'] ?? [];
+        final List<Map<String, dynamic>> sanitizedPinnedSouvenirs = [];
+        for (int i = 0; i < pinCount; i++) {
+          if (i < pinnedSouvenirsRaw.length && pinnedSouvenirsRaw[i] != null) {
+            final item = Map<String, dynamic>.from(pinnedSouvenirsRaw[i]);
+            if (isVisitingOther && item['id'] != null) {
+              try {
+                final sDoc = await _firestore.collection('souvenirs').doc(item['id'].toString()).get();
+                if (!sDoc.exists || (sDoc.data()?['estPublic'] != true)) {
+                  sanitizedPinnedSouvenirs.add({});
+                  continue;
+                }
+              } catch (_) {
+                sanitizedPinnedSouvenirs.add({});
+                continue;
+              }
+            }
+            sanitizedPinnedSouvenirs.add(item);
+          } else {
+            sanitizedPinnedSouvenirs.add({});
+          }
+        }
         _pinnedSouvenirsState = List.generate(
           pinCount,
           (index) => PinnedItemState(
-            data: index < pinnedSouvenirsRaw.length &&
-                    pinnedSouvenirsRaw[index] != null
-                ? Map<String, dynamic>.from(pinnedSouvenirsRaw[index])
-                : {},
+            data: sanitizedPinnedSouvenirs[index],
             originalIndex: index,
           ),
         );
@@ -297,6 +334,12 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     final likeRef = profileRef.collection('likes').doc(currentUser!.uid);
 
     try {
+      String myUsername = currentUser!.displayName ?? '';
+      if (myUsername.isEmpty) {
+        final myDoc = await _firestore.collection('users').doc(currentUser!.uid).get();
+        myUsername = (myDoc.data()?['username'] as String?) ?? 'Utilisateur';
+      }
+
       await _firestore.runTransaction((transaction) async {
         final likeSnap = await transaction.get(likeRef);
         final now = DateTime.now();
@@ -317,14 +360,14 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
           transaction.set(likeRef, {
             'count': FieldValue.increment(1),
             'dailyCount': (lastLiked != null && lastLiked.day == now.day && lastLiked.month == now.month && lastLiked.year == now.year) ? countToday + 1 : 1,
-            'username': currentUser!.displayName ?? 'Utilisateur Anonyme',
+            'username': myUsername,
             'lastLiked': FieldValue.serverTimestamp(),
           }, SetOptions(merge: true));
         } else {
           transaction.set(likeRef, {
             'count': 1,
             'dailyCount': 1,
-            'username': currentUser!.displayName ?? 'Utilisateur Anonyme',
+            'username': myUsername,
             'lastLiked': FieldValue.serverTimestamp(),
           });
         }
@@ -417,10 +460,6 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
               .limit(100)
               .get();
 
-      Navigator.of(context).pop();
-
-      if (!mounted) return;
-
       final likers = await Future.wait(
         likersSnapshot.docs.map((doc) async {
           final userDoc =
@@ -435,6 +474,9 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
           };
         }),
       );
+
+      if (!mounted) return;
+      Navigator.of(context).pop();
 
       showDialog(
         context: context,
@@ -1014,9 +1056,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
           final DocumentSnapshot? todaysJournee =
               snapshot.data!['todaysJournee'];
 
-          return GestureDetector(
-            onTap: _handleSpamClick,
-            child: Scaffold(
+          return Scaffold(
               extendBodyBehindAppBar: true,
               backgroundColor: Colors.transparent,
               appBar: AppBar(
@@ -1142,8 +1182,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
                     ),
                 ],
               ),
-            ),
-          );
+            );
         },
       ),
     );
@@ -1580,7 +1619,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     final String chapterContent = chapterData['content'] ?? '';
 
     final RegExp imageMarkerRegex = RegExp(
-      r'\[PHOTO_FOR_PARAGRAPH_HERE:(https?:\/\/[^\s\]]+)\]',
+      r'\[(?:IMAGE|PHOTO_FOR_PARAGRAPH_HERE):(https?:\/\/[^\s\]]+)\]',
     );
     final List<Widget> contentWidgets = [];
     List<String> paragraphs = chapterContent.split(imageMarkerRegex);

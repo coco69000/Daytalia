@@ -39,7 +39,7 @@ class JourneePage extends StatefulWidget {
 
 class _JourneePageState extends State<JourneePage> {
   // AJOUTÉ : Constante pour la longueur minimale du texte
-  static const int _minTextLength = 20;
+  static const int _minTextLength = 10;
 
   // Contrôleurs et State
   final quill.QuillController _controller = quill.QuillController.basic();
@@ -288,32 +288,37 @@ class _JourneePageState extends State<JourneePage> {
               _hasHiddenText = _hiddenTextDetails.isNotEmpty;
             });
           }
+          _applyHiddenTextHighlights();
         }
       }).catchError((_) {});
     }
 
     // Ré-appliquer le surlignage jaune après que le document soit construit
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final fullText = _controller.document.toPlainText();
-      for (final detail in _hiddenTextDetails) {
-        final text = detail['text'] as String? ?? '';
-        if (text.isEmpty) continue;
-        final idx = fullText.indexOf(text);
-        if (idx >= 0) {
-          _controller.formatText(
-            idx,
-            text.length,
-            quill.Attribute.fromKeyValue('background', '#FFFF00'),
-          );
-          _controller.formatText(
-            idx,
-            text.length,
-            quill.Attribute.fromKeyValue('color', '#000000'),
-          );
-        }
-      }
+      _applyHiddenTextHighlights();
     });
+  }
+
+  void _applyHiddenTextHighlights() {
+    if (!mounted) return;
+    final fullText = _controller.document.toPlainText();
+    for (final detail in _hiddenTextDetails) {
+      final text = detail['text'] as String? ?? '';
+      if (text.isEmpty) continue;
+      final idx = fullText.indexOf(text);
+      if (idx >= 0) {
+        _controller.formatText(
+          idx,
+          text.length,
+          quill.Attribute.fromKeyValue('background', '#FFFF00'),
+        );
+        _controller.formatText(
+          idx,
+          text.length,
+          quill.Attribute.fromKeyValue('color', '#000000'),
+        );
+      }
+    }
   }
 
   // METHODE DE SELECTION DE COULEUR
@@ -843,10 +848,12 @@ RÉPONDS STRICTEMENT AU FORMAT JSON SUIVANT, SANS AUCUN TEXTE AUTOUR :
           _cachedSouvenirSummary = parsed['resume_souvenir'];
         }
 
-        // 4. Enregistrement direct des extraits biographiques (sans autre appel IA !)
-        final List extraits = parsed['extraits'] as List? ?? [];
-        if (extraits.isNotEmpty) {
-          await _dispatchExtraitsBiographiques(extraits, currentText);
+        // 4. Enregistrement direct des extraits biographiques (uniquement à la création pour éviter les doublons)
+        if (widget.journeeToEdit == null) {
+          final List extraits = parsed['extraits'] as List? ?? [];
+          if (extraits.isNotEmpty) {
+            await _dispatchExtraitsBiographiques(extraits, currentText);
+          }
         }
       } catch (aiErr) {
         debugPrint('[IA_UNIQUE] Erreur parsing/IA non bloquante : $aiErr');
@@ -988,7 +995,20 @@ RÉPONDS STRICTEMENT AU FORMAT JSON SUIVANT, SANS AUCUN TEXTE AUTOUR :
           ? texte1Masked
           : (textePrincipal.isNotEmpty ? textePrincipal : null);
 
+      // Prune deleted @mentions before saving
+      if (_mentionedUserIds.isNotEmpty && _allFriends.isNotEmpty) {
+        _mentionedUserIds.removeWhere((id) {
+          final friend = _allFriends.cast<Map<String, dynamic>>().firstWhere(
+            (f) => f['id'] == id,
+            orElse: () => <String, dynamic>{},
+          );
+          final uname = friend['username'] as String? ?? '';
+          return uname.isNotEmpty && !textePrincipal.contains('@$uname');
+        });
+      }
+
       Map<String, dynamic> journeeData = {
+        'texte': textToStore,
         'texte1': textToStore,
         'texte1Masked': texte1Masked,
         'hasMaskedText': _hiddenTextDetails.isNotEmpty,
@@ -2375,7 +2395,7 @@ Texte à analyser : $texte''',
           child: Text(AppLocalizations.of(context)?.analyzeAndRateWithAI ?? 'Analyser et noter avec IA'),
         );
       } else {
-        final bool canSaveDirect = hasMedia || _selectedEmoji != null;
+        final bool canSaveDirect = hasMedia || _selectedEmoji != null || _isRepublishing;
         return ElevatedButton(
           onPressed: canSaveDirect ? _enregistrerJournee : null,
           style: ElevatedButton.styleFrom(
@@ -2595,6 +2615,11 @@ Texte à analyser : $texte''',
           targetText.length,
           quill.Attribute.fromKeyValue('background', null),
         );
+        _controller.formatText(
+          startIndex,
+          targetText.length,
+          quill.Attribute.fromKeyValue('color', null),
+        );
 
         startIndex += targetText.length;
       }
@@ -2621,10 +2646,11 @@ Texte à analyser : $texte''',
                     .collection('users')
                     .doc(friendId)
                     .get();
+            final uData = userDoc.data() as Map<String, dynamic>? ?? {};
             return {
               'id': friendId,
-              'username': userDoc['username'] ?? 'Utilisateur inconnu',
-              'name': userDoc['name'] ?? '',
+              'username': uData['username'] ?? 'Utilisateur inconnu',
+              'name': uData['name'] ?? '',
             };
           }).toList();
       return await Future.wait(friendFutures);
@@ -2662,9 +2688,10 @@ Texte à analyser : $texte''',
           style.attributes['background']!.value == '#FFFF00') {
         final int? index = _hiddenTextDetails.indexWhere((detail) {
           final String targetText = detail['text'];
+          final int searchFrom = (selection.baseOffset - targetText.length).clamp(0, plainText.length);
           final int textStart = plainText.indexOf(
             targetText,
-            selection.baseOffset - targetText.length,
+            searchFrom,
           );
           return textStart != -1 &&
               selection.baseOffset >= textStart &&
@@ -2764,8 +2791,8 @@ Texte à analyser : $texte''',
     }
 
     final selectedText = _controller.document.toPlainText().substring(
-      selection.baseOffset,
-      selection.extentOffset,
+      selection.start,
+      selection.end,
     );
 
     if (selectedText.isEmpty) {

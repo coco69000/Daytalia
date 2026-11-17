@@ -230,6 +230,12 @@ class _ProfilePageState extends State<ProfilePage> {
     _loadDataFuture = _loadAllInitialData();
   }
 
+  @override
+  void dispose() {
+    _bioController.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadAllInitialData() async {
     await Future.wait([
       _loadUserProfile(),
@@ -252,7 +258,8 @@ class _ProfilePageState extends State<ProfilePage> {
         _appBrightness =
             WidgetsBinding.instance.platformDispatcher.platformBrightness;
       }
-      final rawLang = prefs.getString('selectedLanguage') ?? 'fr';
+      final rawLang = prefs.getString('selectedLanguage') ??
+          WidgetsBinding.instance.platformDispatcher.locale.languageCode;
       _selectedLanguage = _normalizeLangCode(rawLang);
       _profileCardBlurEnabled =
           prefs.getBool('profileCardBlurEnabled') ?? false;
@@ -352,7 +359,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _pickAndUploadProfileImage() async {
     try {
-      final pickedFile = await _picker.pickImage(source: ImageSource.gallery);
+      final pickedFile = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 50);
       if (pickedFile != null) {
         setState(() => _imageFile = File(pickedFile.path));
         await _uploadProfileImage(_imageFile!);
@@ -2924,6 +2931,13 @@ Future<bool> _savePersonalizationPreferences({
       }
 
       if (!deletedViaCloudFunction) {
+        final lastSignIn = _currentUser.metadata.lastSignInTime;
+        if (lastSignIn != null && DateTime.now().difference(lastSignIn).inMinutes > 5) {
+          throw FirebaseAuthException(
+            code: 'requires-recent-login',
+            message: 'Veuillez vous reconnecter avant de supprimer votre compte.',
+          );
+        }
         // Fallback sécurisé :
         // 1. Supprimer les journées
         final jDocs = await _firestore.collection('journees').where('userId', isEqualTo: uid).get();

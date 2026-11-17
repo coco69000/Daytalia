@@ -256,6 +256,7 @@ class ExportService {
   /// ATTENTION : Ne JAMAIS échapper l'apostrophe (') en &apos; dans Word OpenXML !
   static String _escapeXml(String text) {
     return text
+        .replaceAll(RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F]'), '')
         .replaceAll('&', '&amp;')
         .replaceAll('<', '&lt;')
         .replaceAll('>', '&gt;');

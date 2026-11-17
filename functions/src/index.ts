@@ -134,11 +134,26 @@ async function sendOneSignalNotification(params: {
 }
 
 async function loadUsers(): Promise<Array<{ id: string; data: UserDoc }>> {
-  const snapshot = await db.collection('users').limit(1000).get();
-  return snapshot.docs.map((doc) => ({
-    id: doc.id,
-    data: doc.data() as UserDoc,
-  }));
+  const allUsers: Array<{ id: string; data: UserDoc }> = [];
+  let lastDoc: admin.firestore.QueryDocumentSnapshot | null = null;
+  const pageSize = 1000;
+
+  while (true) {
+    let q = db.collection('users').orderBy(admin.firestore.FieldPath.documentId()).limit(pageSize);
+    if (lastDoc) {
+      q = q.startAfter(lastDoc);
+    }
+    const snapshot = await q.get();
+    if (snapshot.empty) break;
+
+    for (const doc of snapshot.docs) {
+      allUsers.push({ id: doc.id, data: doc.data() as UserDoc });
+    }
+    if (snapshot.docs.length < pageSize) break;
+    lastDoc = snapshot.docs[snapshot.docs.length - 1];
+  }
+
+  return allUsers;
 }
 
 async function loadFriendshipGraph(): Promise<FriendshipGraph> {
@@ -212,6 +227,7 @@ async function notifyMemories(): Promise<void> {
     }
   }
 
+  const notifPromises: Array<Promise<void>> = [];
   for (const journeeDoc of snapshot.docs) {
     const journeeData = journeeDoc.data() as JourneeDoc;
     const userId = journeeData.userId;
@@ -229,15 +245,20 @@ async function notifyMemories(): Promise<void> {
       ? `Il y a 1 an (${dateLabel}), vous aviez partagé : "${excerpt}"`
       : `Découvrez votre souvenir d'il y a 1 an (${dateLabel}).`;
 
-    await sendOneSignalNotification({
-      playerId: userData.oneSignalPlayerId,
-      title: 'Memories - Ce jour-là',
-      message,
-      data: {
-        type: 'memories',
-        journeeId: journeeDoc.id,
-      },
-    });
+    notifPromises.push(
+      sendOneSignalNotification({
+        playerId: userData.oneSignalPlayerId,
+        title: 'Memories - Ce jour-là',
+        message,
+        data: {
+          type: 'memories',
+          journeeId: journeeDoc.id,
+        },
+      }),
+    );
+  }
+  for (let i = 0; i < notifPromises.length; i += 20) {
+    await Promise.allSettled(notifPromises.slice(i, i + 20));
   }
 }
 
@@ -247,6 +268,7 @@ async function notifyPopularPosts(): Promise<void> {
     .collection('journees')
     .where('date', '>=', admin.firestore.Timestamp.fromMillis(cutoff))
     .where('estPublic', '==', true)
+    .limit(500)
     .get();
 
   const authors = new Map<string, PopularPost>();
@@ -481,8 +503,13 @@ export const processNotificationQueue = onDocumentCreated(
 
       // 2. Récupérer le destinataire
       const receiverDoc = await db.collection('users').doc(receiverId).get();
-      const receiverData = receiverDoc.data() as UserDoc | undefined;
+      const receiverData = receiverDoc.data() as (UserDoc & { blockedUsers?: string[] }) | undefined;
       if (!receiverData || !receiverData.oneSignalPlayerId) return;
+
+      // Vérifier si l'émetteur est bloqué par le destinataire
+      if (senderId && Array.isArray(receiverData.blockedUsers) && receiverData.blockedUsers.includes(senderId)) {
+        return;
+      }
 
       // 3. Vérifier les préférences
       if (notifType && !hasNotificationEnabled(receiverData, notifType)) {
@@ -805,8 +832,8 @@ export const findContactsOnApp = onCall(async (request) => {
     return { users: [] };
   }
 
-  // Limite de 500 numéros max par requête pour éviter le scraping massif
-  const limitedNumbers = phoneNumbers.slice(0, 500);
+  // Limite de 1000 numéros max par requête
+  const limitedNumbers = phoneNumbers.slice(0, 1000);
   const matchedUsers: Array<{ id: string; name: string; username: string; profilePicUrl: string; phoneNumber: string }> = [];
 
   // Traitement par lots de 30 (limite Firestore whereIn)
@@ -862,7 +889,14 @@ export const revenueCatWebhook = onRequest({ secrets: [revenueCatAuthHeader] }, 
   // L'accès VIP ne doit être révoqué qu'à l'EXPIRATION réelle.
   if (event.type === "EXPIRATION") {
     await userRef.set({ isVip: false }, { merge: true });
-  } else if (event.type === "INITIAL_PURCHASE" || event.type === "RENEWAL" || event.type === "UNCANCELLATION") {
+  } else if (
+    event.type === "INITIAL_PURCHASE" ||
+    event.type === "RENEWAL" ||
+    event.type === "UNCANCELLATION" ||
+    event.type === "TRANSFER" ||
+    event.type === "NON_RENEWING_PURCHASE" ||
+    event.type === "PRODUCT_CHANGE"
+  ) {
     await userRef.set({ isVip: true }, { merge: true });
   }
 
@@ -1199,7 +1233,19 @@ export const verifyEmailLoginOtp = onCall(async (request) => {
   }
 
   const data = otpDoc.data()!;
+  const attempts = (data.attempts as number | undefined) ?? 0;
+  if (attempts >= 5) {
+    await otpDoc.ref.delete();
+    throw new HttpsError('resource-exhausted', 'Trop de tentatives incorrectes. Veuillez demander un nouveau code.');
+  }
+
   if (data.code !== code) {
+    const nextAttempts = attempts + 1;
+    if (nextAttempts >= 5) {
+      await otpDoc.ref.delete();
+      throw new HttpsError('resource-exhausted', 'Trop de tentatives incorrectes. Veuillez demander un nouveau code.');
+    }
+    await otpDoc.ref.update({ attempts: nextAttempts });
     throw new HttpsError('invalid-argument', 'Code de connexion incorrect.');
   }
 
@@ -1215,34 +1261,15 @@ export const verifyEmailLoginOtp = onCall(async (request) => {
   return { customToken };
 });
 
-// 7. CHANGEMENT DE NUMÉRO DIRECT PAR L'UTILISATEUR CONNECTÉ OU VÉRIFIÉ
+// 7. CHANGEMENT DE NUMÉRO DIRECT DÉSACTIVÉ (Sécurité : exige une vérification OTP via verifyAndApplyPhoneChange)
 export const updateUserPhoneNumber = onCall(async (request) => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'Non authentifié.');
   }
-
-  const uid = request.auth.uid;
-  const newPhone = (request.data?.newPhoneNumber || '').trim();
-
-  if (!newPhone || !/^\+[1-9]\d{7,14}$/.test(newPhone)) {
-    throw new HttpsError('invalid-argument', 'Format de téléphone invalide.');
-  }
-
-  // Vérifier qu'aucun autre compte n'a ce numéro
-  const snap = await db.collection('users').where('phoneNumber', '==', newPhone).limit(1).get();
-  if (!snap.empty && snap.docs[0].id !== uid) {
-    throw new HttpsError('already-exists', 'Ce numéro de téléphone est déjà utilisé par un autre compte.');
-  }
-
-  await db.collection('users').doc(uid).update({
-    phoneNumber: newPhone,
-  });
-
-  try {
-    await admin.auth().updateUser(uid, { phoneNumber: newPhone });
-  } catch (_) { }
-
-  return { success: true };
+  throw new HttpsError(
+    'failed-precondition',
+    'Utilisez la procédure de changement de numéro avec vérification OTP.'
+  );
 });
 
 // 8. Étape A : Recherche de l'ancien numéro et envoi du code par mail si un email est présent
@@ -1333,10 +1360,10 @@ export const verifyAndApplyPhoneChange = onCall(async (request) => {
     throw new HttpsError('permission-denied', 'Le nom d\'utilisateur ne correspond pas au compte.');
   }
 
-  // 4. Vérification de la concordance du nom / prénom
+  // 4. Vérification de la concordance du nom / prénom (match exact normalisé)
   const cleanInputName = fullName.trim().toLowerCase().replace(/\s+/g, ' ');
   const storedName = (userData.name || `${userData.firstName || ''} ${userData.lastName || ''}`).trim().toLowerCase().replace(/\s+/g, ' ');
-  if (!storedName.includes(cleanInputName) && !cleanInputName.includes(storedName)) {
+  if (cleanInputName.length < 3 || storedName !== cleanInputName) {
     throw new HttpsError('permission-denied', 'Le nom et prénom ne correspondent pas à ce compte.');
   }
 
@@ -1380,7 +1407,19 @@ export const verifyAndApplyPhoneChange = onCall(async (request) => {
     }
 
     const otpData = otpDoc.data()!;
+    const attempts = (otpData.attempts as number | undefined) ?? 0;
+    if (attempts >= 5) {
+      await otpDoc.ref.delete();
+      throw new HttpsError('resource-exhausted', 'Trop de tentatives incorrectes. Veuillez recommencer.');
+    }
+
     if (otpData.code !== emailOtpCode.trim()) {
+      const nextAttempts = attempts + 1;
+      if (nextAttempts >= 5) {
+        await otpDoc.ref.delete();
+        throw new HttpsError('resource-exhausted', 'Trop de tentatives incorrectes. Veuillez recommencer.');
+      }
+      await otpDoc.ref.update({ attempts: nextAttempts });
       throw new HttpsError('permission-denied', 'Le code de vérification e-mail est incorrect.');
     }
 

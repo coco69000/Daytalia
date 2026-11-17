@@ -3,6 +3,7 @@ import 'ai_model_selector.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:math' as math;
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -908,6 +909,7 @@ class HomePageState extends State<HomePage>
         _shareInGlobalFeed = prefs.getBool('shareInGlobalFeed') ?? false;
         _isLoadingGlobalPrefs = false;
       });
+      _setupGlobalJourneesListener();
     }
   }
 
@@ -998,7 +1000,9 @@ class HomePageState extends State<HomePage>
     } catch (e) {
       debugPrint("Erreur de récupération des données utilisateur pour $userId: $e");
     }
-    return {'username': 'Utilisateur Inconnu'};
+    const fallback = {'_missing': true, 'username': 'Utilisateur Inconnu'};
+    _userCache[userId] = fallback;
+    return fallback;
   }
 
   // Dans la classe HomePageState de votre fichier home_page.dart
@@ -1010,12 +1014,17 @@ class HomePageState extends State<HomePage>
         journeeFilterNotifier.value,
       );
 
-      // --- ON CRÉE UNE COPIE ET ON LA MÉLANGE ICI ---
-      List<JourneeModel> listeMelangee = List.from(_filteredJournees);
-      listeMelangee.shuffle();
-      // ----------------------------------------------
+      final currentIds = _displayedJournees.map((j) => j.id).whereType<String>().toSet();
+      final filteredById = {for (final j in _filteredJournees) if (j.id != null) j.id!: j};
 
-      _displayedJournees = listeMelangee.take(_maxDisplayedCards).toList();
+      // Conserver l'ordre existant si les cartes affichées existent toujours (évite le re-mélange lors d'un like/réaction)
+      if (_displayedJournees.isNotEmpty && currentIds.every(filteredById.containsKey)) {
+        _displayedJournees = _displayedJournees.map((j) => filteredById[j.id!]!).toList();
+      } else {
+        List<JourneeModel> listeMelangee = List.from(_filteredJournees);
+        listeMelangee.shuffle();
+        _displayedJournees = listeMelangee.take(_maxDisplayedCards).toList();
+      }
       _preloadUsers(_displayedJournees.map((j) => j.userId).whereType<String>().toList());
 
       _journeeZOrders.clear();
@@ -1612,10 +1621,19 @@ Réponds simplement avec les conseils, un par ligne.
 
     // Si une journée existe pour aujourd'hui, on la met à jour
     if (querySnapshot.docs.isNotEmpty) {
-      final docId = querySnapshot.docs.first.id;
+      final docSnap = querySnapshot.docs.first;
+      final docId = docSnap.id;
+      final docData = docSnap.data();
 
       // On prépare les données à mettre à jour
       final Map<String, dynamic> updateData = {'estPublic': value};
+
+      // SÉCURITÉ : Si le post contient du texte masqué, ne jamais exposer texte1 en clair au fil mondial
+      final masked = docData['texte1Masked'] as String?;
+      if (value && masked != null && masked.isNotEmpty && docData['hasMaskedText'] == true) {
+        updateData['texte1'] = masked;
+        updateData['texte'] = masked;
+      }
 
       // --- C'EST LA PARTIE CRUCIALE ---
       // Si l'utilisateur active le partage ET que son pays est connu...
@@ -1916,6 +1934,7 @@ Réponds simplement avec les conseils, un par ligne.
                     'Mes Journées',
                     showRepublishButton: false,
                     hasUserPostedToday: hasPostedToday,
+                    isMyJourneesFeed: true,
                   );
                 },
               )
@@ -3606,8 +3625,9 @@ Réponds simplement avec les conseils, un par ligne.
     String title, {
     bool showRepublishButton = false,
     required bool hasUserPostedToday,
+    bool isMyJourneesFeed = false,
   }) {
-    bool isMyJournees = title == 'Mes Journées';
+    bool isMyJournees = isMyJourneesFeed;
     final currentUser = FirebaseAuth.instance.currentUser;
 
     final bool isMentioned = (journee.mentionedUserIds ?? []).contains(
@@ -3823,9 +3843,7 @@ Réponds simplement avec les conseils, un par ligne.
                         ),
                     ],
                   ),
-                  if ((title == 'Journées de mes amis' ||
-                          title == 'Journées mondiales') &&
-                      !hasUserPostedToday)
+                  if (!isMyJournees && !hasUserPostedToday)
                     Expanded(
                       child: Stack(
                         children: [
@@ -3889,9 +3907,7 @@ Réponds simplement avec les conseils, un par ligne.
                     const SizedBox(height: 10),
 
                   // 2. TEXTE & IMAGES (Qui peuvent scroller si c'est trop long)
-                  if ((title == 'Journées de mes amis' ||
-                          title == 'Journées mondiales') &&
-                      !hasUserPostedToday)
+                  if (!isMyJournees && !hasUserPostedToday)
                     const SizedBox.shrink()
                   else
                     Expanded(
@@ -4283,15 +4299,14 @@ Réponds simplement avec les conseils, un par ligne.
     String title, {
     bool showRepublishButton = false,
     required bool hasUserPostedToday,
+    bool isMyJourneesFeed = false,
   }) {
     final currentUser = FirebaseAuth.instance.currentUser;
 
     final List<JourneeModel> filteredJournees =
         journees.where((journee) {
           final isOwner = journee.userId == currentUser?.uid;
-          if ((title == 'Journées de mes amis' ||
-                  title == 'Journées mondiales') &&
-              isOwner) {
+          if (!isMyJourneesFeed && isOwner) {
             return false;
           }
           return true;
@@ -4308,7 +4323,7 @@ Réponds simplement avec les conseils, un par ligne.
     }
 
     return Padding(
-      padding: EdgeInsets.only(bottom: Platform.isIOS ? 110.0 : 90.0),
+      padding: EdgeInsets.only(bottom: (!kIsWeb && Platform.isIOS) ? 110.0 : 90.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -4318,7 +4333,7 @@ Réponds simplement avec les conseils, un par ligne.
               itemCount: displayItems.length,
               itemBuilder: (context, index) {
                 final journee = displayItems[index];
-                final isMyJournees = title == 'Mes Journées';
+                final isMyJournees = isMyJourneesFeed;
                 final isOwner = journee.userId == currentUser?.uid;
 
                 final userData =
@@ -4425,6 +4440,7 @@ Réponds simplement avec les conseils, un par ligne.
                         title,
                         showRepublishButton: showRepublishButton,
                         hasUserPostedToday: hasUserPostedToday,
+                        isMyJourneesFeed: isMyJourneesFeed,
                       ),
                     ),
                   ],
@@ -5105,7 +5121,7 @@ Réponds simplement avec les conseils, un par ligne.
                                     ),
                                   ),
                                 ),
-                                if (isMySouvenir)
+                                if (isMySouvenir) ...[
                                   IconButton(
                                     tooltip: AppLocalizations.of(context)?.edit ?? 'Modifier',
                                     icon: Icon(
@@ -5119,8 +5135,19 @@ Réponds simplement avec les conseils, un par ligne.
                                       Navigator.of(ctx).pop();
                                       _modifierSouvenir(souvenir);
                                     },
-                                  )
-                                else
+                                  ),
+                                  IconButton(
+                                    tooltip: AppLocalizations.of(context)?.delete ?? 'Supprimer',
+                                    icon: const Icon(
+                                      Icons.delete_outline,
+                                      color: Colors.redAccent,
+                                    ),
+                                    onPressed: () async {
+                                      Navigator.of(ctx).pop();
+                                      await _supprimerSouvenir(souvenir);
+                                    },
+                                  ),
+                                ] else
                                   IconButton(
                                     tooltip: AppLocalizations.of(context)?.report ?? 'Signaler',
                                     icon: const Icon(
@@ -5937,8 +5964,7 @@ Réponds simplement avec les conseils, un par ligne.
               : 50;
 
       int nouvelleQualiteDeVie =
-          ((qualiteDeVieActuelle * 2 - souvenir.noteQualite) / 3).round();
-      nouvelleQualiteDeVie = nouvelleQualiteDeVie.clamp(0, 100);
+          (qualiteDeVieActuelle * 2 - souvenir.noteQualite).clamp(0, 100);
 
       await FirebaseFirestore.instance
           .collection('souvenirs')
@@ -6706,8 +6732,7 @@ Réponds STRICTEMENT avec du JSON valide sous ce format :
       int noteJournee = journee.note ?? 50;
 
       int nouvelleQualiteDeVie =
-          ((qualiteDeVieActuelle * 2 - noteJournee) / 3).round();
-      nouvelleQualiteDeVie = nouvelleQualiteDeVie.clamp(0, 100);
+          (qualiteDeVieActuelle * 2 - noteJournee).clamp(0, 100);
 
       await FirebaseFirestore.instance
           .collection('journees')
@@ -7290,6 +7315,24 @@ class _CommentsSectionState extends State<CommentsSection> {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final User? currentUser = FirebaseAuth.instance.currentUser;
   bool _isPosting = false;
+  Set<String> _blockedUserIds = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBlockedUsers();
+  }
+
+  Future<void> _loadBlockedUsers() async {
+    if (currentUser == null) return;
+    try {
+      final doc = await _firestore.collection('users').doc(currentUser!.uid).get();
+      final blocked = List<String>.from(doc.data()?['blockedUsers'] ?? []);
+      if (mounted) {
+        setState(() => _blockedUserIds = blocked.toSet());
+      }
+    } catch (_) {}
+  }
 
   Future<void> _postComment() async {
     if (_commentController.text.trim().isEmpty ||
@@ -7354,15 +7397,27 @@ class _CommentsSectionState extends State<CommentsSection> {
     }
   }
 
-  void _reportComment(String commentId) {
+  void _reportComment(String commentId) async {
+    if (currentUser != null) {
+      try {
+        await _firestore.collection('reports').add({
+          'reporterUserId': currentUser!.uid,
+          'type': 'comment',
+          'journeeId': widget.journeeId,
+          'commentId': commentId,
+          'timestamp': FieldValue.serverTimestamp(),
+        });
+      } catch (e) {
+        debugPrint('Erreur signalement commentaire: $e');
+      }
+    }
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(AppLocalizations.of(context)?.commentReportedSuccess ?? 'Commentaire signalé à la modération.'),
         backgroundColor: Colors.orange,
       ),
     );
-    // Optionnel : Enregistrer le signalement dans Firestore
-    // _firestore.collection('reports').add({...});
   }
 
   @override
@@ -7459,7 +7514,10 @@ class _CommentsSectionState extends State<CommentsSection> {
                     ),
                   );
                 }
-                final comments = snapshot.data!.docs;
+                final comments = snapshot.data!.docs.where((doc) {
+                  final d = doc.data() as Map<String, dynamic>;
+                  return !_blockedUserIds.contains(d['userId']);
+                }).toList();
                 return ListView.builder(
                   padding: const EdgeInsets.symmetric(vertical: 8.0),
                   itemCount: comments.length,

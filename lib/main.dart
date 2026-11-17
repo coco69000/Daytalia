@@ -75,6 +75,7 @@ class _RestartWidgetState extends State<RestartWidget> {
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> initializeRevenueCat() async {
+  if (kIsWeb) return;
   String apiKey;
   if (Platform.isIOS) {
     // TODO: Fournir la clé publique Apple RevenueCat (appl_...) via --dart-define=REVENUECAT_APPLE_API_KEY=appl_... en production
@@ -83,7 +84,9 @@ Future<void> initializeRevenueCat() async {
       defaultValue: 'test_WEeylCgExhgCmPGXCJGVgTMkFko',
     );
     if (kReleaseMode && apiKey.startsWith('test_')) {
-      debugPrint('[RevenueCat] ATTENTION: Clé de test utilisée en release iOS !');
+      debugPrint(
+        '[RevenueCat] ATTENTION: Clé de test utilisée en release iOS !',
+      );
     }
   } else if (Platform.isAndroid) {
     apiKey = 'goog_nvhIxgVLbFDJTOhNYhcogODWmzv';
@@ -140,7 +143,7 @@ Future<void> main() async {
     );
     debugPrint('[BOOT] Firebase App Check activé');
 
-  // Lier automatiquement tout utilisateur Firebase (connexion/déconnexion) à RevenueCat
+    // Lier automatiquement tout utilisateur Firebase (connexion/déconnexion) à RevenueCat
     FirebaseAuth.instance.authStateChanges().listen((User? user) async {
       try {
         if (user != null) {
@@ -334,7 +337,9 @@ Future<void> _loadInitialAppLocale() async {
         appLocaleNotifier.value = const Locale('fr');
       }
     }
-    debugPrint('[LOCALE] Applied locale: ${appLocaleNotifier.value.languageCode}');
+    debugPrint(
+      '[LOCALE] Applied locale: ${appLocaleNotifier.value.languageCode}',
+    );
   } catch (e) {
     debugPrint('[LOCALE] Erreur de chargement de la langue initiale: $e');
     appLocaleNotifier.value = const Locale('fr');
@@ -424,49 +429,53 @@ class _ForceUpdateGateState extends State<ForceUpdateGate> {
       showDialog(
         context: navContext,
         barrierDismissible: true,
-        builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          title: Row(
-            children: [
-              Icon(
-                Icons.system_update_rounded,
-                color: Theme.of(navContext).colorScheme.primary,
+        builder:
+            (ctx) => AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
               ),
-              const SizedBox(width: 10),
-              const Text("Mise à jour disponible"),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                message.isNotEmpty
-                    ? message
-                    : "Une nouvelle version ($newVersion) de Daytalia est disponible avec des nouveautés et corrections !",
-                style: const TextStyle(fontSize: 14, height: 1.4),
+              title: Row(
+                children: [
+                  Icon(
+                    Icons.system_update_rounded,
+                    color: Theme.of(navContext).colorScheme.primary,
+                  ),
+                  const SizedBox(width: 10),
+                  const Text("Mise à jour disponible"),
+                ],
               ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text("Plus tard"),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    message.isNotEmpty
+                        ? message
+                        : "Une nouvelle version ($newVersion) de Daytalia est disponible avec des nouveautés et corrections !",
+                    style: const TextStyle(fontSize: 14, height: 1.4),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text("Plus tard"),
+                ),
+                ElevatedButton(
+                  onPressed: () async {
+                    Navigator.pop(ctx);
+                    final uri = Uri.parse(storeUrl);
+                    if (await canLaunchUrl(uri)) {
+                      await launchUrl(
+                        uri,
+                        mode: LaunchMode.externalApplication,
+                      );
+                    }
+                  },
+                  child: const Text("Mettre à jour"),
+                ),
+              ],
             ),
-            ElevatedButton(
-              onPressed: () async {
-                Navigator.pop(ctx);
-                final uri = Uri.parse(storeUrl);
-                if (await canLaunchUrl(uri)) {
-                  await launchUrl(uri, mode: LaunchMode.externalApplication);
-                }
-              },
-              child: const Text("Mettre à jour"),
-            ),
-          ],
-        ),
       );
     });
   }
@@ -474,10 +483,11 @@ class _ForceUpdateGateState extends State<ForceUpdateGate> {
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<DocumentSnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection('config')
-          .doc('app_version')
-          .snapshots(),
+      stream:
+          FirebaseFirestore.instance
+              .collection('config')
+              .doc('app_version')
+              .snapshots(),
       builder: (context, snapshot) {
         if (!snapshot.hasData || !snapshot.data!.exists) {
           return widget.child;
@@ -487,19 +497,21 @@ class _ForceUpdateGateState extends State<ForceUpdateGate> {
         final int minRequiredBuildNumber =
             (data['minRequiredBuildNumber'] as num?)?.toInt() ?? 1;
         final int latestBuildNumber =
-            (data['latestBuildNumber'] as num?)?.toInt() ?? minRequiredBuildNumber;
+            (data['latestBuildNumber'] as num?)?.toInt() ??
+            minRequiredBuildNumber;
         final bool isMaintenance = data['isMaintenance'] == true;
-        final String updateMessage = data['updateMessage'] ??
+        final String updateMessage =
+            data['updateMessage'] ??
             (isMaintenance
                 ? "Daytalia est actuellement en maintenance pour améliorer votre expérience. Merci de patienter."
                 : "Une nouvelle version de Daytalia est disponible ! Vous devez mettre à jour l'application pour continuer.");
 
         // Détection automatique du bon Store (iOS vs Android)
+        final bool isIos = !kIsWeb && Platform.isIOS;
         final String defaultStoreUrl =
-            Platform.isIOS ? IOS_STORE_URL : ANDROID_STORE_URL;
-        final String storeUrl = (Platform.isIOS
-                ? data['storeUrlIos']
-                : data['storeUrlAndroid']) ??
+            isIos ? IOS_STORE_URL : ANDROID_STORE_URL;
+        final String storeUrl =
+            (isIos ? data['storeUrlIos'] : data['storeUrlAndroid']) ??
             data['storeUrl'] ??
             defaultStoreUrl;
         final String minVersionName =
@@ -508,7 +520,8 @@ class _ForceUpdateGateState extends State<ForceUpdateGate> {
             data['latestVersionName'] ?? minVersionName;
 
         // 1. CAS BLOQUANT : Version obsolète ou maintenance activée (Écran complet infranchissable)
-        if (CURRENT_APP_BUILD_NUMBER < minRequiredBuildNumber || isMaintenance) {
+        if (CURRENT_APP_BUILD_NUMBER < minRequiredBuildNumber ||
+            isMaintenance) {
           return ForceUpdateScreen(
             message: updateMessage,
             storeUrl: storeUrl,
@@ -589,7 +602,9 @@ class ForceUpdateScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 28),
                 Text(
-                  isMaintenance ? "Maintenance en cours" : "Mise à jour requise",
+                  isMaintenance
+                      ? "Maintenance en cours"
+                      : "Mise à jour requise",
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 24,
@@ -780,6 +795,37 @@ class AuthWrapper extends StatelessWidget {
                 );
               }
 
+              if (userDocSnapshot.hasError) {
+                return Scaffold(
+                  backgroundColor: bgColor,
+                  body: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24.0),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.wifi_off_rounded,
+                            size: 48,
+                            color: Colors.orange,
+                          ),
+                          const SizedBox(height: 16),
+                          const Text(
+                            'Impossible de charger votre profil. Vérifiez votre connexion.',
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 16),
+                          ElevatedButton(
+                            onPressed: () => FirebaseAuth.instance.signOut(),
+                            child: const Text('Se déconnecter'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }
+
               if (!userDocSnapshot.hasData || !userDocSnapshot.data!.exists) {
                 return const InscriptionPage(initialFlow: AuthFlow.newUserInfo);
               }
@@ -951,9 +997,20 @@ class _AccountBlockedPageState extends State<AccountBlockedPage> {
                                   color: Colors.white,
                                 )
                                 : Text(
-                                  AppLocalizations.of(context)?.checkValidation ??
+                                  AppLocalizations.of(
+                                        context,
+                                      )?.checkValidation ??
                                       'Vérifier la validation',
                                 ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextButton(
+                      onPressed: () => FirebaseAuth.instance.signOut(),
+                      child: Text(
+                        AppLocalizations.of(context)?.logout ??
+                            'Se déconnecter',
+                        style: const TextStyle(color: Colors.redAccent),
                       ),
                     ),
                   ],
@@ -993,7 +1050,9 @@ class _AppInitializerState extends State<AppInitializer> {
         await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
           'oneSignalPlayerId': playerId,
         }, SetOptions(merge: true));
-        debugPrint("--- OneSignal: Player ID $playerId enregistré pour ${user.uid}");
+        debugPrint(
+          "--- OneSignal: Player ID $playerId enregistré pour ${user.uid}",
+        );
       } catch (e) {
         debugPrint("--- ERREUR OneSignal: $e");
       }
@@ -1001,11 +1060,13 @@ class _AppInitializerState extends State<AppInitializer> {
       OneSignal.User.pushSubscription.addObserver((state) {
         final newId = OneSignal.User.pushSubscription.id;
         if (newId != null && newId.isNotEmpty) {
-          FirebaseFirestore.instance.collection('users').doc(user.uid).set({
-            'oneSignalPlayerId': newId,
-          }, SetOptions(merge: true)).catchError((e) {
-            debugPrint("--- ERREUR OneSignal observer: $e");
-          });
+          FirebaseFirestore.instance
+              .collection('users')
+              .doc(user.uid)
+              .set({'oneSignalPlayerId': newId}, SetOptions(merge: true))
+              .catchError((e) {
+                debugPrint("--- ERREUR OneSignal observer: $e");
+              });
         }
       });
     }
@@ -1093,7 +1154,9 @@ class _HomeBarrePageState extends State<HomeBarrePage>
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
             decoration: BoxDecoration(
               color: dialogBackgroundColor,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(25)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(25),
+              ),
             ),
             child: SingleChildScrollView(
               child: Column(
@@ -1115,7 +1178,8 @@ class _HomeBarrePageState extends State<HomeBarrePage>
                       Expanded(
                         child: _buildOptionButton(
                           icon: Icons.calendar_today,
-                          label: AppLocalizations.of(context)?.tellMyDay ??
+                          label:
+                              AppLocalizations.of(context)?.tellMyDay ??
                               'Raconter sa journée',
                           onTap: () {
                             Navigator.pop(context);
@@ -1130,7 +1194,8 @@ class _HomeBarrePageState extends State<HomeBarrePage>
                       Expanded(
                         child: _buildOptionButton(
                           icon: Icons.memory,
-                          label: AppLocalizations.of(context)?.tellAMemory ??
+                          label:
+                              AppLocalizations.of(context)?.tellAMemory ??
                               'Raconter un souvenir',
                           onTap: () {
                             Navigator.pop(context);
@@ -1150,7 +1215,8 @@ class _HomeBarrePageState extends State<HomeBarrePage>
                       Expanded(
                         child: _buildOptionButton(
                           icon: Icons.live_tv,
-                          label: AppLocalizations.of(context)?.liveDay ??
+                          label:
+                              AppLocalizations.of(context)?.liveDay ??
                               'Journée en direct',
                           onTap: () {
                             Navigator.pop(context);
@@ -1165,7 +1231,10 @@ class _HomeBarrePageState extends State<HomeBarrePage>
                       Expanded(
                         child: _buildOptionButton(
                           icon: Icons.hourglass_top_rounded,
-                          label: AppLocalizations.of(context)?.timeCapsuleAddOption ??
+                          label:
+                              AppLocalizations.of(
+                                context,
+                              )?.timeCapsuleAddOption ??
                               'Capsule Temporelle',
                           onTap: () {
                             Navigator.pop(context);
@@ -1200,14 +1269,29 @@ class _HomeBarrePageState extends State<HomeBarrePage>
       try {
         final now = DateTime.now();
         final startOfDay = DateTime(now.year, now.month, now.day);
-        final endOfDay = DateTime(now.year, now.month, now.day, 23, 59, 59, 999);
+        final endOfDay = DateTime(
+          now.year,
+          now.month,
+          now.day,
+          23,
+          59,
+          59,
+          999,
+        );
 
-        final query = await FirebaseFirestore.instance
-            .collection('journees')
-            .where('userId', isEqualTo: user.uid)
-            .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
-            .where('date', isLessThanOrEqualTo: Timestamp.fromDate(endOfDay))
-            .get();
+        final query =
+            await FirebaseFirestore.instance
+                .collection('journees')
+                .where('userId', isEqualTo: user.uid)
+                .where(
+                  'date',
+                  isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay),
+                )
+                .where(
+                  'date',
+                  isLessThanOrEqualTo: Timestamp.fromDate(endOfDay),
+                )
+                .get();
 
         for (final doc in query.docs) {
           final data = doc.data();
@@ -1226,9 +1310,9 @@ class _HomeBarrePageState extends State<HomeBarrePage>
     final result = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder: (context) => JourneeEnDirectPage(
-          journeeToEdit: existingDirectJournee,
-        ),
+        builder:
+            (context) =>
+                JourneeEnDirectPage(journeeToEdit: existingDirectJournee),
       ),
     );
     if (result == true && mounted) {
@@ -1378,15 +1462,23 @@ class _HomeBarrePageState extends State<HomeBarrePage>
                                 items: <BottomNavigationBarItem>[
                                   BottomNavigationBarItem(
                                     icon: const Icon(Icons.home),
-                                    label: AppLocalizations.of(context)?.navHome ?? 'Accueil',
+                                    label:
+                                        AppLocalizations.of(context)?.navHome ??
+                                        'Accueil',
                                   ),
                                   BottomNavigationBarItem(
                                     icon: const Icon(Icons.add_circle),
-                                    label: AppLocalizations.of(context)?.navAdd ?? 'Ajouter',
+                                    label:
+                                        AppLocalizations.of(context)?.navAdd ??
+                                        'Ajouter',
                                   ),
                                   BottomNavigationBarItem(
                                     icon: const Icon(Icons.person),
-                                    label: AppLocalizations.of(context)?.navMemories ?? 'Memories',
+                                    label:
+                                        AppLocalizations.of(
+                                          context,
+                                        )?.navMemories ??
+                                        'Memories',
                                   ),
                                 ],
                                 currentIndex: _selectedIndex,

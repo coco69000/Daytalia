@@ -470,7 +470,8 @@ class _SouvenirPageState extends State<SouvenirPage> {
           final fileName = '$userId/souvenirs/${DateTime.now().millisecondsSinceEpoch}_${p.basename(item.name)}';
           final fileBytes = await item.readAsBytes();
           final ref = FirebaseStorage.instance.ref().child('photos').child(fileName);
-          final uploadTask = ref.putData(fileBytes, SettableMetadata(contentType: 'image/${fileExt.substring(1)}'));
+          final safeExt = fileExt.replaceAll('.', '').isNotEmpty ? fileExt.replaceAll('.', '') : 'jpeg';
+          final uploadTask = ref.putData(fileBytes, SettableMetadata(contentType: 'image/$safeExt'));
           final snapshot = await uploadTask.whenComplete(() {});
           final imageUrl = await snapshot.ref.getDownloadURL();
           uploadedImageUrls.add(imageUrl);
@@ -482,7 +483,10 @@ class _SouvenirPageState extends State<SouvenirPage> {
       DocumentSnapshot userDoc = await FirebaseFirestore.instance.collection('users').doc(currentUser.uid).get();
       Map<String, dynamic> userData = userDoc.data() as Map<String, dynamic>? ?? {};
       int qualiteDeVieActuelle = userData['qualiteDeVieActuelle'] ?? 50;
-      int nouvelleQualiteDeVie = ((qualiteDeVieActuelle + _noteQualite.toInt()) / 2).round();
+      final bool isEditing = widget.souvenirToEdit != null;
+      int nouvelleQualiteDeVie = isEditing
+          ? qualiteDeVieActuelle
+          : ((qualiteDeVieActuelle + _noteQualite.toInt()) / 2).round();
 
       Map<String, dynamic> souvenirData = {
         'userId': currentUser.uid,
@@ -500,55 +504,51 @@ class _SouvenirPageState extends State<SouvenirPage> {
       };
 
       String souvenirId;
-      if (widget.souvenirToEdit != null) {
+      if (isEditing) {
         souvenirId = widget.souvenirToEdit!.id!;
         await FirebaseFirestore.instance.collection('souvenirs').doc(souvenirId).update(souvenirData);
       } else {
         final docRef = await FirebaseFirestore.instance.collection('souvenirs').add(souvenirData);
         souvenirId = docRef.id;
-      }
 
-      // --- VIP --- : L'analyse des éléments intéressants est maintenant conditionnelle
-      final vipData = await getUserSubscriptionData();
-      if (vipData['isVip']) {
-        // Les VIP peuvent extraire les éléments sans limite
-        await _enregistrerElementsInteressants(_souvenirController.text);
-      } else {
-        // Pour les non-VIP, on vérifie la date du dernier appel
-        final prefs = await SharedPreferences.getInstance();
-        final lastAnalysisDateStr = prefs.getString('lastSouvenirAnalysisDate');
-        final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
-
-        if (lastAnalysisDateStr != todayStr) {
-          // Si ce n'est pas aujourd'hui, on autorise l'appel et on sauvegarde la date
+        // --- VIP --- : L'analyse des éléments intéressants uniquement à la création
+        final vipData = await getUserSubscriptionData();
+        if (vipData['isVip']) {
           await _enregistrerElementsInteressants(_souvenirController.text);
-          await prefs.setString('lastSouvenirAnalysisDate', todayStr);
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(AppLocalizations.of(context)?.interestingElementsExtracted ?? 'Éléments intéressants extraits pour aujourd\'hui !')),
-            );
-          }
         } else {
-          // Si l'appel a déjà été fait aujourd'hui, on informe l'utilisateur
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(AppLocalizations.of(context)?.dailyLimitExtractionVipPrompt ?? 'Limite quotidienne atteinte pour l\'extraction d\'éléments. Devenez VIP pour un accès illimité !'),
-                action: SnackBarAction(
-                  label: 'Devenir VIP',
-                  onPressed: () => showVipPromotionPopup(context, "Extraction d'éléments"),
+          final prefs = await SharedPreferences.getInstance();
+          final lastAnalysisDateStr = prefs.getString('lastSouvenirAnalysisDate');
+          final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
+
+          if (lastAnalysisDateStr != todayStr) {
+            await _enregistrerElementsInteressants(_souvenirController.text);
+            await prefs.setString('lastSouvenirAnalysisDate', todayStr);
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(AppLocalizations.of(context)?.interestingElementsExtracted ?? 'Éléments intéressants extraits pour aujourd\'hui !')),
+              );
+            }
+          } else {
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(AppLocalizations.of(context)?.dailyLimitExtractionVipPrompt ?? 'Limite quotidienne atteinte pour l\'extraction d\'éléments. Devenez VIP pour un accès illimité !'),
+                  action: SnackBarAction(
+                    label: 'Devenir VIP',
+                    onPressed: () => showVipPromotionPopup(context, "Extraction d'éléments"),
+                  ),
                 ),
-              ),
-            );
+              );
+            }
           }
         }
-      }
 
-      await FirebaseFirestore.instance.collection('users').doc(currentUser.uid).update({'qualiteDeVieActuelle': nouvelleQualiteDeVie});
+        await FirebaseFirestore.instance.collection('users').doc(currentUser.uid).update({'qualiteDeVieActuelle': nouvelleQualiteDeVie});
 
-      // Classify excerpts into biographical themes
-      if (_souvenirController.text.isNotEmpty) {
-        await _classifierExtraitsParThemes(_souvenirController.text, souvenirId, _selectedDate);
+        // Classify excerpts into biographical themes
+        if (_souvenirController.text.isNotEmpty) {
+          await _classifierExtraitsParThemes(_souvenirController.text, souvenirId, _selectedDate);
+        }
       }
 
       if (mounted) {

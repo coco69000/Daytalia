@@ -227,8 +227,28 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
             icon: const Icon(Icons.delete_outline, color: Colors.red),
             tooltip: 'Supprimer',
             onPressed: () async {
-              Navigator.pop(ctx);
-              await doc.reference.delete();
+              final confirm = await showDialog<bool>(
+                context: ctx,
+                builder: (confirmCtx) => AlertDialog(
+                  title: const Text('Supprimer la capsule ?'),
+                  content: const Text('Cette action est irréversible.'),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(confirmCtx, false),
+                      child: const Text('Annuler'),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(confirmCtx, true),
+                      style: TextButton.styleFrom(foregroundColor: Colors.red),
+                      child: const Text('Supprimer'),
+                    ),
+                  ],
+                ),
+              );
+              if (confirm == true) {
+                if (ctx.mounted) Navigator.pop(ctx);
+                await doc.reference.delete();
+              }
             },
           ),
           ElevatedButton(
@@ -273,6 +293,18 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  'Erreur lors du chargement des capsules : ${snapshot.error}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.redAccent),
+                ),
+              ),
+            );
           }
 
           final docs = snapshot.data?.docs ?? [];

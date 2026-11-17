@@ -155,7 +155,7 @@ class JourneeModel {
     final hiddenFriends = List<String>.from(data['hiddenTextFriends'] ?? []);
     final bool isHiddenFromMe = currentUserId != null && hiddenFriends.contains(currentUserId);
 
-    final rawText = data['texte'] ?? data['texte1'] ?? '';
+    final rawText = data['texte1'] ?? data['texte'] ?? '';
     final rawMasked = data['texte1Masked'] as String?;
 
     String? visibleText = rawText;

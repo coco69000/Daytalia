@@ -460,22 +460,48 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
         effectiveKeys: effectiveKeys,
         onlyNew: isUpdate,
       );
+      if (fetch.elements.isEmpty && customPrompt.trim().isEmpty && !isUpdate) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Ajoutez d\'abord des journées ou souvenirs (ou une consigne) avant de générer ce chapitre.'),
+              backgroundColor: Colors.orange,
+            ),
+          );
+        }
+        return;
+      }
+
       final formatted = _formatElementsForPrompt(fetch.elements);
       final existing = isUpdate ? (_chaptersData[chapterNumber]?['content']) : null;
       final previousContent = _chaptersData[chapterNumber - 1]?['content'] as String? ?? '';
+      final maxPromptChars = _isVip ? 60000 : 22000;
 
-      final prompt = '''
+      String buildPrompt(String prev, String elem, String? ex) => '''
 Tu es un écrivain biographe talentueux de langue maternelle FRANÇAISE.
 Rédige le **Chapitre $chapterNumber** de mon autobiographie en français, à la première personne ("je"), en texte narratif pur (sans balises, sans titre).
 
 **Éléments de vie à intégrer :**
-$formatted
+$elem
 
 **Contexte du chapitre précédent (Chapitre ${chapterNumber - 1}) :**
-${previousContent.isEmpty ? "Premier chapitre." : previousContent}
-${existing != null ? "\n**Version actuelle à enrichir :**\n$existing" : ""}
+${prev.isEmpty ? "Premier chapitre." : prev}
+${ex != null ? "\n**Version actuelle à enrichir :**\n$ex" : ""}
 ${customPrompt.isNotEmpty ? "\n**Consigne spécifique :**\n$customPrompt" : ""}
 ''';
+
+      String safePrev = previousContent.length > 6000 ? previousContent.substring(previousContent.length - 6000) : previousContent;
+      String safeElem = formatted;
+      String prompt = buildPrompt(safePrev, safeElem, existing as String?);
+      if (prompt.length > maxPromptChars) {
+        final excess = prompt.length - maxPromptChars;
+        if (safeElem.length > excess + 500) {
+          safeElem = safeElem.substring(0, safeElem.length - excess - 100);
+        } else {
+          safePrev = '';
+        }
+        prompt = buildPrompt(safePrev, safeElem, existing);
+      }
 
       final result = await AiService.generateCompletion(
         actionType: 'autobiographie',
@@ -494,14 +520,18 @@ ${customPrompt.isNotEmpty ? "\n**Consigne spécifique :**\n$customPrompt" : ""}
         'lastUpdated': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
 
-      final batch = _db.batch();
-      for (final ref in fetch.refs) {
-        batch.update(ref, {'lastAnalyzedAutobiographie': Timestamp.now()});
+      // Découpe par paquets de 450 opérations (limite Firestore = 500 par batch)
+      for (var i = 0; i < fetch.refs.length; i += 450) {
+        final chunk = fetch.refs.skip(i).take(450);
+        final batch = _db.batch();
+        for (final ref in chunk) {
+          batch.update(ref, {'lastAnalyzedAutobiographie': Timestamp.now()});
+        }
+        await batch.commit();
       }
-      await batch.commit();
 
       if (!_isVip) await _loadVipData();
-      await _loadChapters();
+      await Future.wait([_loadChapters(), _checkThemesForUpdates()]);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -887,14 +917,31 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
 
     if (source == null || _user == null) return;
     final file = await picker.pickImage(source: source, imageQuality: 85);
-    if (file == null) return;
+    if (file == null || !mounted) return;
 
-    final ref = FirebaseStorage.instance
-        .ref()
-        .child('autobio_images/${_user!.uid}/${DateTime.now().millisecondsSinceEpoch}.jpg');
-    await ref.putFile(File(file.path));
-    final url = await ref.getDownloadURL();
-    _insertImageTagInText(chapterNumber, url);
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+
+    try {
+      final bytes = await file.readAsBytes();
+      final ref = FirebaseStorage.instance
+          .ref()
+          .child('autobio_images/${_user!.uid}/${DateTime.now().millisecondsSinceEpoch}.jpg');
+      await ref.putData(bytes, SettableMetadata(contentType: 'image/jpeg'));
+      final url = await ref.getDownloadURL();
+      if (mounted) Navigator.pop(context);
+      _insertImageTagInText(chapterNumber, url);
+    } catch (e) {
+      if (mounted) {
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erreur lors de l\'envoi de l\'image : $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
   }
 
   Widget _buildChapterContentWithImages(String content) {
@@ -2141,6 +2188,12 @@ class _ChapterReaderScreenState extends State<_ChapterReaderScreen> {
   void initState() {
     super.initState();
     _controller = PageController(initialPage: widget.initialIndex);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 
   @override

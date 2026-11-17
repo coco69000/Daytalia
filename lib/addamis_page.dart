@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -30,6 +31,7 @@ class _AddFriendsPageState extends State<AddFriendsPage>
   List<Contact> _contactsToInvite = [];
   bool _isLoadingSuggestions = false;
   ph.PermissionStatus? _contactPermissionStatus;
+  StreamSubscription<QuerySnapshot>? _friendRequestsSubscription;
 
   String _normalizePhoneNumber(String value) {
     return value.replaceAll(RegExp(r'[^\d+]'), '');
@@ -115,7 +117,7 @@ class _AddFriendsPageState extends State<AddFriendsPage>
         results = await FirebaseFirestore.instance
             .collection('users')
             .where('username', isGreaterThanOrEqualTo: query)
-            .where('username', isLessThan: '${query}z')
+            .where('username', isLessThan: '$query\uf8ff')
             .limit(15)
             .get();
       }
@@ -154,7 +156,8 @@ class _AddFriendsPageState extends State<AddFriendsPage>
     final currentUser = FirebaseAuth.instance.currentUser;
     if (currentUser == null) return;
 
-    FirebaseFirestore.instance
+    _friendRequestsSubscription?.cancel();
+    _friendRequestsSubscription = FirebaseFirestore.instance
         .collection('friend_requests')
         .where('receiverId', isEqualTo: currentUser.uid)
         .where('status', isEqualTo: 'pending')
@@ -482,7 +485,7 @@ class _AddFriendsPageState extends State<AddFriendsPage>
       final List<String> phoneNumbers =
           phoneContacts
               .where((c) => c.phones.isNotEmpty)
-              .expand((c) => _phoneNumberVariants(c.phones.first.number))
+              .expand((c) => c.phones.expand((p) => _phoneNumberVariants(p.number)))
               .toSet()
               .toList();
 
@@ -507,7 +510,7 @@ class _AddFriendsPageState extends State<AddFriendsPage>
       final contactsToInvite =
           phoneContacts.where((c) {
             if (c.phones.isEmpty) return false;
-            final numberVariants = _phoneNumberVariants(c.phones.first.number);
+            final numberVariants = c.phones.expand((p) => _phoneNumberVariants(p.number));
             return numberVariants.every((number) => !foundNumbers.contains(number));
           }).toList();
 
@@ -546,25 +549,25 @@ class _AddFriendsPageState extends State<AddFriendsPage>
     final phoneNumber = contact.phones.first.number;
 
     const String message =
-        "Salut ! Rejoins-moi sur Daytalia. Voici le lien : https://monapp.com/dl";
-    final Uri smsUri = Uri(
-      scheme: 'sms',
-      path: phoneNumber,
-      queryParameters: {'body': message},
+        "Salut ! Rejoins-moi sur Daytalia !";
+    final Uri smsUri = Uri.parse(
+      'sms:${Uri.encodeComponent(phoneNumber)}?body=${Uri.encodeComponent(message)}',
     );
 
     try {
       if (await canLaunchUrl(smsUri)) {
         await launchUrl(smsUri);
-      } else {
+      } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(AppLocalizations.of(context)?.cannotOpenSmsApp ?? "Impossible d'ouvrir l'application SMS.")),
         );
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context)?.inviteErrorOccurred ?? "Une erreur est survenue lors de l'invitation.")),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context)?.inviteErrorOccurred ?? "Une erreur est survenue lors de l'invitation.")),
+        );
+      }
     }
   }
 
@@ -1151,6 +1154,7 @@ class _AddFriendsPageState extends State<AddFriendsPage>
 
   @override
   void dispose() {
+    _friendRequestsSubscription?.cancel();
     _searchController.dispose();
     _tabController.dispose();
     super.dispose();

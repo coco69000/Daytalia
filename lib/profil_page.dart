@@ -1405,14 +1405,6 @@ class _ProfilePageState extends State<ProfilePage> {
           customerInfo.activeSubscriptions.isNotEmpty;
 
       if (isVip) {
-        final user = FirebaseAuth.instance.currentUser;
-        if (user != null) {
-          await FirebaseFirestore.instance
-              .collection('users')
-              .doc(user.uid)
-              .update({'isVip': true})
-              .catchError((_) {});
-        }
         if (mounted) {
           setState(() => _isVip = true);
           ScaffoldMessenger.of(context).showSnackBar(
@@ -1478,15 +1470,6 @@ class _ProfilePageState extends State<ProfilePage> {
             customerInfo.activeSubscriptions.isNotEmpty;
 
         if (isVip) {
-          final user = FirebaseAuth.instance.currentUser;
-          if (user != null) {
-            await FirebaseFirestore.instance
-                .collection('users')
-                .doc(user.uid)
-                .update({'isVip': true})
-                .catchError((_) {});
-          }
-
           if (mounted) {
             setState(() => _isVip = true);
             ScaffoldMessenger.of(context).showSnackBar(
@@ -4332,16 +4315,20 @@ class _VipSubscriptionDialogState extends State<_VipSubscriptionDialog> {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final dialogBg = isDarkMode ? const Color(0xFF1E1E1E) : Colors.white;
 
+    final l10n = AppLocalizations.of(context);
+    final monthSuffix = l10n?.perMonthSuffix ?? '/ mois';
+    final yearSuffix = l10n?.perYearSuffix ?? '/ an';
+
     // Prix dynamiques provenant du Play Store via RevenueCat, ou prix de repli mis à jour
     final String monthlyPriceStr =
         _monthlyPackage?.storeProduct.priceString != null
-            ? '${_monthlyPackage!.storeProduct.priceString} / mois'
-            : '4,99 € / mois';
+            ? '${_monthlyPackage!.storeProduct.priceString} $monthSuffix'
+            : '4,99 € $monthSuffix';
 
     final String annualPriceStr =
         _annualPackage?.storeProduct.priceString != null
-            ? '${_annualPackage!.storeProduct.priceString} / an'
-            : '47,99 € / an';
+            ? '${_annualPackage!.storeProduct.priceString} $yearSuffix'
+            : '47,99 € $yearSuffix';
 
     return AlertDialog(
       backgroundColor: dialogBg,
@@ -4402,9 +4389,10 @@ class _VipSubscriptionDialogState extends State<_VipSubscriptionDialog> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              "Abonnement VIP actif ✨",
-                              style: TextStyle(
+                            Text(
+                              l10n?.vipSubscriptionActiveTitle ??
+                                  "Abonnement VIP actif ✨",
+                              style: const TextStyle(
                                 color: Colors.green,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 14,
@@ -4412,7 +4400,8 @@ class _VipSubscriptionDialogState extends State<_VipSubscriptionDialog> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              "Vous profitez de l'ensemble des avantages Daytalia VIP.",
+                              l10n?.vipSubscriptionActiveDesc ??
+                                  "Vous profitez de l'ensemble des avantages Daytalia VIP.",
                               style: TextStyle(
                                 fontSize: 12,
                                 color:
@@ -4432,7 +4421,7 @@ class _VipSubscriptionDialogState extends State<_VipSubscriptionDialog> {
                 Row(
                   children: [
                     Text(
-                      "Choisissez votre formule :",
+                      l10n?.chooseYourPlan ?? "Choisissez votre formule :",
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -4572,9 +4561,9 @@ class _VipSubscriptionDialogState extends State<_VipSubscriptionDialog> {
                 children: [
                   GestureDetector(
                     onTap: () => LegalService.openTerms(context),
-                    child: const Text(
-                      "Conditions (CGU/EULA)",
-                      style: TextStyle(
+                    child: Text(
+                      l10n?.termsCguEulaLabel ?? "Conditions (CGU/EULA)",
+                      style: const TextStyle(
                         fontSize: 11,
                         color: Colors.blueAccent,
                         decoration: TextDecoration.underline,
@@ -4636,8 +4625,10 @@ class _VipSubscriptionDialogState extends State<_VipSubscriptionDialog> {
                   )
                   : Text(
                     _selectedPlan == 'annual'
-                        ? 'Continuer ($annualPriceStr)'
-                        : 'Continuer ($monthlyPriceStr)',
+                        ? (l10n?.continueWithPrice(annualPriceStr) ??
+                            'Continuer ($annualPriceStr)')
+                        : (l10n?.continueWithPrice(monthlyPriceStr) ??
+                            'Continuer ($monthlyPriceStr)'),
                   ),
           onPressed:
               (!widget.isVip && _isLoading)
@@ -4716,11 +4707,6 @@ Future<void> showGlobalVipSubscriptionDialog(BuildContext context) async {
                   customerInfo.entitlements.all["vip"]?.isActive == true ||
                   customerInfo.activeSubscriptions.isNotEmpty;
               if (active && user != null) {
-                await FirebaseFirestore.instance
-                    .collection('users')
-                    .doc(user.uid)
-                    .update({'isVip': true})
-                    .catchError((_) {});
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
@@ -4770,13 +4756,6 @@ Future<void> showGlobalVipSubscriptionDialog(BuildContext context) async {
                     true ||
                 customerInfo.entitlements.all["vip"]?.isActive == true ||
                 customerInfo.activeSubscriptions.isNotEmpty;
-            if (active && user != null) {
-              await FirebaseFirestore.instance
-                  .collection('users')
-                  .doc(user.uid)
-                  .update({'isVip': true})
-                  .catchError((_) {});
-            }
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(

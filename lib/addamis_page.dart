@@ -470,8 +470,58 @@ class _AddFriendsPageState extends State<AddFriendsPage>
     }
   }
 
+  Future<void> _requestContactsWithDisclosure() async {
+    final status = await ph.Permission.contacts.status;
+    if (status.isGranted) {
+      await _loadAllSuggestions();
+      return;
+    }
+
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    final bool? accepted = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n?.contactsDisclosureTitle ?? 'Accès aux contacts'),
+        content: Text(
+          l10n?.contactsDisclosureMessage ??
+              "Daytalia souhaite accéder à vos contacts pour retrouver vos amis déjà inscrits sur l'application et vous permettre d'inviter vos proches par SMS.\n\nLes numéros de téléphone de votre carnet d'adresses sont envoyés de manière sécurisée à nos serveurs uniquement pour cette recherche et ne sont ni conservés ni partagés avec des tiers.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n?.contactsDisclosureDecline ?? 'Refuser'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n?.contactsDisclosureAccept ?? 'Accepter et continuer'),
+          ),
+        ],
+      ),
+    );
+
+    if (accepted != true || !mounted) return;
+
+    if (status.isPermanentlyDenied) {
+      await ph.openAppSettings();
+      return;
+    }
+
+    final newStatus = await ph.Permission.contacts.request();
+    if (mounted) {
+      setState(() {
+        _contactPermissionStatus = newStatus;
+      });
+    }
+    if (newStatus.isGranted) {
+      await _loadAllSuggestions();
+    }
+  }
+
   Future<List<Map<String, dynamic>>> _getContactsOnApp([Set<String>? pendingIds]) async {
-    _contactPermissionStatus = await ph.Permission.contacts.request();
+    // Vérifie uniquement le statut sans déclencher la popup système automatiquement
+    _contactPermissionStatus = await ph.Permission.contacts.status;
     if (_contactPermissionStatus != ph.PermissionStatus.granted) {
       if (mounted) setState(() {});
       return [];
@@ -878,8 +928,7 @@ class _AddFriendsPageState extends State<AddFriendsPage>
               ),
             ),
           ),
-        if (_contactPermissionStatus == ph.PermissionStatus.denied ||
-            _contactPermissionStatus == ph.PermissionStatus.permanentlyDenied)
+        if (_contactPermissionStatus != ph.PermissionStatus.granted)
           Center(
             child: Padding(
               padding: const EdgeInsets.all(20.0),
@@ -892,8 +941,12 @@ class _AddFriendsPageState extends State<AddFriendsPage>
                   ),
                   const SizedBox(height: 10),
                   ElevatedButton(
-                    onPressed: ph.openAppSettings,
-                    child: Text(AppLocalizations.of(context)?.openSettingsBtn ?? "Ouvrir les paramètres"),
+                    onPressed: _requestContactsWithDisclosure,
+                    child: Text(
+                      _contactPermissionStatus == ph.PermissionStatus.permanentlyDenied
+                          ? (AppLocalizations.of(context)?.openSettingsBtn ?? "Ouvrir les paramètres")
+                          : (AppLocalizations.of(context)?.findFriendsViaContactsBtn ?? "Trouver mes amis via mes contacts"),
+                    ),
                   ),
                 ],
               ),

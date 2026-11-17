@@ -979,7 +979,10 @@ Texte à analyser : $texte''',
                                   Text(AppLocalizations.of(context)?.dateLabel ?? 'Date', style: const TextStyle(fontSize: 13)),
                                   const Spacer(),
                                   Text(
-                                    DateFormat('dd MMM yyyy', 'fr_FR').format(_selectedDate),
+                                    DateFormat(
+                                      'dd MMM yyyy',
+                                      Localizations.localeOf(context).toLanguageTag(),
+                                    ).format(_selectedDate),
                                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: theme.colorScheme.primary),
                                   ),
                                   const SizedBox(width: 4),

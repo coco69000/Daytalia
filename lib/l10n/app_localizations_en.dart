@@ -1395,13 +1395,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get upgradeToVip => 'Upgrade to Daytalia VIP';
 
   @override
-  String get sevenDaysFreeTrial => '7-day free trial, then €1.99/month';
-
-  @override
-  String get vipPriceDescription =>
-      '€1.99/month • No commitment • Cancel anytime';
-
-  @override
   String get vipBenefitsIncluded => 'All benefits included';
 
   @override
@@ -2132,4 +2125,67 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get restorePurchases => 'Restore purchases';
+
+  @override
+  String get contactsDisclosureTitle => 'Contacts Access';
+
+  @override
+  String get contactsDisclosureMessage =>
+      'Daytalia would like to access your contacts to find friends who are already on the app and let you invite others via SMS.\n\nPhone numbers from your address book are securely sent to our servers solely for this matching and are never stored or shared with third parties.';
+
+  @override
+  String get contactsDisclosureAccept => 'Accept and continue';
+
+  @override
+  String get contactsDisclosureDecline => 'Decline';
+
+  @override
+  String get findFriendsViaContactsBtn => 'Find friends via contacts';
+
+  @override
+  String get vipSubscriptionActiveTitle => 'VIP Subscription Active ✨';
+
+  @override
+  String get vipSubscriptionActiveDesc =>
+      'You enjoy all Daytalia VIP benefits.';
+
+  @override
+  String get chooseYourPlan => 'Choose your plan:';
+
+  @override
+  String continueWithPrice(String price) {
+    return 'Continue ($price)';
+  }
+
+  @override
+  String get termsCguEulaLabel => 'Terms (EULA)';
+
+  @override
+  String get perMonthSuffix => '/ month';
+
+  @override
+  String get perYearSuffix => '/ year';
+
+  @override
+  String get authOver13Prefix =>
+      'By continuing, you confirm that you are over 13 and agree to our ';
+
+  @override
+  String get ratingNotGreat => 'Not great';
+
+  @override
+  String get ratingGood => 'Good';
+
+  @override
+  String get ratingVeryGood => 'Very good';
+
+  @override
+  String monthlyAverageMsg(String month, String average, String qualification) {
+    return 'Average for $month: $average/100 - $qualification';
+  }
+
+  @override
+  String noRatingForMonth(String month) {
+    return 'No rating for $month.';
+  }
 }

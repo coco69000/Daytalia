@@ -214,14 +214,18 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
       final startOfToday = DateTime(now.year, now.month, now.day);
       final endOfToday = startOfToday.add(const Duration(days: 1));
 
-      final todaysJourneeQuery =
-          await _firestore
-              .collection('journees')
-              .where('userId', isEqualTo: widget.userId)
-              .where('date', isGreaterThanOrEqualTo: startOfToday)
-              .where('date', isLessThan: endOfToday)
-              .limit(1)
-              .get();
+      final bool isVisitingOther = widget.userId != currentUser?.uid;
+
+      var todaysJourneeBaseQuery = _firestore
+          .collection('journees')
+          .where('userId', isEqualTo: widget.userId)
+          .where('date', isGreaterThanOrEqualTo: startOfToday)
+          .where('date', isLessThan: endOfToday);
+      if (isVisitingOther) {
+        todaysJourneeBaseQuery =
+            todaysJourneeBaseQuery.where('estPublic', isEqualTo: true);
+      }
+      final todaysJourneeQuery = await todaysJourneeBaseQuery.limit(1).get();
 
       final souvenirsQuery =
           await _firestore

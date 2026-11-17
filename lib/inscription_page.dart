@@ -956,7 +956,8 @@ class _InscriptionPageState extends State<InscriptionPage> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
-                "En continuant, vous confirmez avoir plus de 13 ans et accepter nos ",
+                AppLocalizations.of(context)?.authOver13Prefix ??
+                    "En continuant, vous confirmez avoir plus de 13 ans et accepter nos ",
                 textAlign: TextAlign.center,
                 style: TextStyle(color: subtitleColor, fontSize: 11, height: 1.3),
               ),

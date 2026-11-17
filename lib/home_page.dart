@@ -4337,35 +4337,11 @@ Réponds simplement avec les conseils, un par ligne.
               itemBuilder: (context, index) {
                 final journee = displayItems[index];
                 final isMyJournees = isMyJourneesFeed;
-                final isOwner = journee.userId == currentUser?.uid;
-
                 final userData =
                     _userCache[journee.userId] ??
                     {'username': 'Utilisateur Inconnu'};
                 final username =
                     userData['username'] ?? 'Utilisateur Inconnu';
-                final trailingWidget =
-                    !isMyJournees
-                        ? PopupMenuButton<String>(
-                          icon: const Icon(
-                            Icons.more_vert,
-                            color: Colors.blueGrey,
-                          ),
-                          onSelected: (value) {
-                            if (value == 'signaler') {
-                              _signalerJournee(journee);
-                            }
-                          },
-                          itemBuilder: (BuildContext context) {
-                            return [
-                              PopupMenuItem(
-                                value: 'signaler',
-                                child: Text(AppLocalizations.of(context)?.report ?? 'Signaler'),
-                              ),
-                            ];
-                          },
-                        )
-                        : const SizedBox.shrink();
 
                 return Column(
                   children: [
@@ -4433,7 +4409,6 @@ Réponds simplement avec les conseils, un par ligne.
                                       ],
                                     ),
                           ),
-                          trailingWidget,
                         ],
                       ),
                     ),
@@ -6336,7 +6311,7 @@ Réponds STRICTEMENT avec du JSON valide sous ce format :
                       title: Text(
                         DateFormat(
                           'dd MMMM yyyy',
-                          'fr_FR',
+                          Localizations.localeOf(context).toLanguageTag(),
                         ).format(todayJournee.date),
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
@@ -6386,7 +6361,7 @@ Réponds STRICTEMENT avec du JSON valide sous ce format :
                               Text(
                                 DateFormat(
                                   'dd MMMM yyyy',
-                                  'fr_FR',
+                                  Localizations.localeOf(context).toLanguageTag(),
                                 ).format(journee.date),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
@@ -6661,59 +6636,10 @@ Réponds STRICTEMENT avec du JSON valide sous ce format :
 }
 
   String _formatDate(DateTime date) {
-    return '${_getWeekday(date.weekday)} ${date.day} ${_getMonth(date.month)} ${date.year}';
-  }
-
-  String _getWeekday(int weekday) {
-    switch (weekday) {
-      case 1:
-        return 'Lundi';
-      case 2:
-        return 'Mardi';
-      case 3:
-        return 'Mercredi';
-      case 4:
-        return 'Jeudi';
-      case 5:
-        return 'Vendredi';
-      case 6:
-        return 'Samedi';
-      case 7:
-        return 'Dimanche';
-      default:
-        return '';
-    }
-  }
-
-  String _getMonth(int month) {
-    switch (month) {
-      case 1:
-        return 'Janvier';
-      case 2:
-        return 'Février';
-      case 3:
-        return 'Mars';
-      case 4:
-        return 'Avril';
-      case 5:
-        return 'Mai';
-      case 6:
-        return 'Juin';
-      case 7:
-        return 'Juillet';
-      case 8:
-        return 'Août';
-      case 9:
-        return 'Septembre';
-      case 10:
-        return 'Octobre';
-      case 11:
-        return 'Novembre';
-      case 12:
-        return 'Décembre';
-      default:
-        return '';
-    }
+    final locale = mounted ? Localizations.localeOf(context).toLanguageTag() : Intl.getCurrentLocale();
+    final formatted = DateFormat('EEEE d MMMM yyyy', locale).format(date);
+    if (formatted.isEmpty) return formatted;
+    return formatted[0].toUpperCase() + formatted.substring(1);
   }
 
   Future<void> _supprimerJournee(JourneeModel journee) async {

@@ -440,8 +440,6 @@
   "cardSize": "Taille des cartes",
   "blueDefault": "Bleu (défaut)",
   "upgradeToVip": "Passer à Daytalia VIP",
-  "sevenDaysFreeTrial": "Abonnement VIP annuel à -20 % (47,99 €/an)",
-  "vipPriceDescription": "4,99 €/mois • Sans engagement • Annulable à tout moment",
   "vipBenefitsIncluded": "Tous les avantages inclus",
   "photoUpdated": "Photo mise à jour",
   "bioUpdated": "Biographie mise à jour",
@@ -812,5 +810,50 @@
   "customizeAppearance": "Personnaliser l'apparence",
   "annualSubscription": "Abonnement Annuel",
   "monthlySubscription": "Abonnement Mensuel",
-  "restorePurchases": "Restaurer les achats"
+  "restorePurchases": "Restaurer les achats",
+  "contactsDisclosureTitle": "Accès aux contacts",
+  "contactsDisclosureMessage": "Daytalia souhaite accéder à vos contacts pour retrouver vos amis déjà inscrits sur l'application et vous permettre d'inviter vos proches par SMS.\n\nLes numéros de téléphone de votre carnet d'adresses sont envoyés de manière sécurisée à nos serveurs uniquement pour cette recherche et ne sont ni conservés ni partagés avec des tiers.",
+  "contactsDisclosureAccept": "Accepter et continuer",
+  "contactsDisclosureDecline": "Refuser",
+  "findFriendsViaContactsBtn": "Trouver mes amis via mes contacts",
+  "vipSubscriptionActiveTitle": "Abonnement VIP actif ✨",
+  "vipSubscriptionActiveDesc": "Vous profitez de l'ensemble des avantages Daytalia VIP.",
+  "chooseYourPlan": "Choisissez votre formule :",
+  "continueWithPrice": "Continuer ({price})",
+  "@continueWithPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "termsCguEulaLabel": "Conditions (CGU/EULA)",
+  "perMonthSuffix": "/ mois",
+  "perYearSuffix": "/ an",
+  "authOver13Prefix": "En continuant, vous confirmez avoir plus de 13 ans et accepter nos ",
+  "ratingNotGreat": "Pas super",
+  "ratingGood": "Bien",
+  "ratingVeryGood": "Très bien",
+  "monthlyAverageMsg": "Moyenne pour {month} : {average}/100 - {qualification}",
+  "@monthlyAverageMsg": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "average": {
+        "type": "String"
+      },
+      "qualification": {
+        "type": "String"
+      }
+    }
+  },
+  "noRatingForMonth": "Aucune note pour {month}.",
+  "@noRatingForMonth": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  }
 }

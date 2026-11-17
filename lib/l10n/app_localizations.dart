@@ -2798,18 +2798,6 @@ abstract class AppLocalizations {
   /// **'Passer à Daytalia VIP'**
   String get upgradeToVip;
 
-  /// No description provided for @sevenDaysFreeTrial.
-  ///
-  /// In fr, this message translates to:
-  /// **'Abonnement VIP annuel à -20 % (47,99 €/an)'**
-  String get sevenDaysFreeTrial;
-
-  /// No description provided for @vipPriceDescription.
-  ///
-  /// In fr, this message translates to:
-  /// **'4,99 €/mois • Sans engagement • Annulable à tout moment'**
-  String get vipPriceDescription;
-
   /// No description provided for @vipBenefitsIncluded.
   ///
   /// In fr, this message translates to:
@@ -4135,6 +4123,114 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Restaurer les achats'**
   String get restorePurchases;
+
+  /// No description provided for @contactsDisclosureTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Accès aux contacts'**
+  String get contactsDisclosureTitle;
+
+  /// No description provided for @contactsDisclosureMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Daytalia souhaite accéder à vos contacts pour retrouver vos amis déjà inscrits sur l\'application et vous permettre d\'inviter vos proches par SMS.\n\nLes numéros de téléphone de votre carnet d\'adresses sont envoyés de manière sécurisée à nos serveurs uniquement pour cette recherche et ne sont ni conservés ni partagés avec des tiers.'**
+  String get contactsDisclosureMessage;
+
+  /// No description provided for @contactsDisclosureAccept.
+  ///
+  /// In fr, this message translates to:
+  /// **'Accepter et continuer'**
+  String get contactsDisclosureAccept;
+
+  /// No description provided for @contactsDisclosureDecline.
+  ///
+  /// In fr, this message translates to:
+  /// **'Refuser'**
+  String get contactsDisclosureDecline;
+
+  /// No description provided for @findFriendsViaContactsBtn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trouver mes amis via mes contacts'**
+  String get findFriendsViaContactsBtn;
+
+  /// No description provided for @vipSubscriptionActiveTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Abonnement VIP actif ✨'**
+  String get vipSubscriptionActiveTitle;
+
+  /// No description provided for @vipSubscriptionActiveDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous profitez de l\'ensemble des avantages Daytalia VIP.'**
+  String get vipSubscriptionActiveDesc;
+
+  /// No description provided for @chooseYourPlan.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez votre formule :'**
+  String get chooseYourPlan;
+
+  /// No description provided for @continueWithPrice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer ({price})'**
+  String continueWithPrice(String price);
+
+  /// No description provided for @termsCguEulaLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Conditions (CGU/EULA)'**
+  String get termsCguEulaLabel;
+
+  /// No description provided for @perMonthSuffix.
+  ///
+  /// In fr, this message translates to:
+  /// **'/ mois'**
+  String get perMonthSuffix;
+
+  /// No description provided for @perYearSuffix.
+  ///
+  /// In fr, this message translates to:
+  /// **'/ an'**
+  String get perYearSuffix;
+
+  /// No description provided for @authOver13Prefix.
+  ///
+  /// In fr, this message translates to:
+  /// **'En continuant, vous confirmez avoir plus de 13 ans et accepter nos '**
+  String get authOver13Prefix;
+
+  /// No description provided for @ratingNotGreat.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas super'**
+  String get ratingNotGreat;
+
+  /// No description provided for @ratingGood.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bien'**
+  String get ratingGood;
+
+  /// No description provided for @ratingVeryGood.
+  ///
+  /// In fr, this message translates to:
+  /// **'Très bien'**
+  String get ratingVeryGood;
+
+  /// No description provided for @monthlyAverageMsg.
+  ///
+  /// In fr, this message translates to:
+  /// **'Moyenne pour {month} : {average}/100 - {qualification}'**
+  String monthlyAverageMsg(String month, String average, String qualification);
+
+  /// No description provided for @noRatingForMonth.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune note pour {month}.'**
+  String noRatingForMonth(String month);
 }
 
 class _AppLocalizationsDelegate

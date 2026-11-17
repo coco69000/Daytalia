@@ -137,7 +137,7 @@ class _MemoriesPageState extends State<MemoriesPage>
   Future<void> _initializeData() async {
     if (_isFirstLoad) {
       _isFirstLoad = false;
-      await initializeDateFormatting('fr', null);
+      await initializeDateFormatting();
       if (mounted) {
         await _loadAllMemories();
         if (!widget.isPinningMode) {
@@ -326,19 +326,30 @@ class _MemoriesPageState extends State<MemoriesPage>
       }
 
       String message;
+      final localeTag = mounted
+          ? Localizations.localeOf(context).toLanguageTag()
+          : 'fr';
+      final l10n = mounted ? AppLocalizations.of(context) : null;
+      final monthLabel = DateFormat('MMMM yyyy', localeTag).format(monthDate);
       if (notes.isNotEmpty) {
         final double average = notes.reduce((a, b) => a + b) / notes.length;
         final String qualification =
             average <= 30
-                ? "Pas super"
+                ? (l10n?.ratingNotGreat ?? "Pas super")
                 : average <= 60
-                ? "Bien"
-                : "Très bien";
+                ? (l10n?.ratingGood ?? "Bien")
+                : (l10n?.ratingVeryGood ?? "Très bien");
         message =
-            "Moyenne pour ${DateFormat('MMMM yyyy', 'fr').format(monthDate)} : ${average.toStringAsFixed(1)}/100 - $qualification";
+            l10n?.monthlyAverageMsg(
+              monthLabel,
+              average.toStringAsFixed(1),
+              qualification,
+            ) ??
+            "Moyenne pour $monthLabel : ${average.toStringAsFixed(1)}/100 - $qualification";
       } else {
         message =
-            "Aucune note pour ${DateFormat('MMMM yyyy', 'fr').format(monthDate)}.";
+            l10n?.noRatingForMonth(monthLabel) ??
+            "Aucune note pour $monthLabel.";
       }
 
       setState(() {
@@ -564,7 +575,7 @@ class _MemoriesPageState extends State<MemoriesPage>
                                     Text(
                                       DateFormat(
                                         'MMMM yyyy',
-                                        'fr',
+                                        Localizations.localeOf(context).toLanguageTag(),
                                       ).format(_currentDisplayedMonth),
                                       style: TextStyle(
                                         fontSize: 20,
@@ -859,7 +870,10 @@ class _MemoriesPageState extends State<MemoriesPage>
           children: [
             if (!widget.isPinningMode)
               Text(
-                DateFormat('MMMM yyyy', 'fr').format(monthDate),
+                DateFormat(
+                  'MMMM yyyy',
+                  Localizations.localeOf(context).toLanguageTag(),
+                ).format(monthDate),
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -1315,7 +1329,7 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
                     Text(
                       DateFormat(
                         'dd MMMM yyyy HH:mm',
-                        'fr',
+                        Localizations.localeOf(context).toLanguageTag(),
                       ).format(memory['date']),
                       style: TextStyle(
                         fontSize: 12,
@@ -1709,7 +1723,7 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
                                                   title: Text(
                                                     DateFormat(
                                                       'd MMMM yyyy',
-                                                      'fr',
+                                                      Localizations.localeOf(context).toLanguageTag(),
                                                     ).format(entry.key.date),
                                                   ),
                                                   subtitle: Text(

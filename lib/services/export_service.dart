@@ -54,10 +54,19 @@ class ExportService {
     required String authorName,
     required List<Map<String, dynamic>> chapters,
   }) async {
-    // Chargement de polices TrueType Google Fonts avec support complet Unicode / Accents français
-    final baseFont = await PdfGoogleFonts.merriweatherRegular();
-    final boldFont = await PdfGoogleFonts.merriweatherBold();
-    final italicFont = await PdfGoogleFonts.merriweatherItalic();
+    // Chargement de polices TrueType Google Fonts avec repli hors ligne
+    pw.Font baseFont;
+    pw.Font boldFont;
+    pw.Font italicFont;
+    try {
+      baseFont = await PdfGoogleFonts.merriweatherRegular();
+      boldFont = await PdfGoogleFonts.merriweatherBold();
+      italicFont = await PdfGoogleFonts.merriweatherItalic();
+    } catch (_) {
+      baseFont = pw.Font.times();
+      boldFont = pw.Font.timesBold();
+      italicFont = pw.Font.timesItalic();
+    }
 
     final pdf = pw.Document(
       theme: pw.ThemeData.withFont(
@@ -115,7 +124,7 @@ class ExportService {
       final chap = chapters[i];
       final num = chap['number'] ?? (i + 1);
       final rawContent = chap['content'] as String? ?? '';
-      
+
       // Nettoyage des images et correction de l'encodage du texte
       final cleanContent = _cleanText(
         rawContent.replaceAll(imgRegExp, '\n[Photo]\n').trim(),
@@ -125,27 +134,25 @@ class ExportService {
         pw.MultiPage(
           pageFormat: PdfPageFormat.a4,
           margin: const pw.EdgeInsets.symmetric(horizontal: 40, vertical: 48),
-          build: (context) => [
-            pw.Header(
-              level: 0,
-              child: pw.Text(
-                'Chapitre $num',
-                style: pw.TextStyle(
-                  fontSize: 22,
-                  fontWeight: pw.FontWeight.bold,
-                  color: PdfColors.blue800,
+          build:
+              (context) => [
+                pw.Header(
+                  level: 0,
+                  child: pw.Text(
+                    'Chapitre $num',
+                    style: pw.TextStyle(
+                      fontSize: 22,
+                      fontWeight: pw.FontWeight.bold,
+                      color: PdfColors.blue800,
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            pw.SizedBox(height: 16),
-            pw.Paragraph(
-              text: cleanContent,
-              style: const pw.TextStyle(
-                fontSize: 12,
-                lineSpacing: 5,
-              ),
-            ),
-          ],
+                pw.SizedBox(height: 16),
+                pw.Paragraph(
+                  text: cleanContent,
+                  style: const pw.TextStyle(fontSize: 12, lineSpacing: 5),
+                ),
+              ],
         ),
       );
     }
@@ -167,7 +174,8 @@ class ExportService {
     final cleanAuthor = _cleanText(authorName);
 
     // 1. [Content_Types].xml
-    const contentTypesXml = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+    const contentTypesXml =
+        '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
   <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
   <Default Extension="xml" ContentType="application/xml"/>
@@ -176,7 +184,8 @@ class ExportService {
     _addFileToArchive(archive, '[Content_Types].xml', contentTypesXml);
 
     // 2. _rels/.rels
-    const rootRelsXml = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+    const rootRelsXml =
+        '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
   <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
 </Relationships>''';
@@ -203,7 +212,9 @@ class ExportService {
       final chap = chapters[i];
       final num = chap['number'] ?? (i + 1);
       final rawContent = chap['content'] as String? ?? '';
-      final cleanContent = _cleanText(rawContent.replaceAll(imgRegExp, '').trim());
+      final cleanContent = _cleanText(
+        rawContent.replaceAll(imgRegExp, '').trim(),
+      );
 
       // Titre Chapitre
       buffer.write('''
@@ -242,7 +253,8 @@ class ExportService {
       XFile.fromData(
         docxBytes,
         name: filename,
-        mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        mimeType:
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       ),
     ]);
   }

@@ -471,5 +471,9 @@
   "liveDay": "Ден на живо",
   "timeCapsuleAddOption": "Капсула на времето",
   "accountPendingValidation": "Профилът очаква потвърждение",
-  "checkValidation": "Проверка на валидацията"
+  "checkValidation": "Проверка на валидацията",
+  "rateAppTitle": "Харесва ли ви Daytalia?",
+  "rateAppMessage": "Вашето мнение е много важно! Оценете приложението в Google Play, за да ни подкрепите.",
+  "rateAppLater": "Оцени по-късно",
+  "rateAppNever": "Не показвай отново"
 }

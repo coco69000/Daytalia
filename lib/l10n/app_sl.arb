@@ -471,5 +471,9 @@
   "liveDay": "Dan v živo",
   "timeCapsuleAddOption": "Časovna kapsula",
   "accountPendingValidation": "Račun čaka na potrditev",
-  "checkValidation": "Preveri potrditev"
+  "checkValidation": "Preveri potrditev",
+  "rateAppTitle": "Vam je všeč Daytalia?",
+  "rateAppMessage": "Vaše mnenje nam veliko pomeni! Ocenite aplikacijo v storitvi Google Play in nas podprite.",
+  "rateAppLater": "Oceni pozneje",
+  "rateAppNever": "Ne prikaži več"
 }

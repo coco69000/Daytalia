@@ -471,5 +471,9 @@
   "liveDay": "Ден во живо",
   "timeCapsuleAddOption": "Временска капсула",
   "accountPendingValidation": "Сметката чека верификација",
-  "checkValidation": "Провери верификација"
+  "checkValidation": "Провери верификација",
+  "rateAppTitle": "Ви се допаѓа ли Daytalia?",
+  "rateAppMessage": "Вашето мислење многу значи! Оценете ја апликацијата на Google Play за да нè поддржите.",
+  "rateAppLater": "Оцени подоцна",
+  "rateAppNever": "Не прикажувај повторно"
 }

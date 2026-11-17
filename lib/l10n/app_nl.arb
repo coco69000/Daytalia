@@ -471,5 +471,9 @@
   "liveDay": "Live dag",
   "timeCapsuleAddOption": "Tijdcapsule",
   "accountPendingValidation": "Account in afwachting van validatie",
-  "checkValidation": "Validatie controleren"
+  "checkValidation": "Validatie controleren",
+  "rateAppTitle": "Vind je Daytalia leuk?",
+  "rateAppMessage": "Jouw mening telt enorm! Beoordeel de app op Google Play om ons te steunen.",
+  "rateAppLater": "Later beoordelen",
+  "rateAppNever": "Niet meer tonen"
 }

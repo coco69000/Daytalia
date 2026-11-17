@@ -471,5 +471,9 @@
   "liveDay": "Dia en directe",
   "timeCapsuleAddOption": "Càpsula del temps",
   "accountPendingValidation": "Compte pendent de validació",
-  "checkValidation": "Comprovar validació"
+  "checkValidation": "Comprovar validació",
+  "rateAppTitle": "T'agrada Daytalia?",
+  "rateAppMessage": "La teva opinió importa molt! Valora l'aplicació a Google Play per donar-nos suport.",
+  "rateAppLater": "Valora més tard",
+  "rateAppNever": "No tornis a mostrar"
 }

@@ -471,5 +471,9 @@
   "liveDay": "Dzień na żywo",
   "timeCapsuleAddOption": "Kapsuła czasu",
   "accountPendingValidation": "Konto oczekuje na weryfikację",
-  "checkValidation": "Sprawdź weryfikację"
+  "checkValidation": "Sprawdź weryfikację",
+  "rateAppTitle": "Podoba Ci się Daytalia?",
+  "rateAppMessage": "Twoja opinia ma ogromne znaczenie! Oceń aplikację w Google Play, aby nas wesprzeć.",
+  "rateAppLater": "Oceń później",
+  "rateAppNever": "Nie pokazuj ponownie"
 }

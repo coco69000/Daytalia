@@ -471,5 +471,9 @@
   "liveDay": "Tiesioginė diena",
   "timeCapsuleAddOption": "Laiko kapsulė",
   "accountPendingValidation": "Paskyra laukia patvirtinimo",
-  "checkValidation": "Patikrinti patvirtinimą"
+  "checkValidation": "Patikrinti patvirtinimą",
+  "rateAppTitle": "Ar jums patinka Daytalia?",
+  "rateAppMessage": "Jūsų atsiliepimas mums labai svarbus! Įvertinkite programėlę „Google Play“, kad mus palaikytumėte.",
+  "rateAppLater": "Įvertinti vėliau",
+  "rateAppNever": "Daugiau nerodyti"
 }

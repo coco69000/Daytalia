@@ -471,5 +471,9 @@
   "liveDay": "Ditë drejtpërdrejt",
   "timeCapsuleAddOption": "Kapsulë kohe",
   "accountPendingValidation": "Llogaria në pritje të vërtetimit",
-  "checkValidation": "Kontrollo vërtetimin"
+  "checkValidation": "Kontrollo vërtetimin",
+  "rateAppTitle": "Ju pëlqen Daytalia?",
+  "rateAppMessage": "Mendimi juaj vlen shumë! Vlerësoni aplikacionin në Google Play për të na mbështetur.",
+  "rateAppLater": "Vlerëso më vonë",
+  "rateAppNever": "Mos e shfaq më"
 }

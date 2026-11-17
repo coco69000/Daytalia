@@ -471,5 +471,9 @@
   "liveDay": "Giornata in diretta",
   "timeCapsuleAddOption": "Capsula del tempo",
   "accountPendingValidation": "Account in attesa di convalida",
-  "checkValidation": "Verifica convalida"
+  "checkValidation": "Verifica convalida",
+  "rateAppTitle": "Ti piace Daytalia?",
+  "rateAppMessage": "La tua opinione conta molto! Valuta l'app su Google Play per supportarci.",
+  "rateAppLater": "Valuta più tardi",
+  "rateAppNever": "Non mostrare più"
 }

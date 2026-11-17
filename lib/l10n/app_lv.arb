@@ -471,5 +471,9 @@
   "liveDay": "Tiešraides diena",
   "timeCapsuleAddOption": "Laika kapsula",
   "accountPendingValidation": "Konts gaida apstiprinājumu",
-  "checkValidation": "Pārbaudīt apstiprinājumu"
+  "checkValidation": "Pārbaudīt apstiprinājumu",
+  "rateAppTitle": "Vai jums patīk Daytalia?",
+  "rateAppMessage": "Jūsu viedoklis mums ir ļoti svarīgs! Novērtējiet lietotni Google Play, lai mūs atbalstītu.",
+  "rateAppLater": "Novērtēt vēlāk",
+  "rateAppNever": "Vairs nerādīt"
 }

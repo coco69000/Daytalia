@@ -1534,15 +1534,15 @@ class AppLocalizationsCs extends AppLocalizations {
   String get enterVerificationCode => 'Entrez le code de vérification';
 
   @override
-  String get rateAppTitle => 'Vous aimez Daytalia ?';
+  String get rateAppTitle => 'Líbí se vám Daytalia?';
 
   @override
   String get rateAppMessage =>
-      'Votre avis compte énormément ! Notez l\'application sur Google Play pour nous soutenir.';
+      'Váš názor pro nás hodně znamená! Ohodnoťte aplikaci na Google Play a podpořte nás.';
 
   @override
-  String get rateAppLater => 'Noter plus tard';
+  String get rateAppLater => 'Ohodnotit později';
 
   @override
-  String get rateAppNever => 'Ne plus voir';
+  String get rateAppNever => 'Příště nezobrazovat';
 }

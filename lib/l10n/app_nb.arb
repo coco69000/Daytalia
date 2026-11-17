@@ -471,5 +471,9 @@
   "liveDay": "Livedag",
   "timeCapsuleAddOption": "Tidskapsel",
   "accountPendingValidation": "Konto venter på godkjenning",
-  "checkValidation": "Sjekk godkjenning"
+  "checkValidation": "Sjekk godkjenning",
+  "rateAppTitle": "Liker du Daytalia?",
+  "rateAppMessage": "Tilbakemeldingen din betyr mye! Vurder appen på Google Play for å støtte oss.",
+  "rateAppLater": "Vurder senere",
+  "rateAppNever": "Ikke vis igjen"
 }

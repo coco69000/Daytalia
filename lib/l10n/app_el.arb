@@ -471,5 +471,9 @@
   "liveDay": "Ζωντανή ημέρα",
   "timeCapsuleAddOption": "Χρονοκάψουλα",
   "accountPendingValidation": "Ο λογαριασμός εκκρεμεί προς επικύρωση",
-  "checkValidation": "Έλεγχος επικύρωσης"
+  "checkValidation": "Έλεγχος επικύρωσης",
+  "rateAppTitle": "Σας αρέσει το Daytalia;",
+  "rateAppMessage": "Η γνώμη σας μετράει πολύ! Βαθμολογήστε την εφαρμογή στο Google Play για να μας υποστηρίξετε.",
+  "rateAppLater": "Αργότερα",
+  "rateAppNever": "Να μην εμφανιστεί ξανά"
 }

@@ -471,5 +471,9 @@
   "liveDay": "Dagur í beinni",
   "timeCapsuleAddOption": "Tímahylki",
   "accountPendingValidation": "Reikningur bíður staðfestingar",
-  "checkValidation": "Athuga staðfestingu"
+  "checkValidation": "Athuga staðfestingu",
+  "rateAppTitle": "Líkar þér við Daytalia?",
+  "rateAppMessage": "Álitið þitt skiptir miklu máli! Gefðu appinu einkunn á Google Play til að styðja okkur.",
+  "rateAppLater": "Gefa einkunn síðar",
+  "rateAppNever": "Ekki sýna aftur"
 }

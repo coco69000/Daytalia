@@ -471,5 +471,9 @@
   "liveDay": "Živý deň",
   "timeCapsuleAddOption": "Časová kapsula",
   "accountPendingValidation": "Účet čaká na overenie",
-  "checkValidation": "Skontrolovať overenie"
+  "checkValidation": "Skontrolovať overenie",
+  "rateAppTitle": "Páči sa vám Daytalia?",
+  "rateAppMessage": "Váš názor pre nás veľa znamená! Ohodnoťte aplikáciu na Google Play a podporte nás.",
+  "rateAppLater": "Ohodnotiť neskôr",
+  "rateAppNever": "Viac nezobrazovať"
 }

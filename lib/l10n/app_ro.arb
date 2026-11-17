@@ -471,5 +471,9 @@
   "liveDay": "Zi în direct",
   "timeCapsuleAddOption": "Capsulă a timpului",
   "accountPendingValidation": "Cont în așteptarea validării",
-  "checkValidation": "Verifică validarea"
+  "checkValidation": "Verifică validarea",
+  "rateAppTitle": "Îți place Daytalia?",
+  "rateAppMessage": "Părerea ta contează enorm! Evaluează aplicația pe Google Play pentru a ne susține.",
+  "rateAppLater": "Evaluează mai târziu",
+  "rateAppNever": "Nu mai afișa"
 }

@@ -471,5 +471,9 @@
   "liveDay": "Canlı gün",
   "timeCapsuleAddOption": "Zaman kapsülü",
   "accountPendingValidation": "Hesap doğrulama bekliyor",
-  "checkValidation": "Doğrulamayı kontrol et"
+  "checkValidation": "Doğrulamayı kontrol et",
+  "rateAppTitle": "Daytalia'yı beğendiniz mi?",
+  "rateAppMessage": "Görüşünüz çok önemli! Bizi desteklemek için uygulamayı Google Play'de oylayın.",
+  "rateAppLater": "Daha sonra oyla",
+  "rateAppNever": "Bir daha gösterme"
 }

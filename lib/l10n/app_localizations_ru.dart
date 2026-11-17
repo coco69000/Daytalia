@@ -1539,15 +1539,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get enterVerificationCode => 'Entrez le code de vérification';
 
   @override
-  String get rateAppTitle => 'Vous aimez Daytalia ?';
+  String get rateAppTitle => 'Нравится Daytalia?';
 
   @override
   String get rateAppMessage =>
-      'Votre avis compte énormément ! Notez l\'application sur Google Play pour nous soutenir.';
+      'Ваше мнение очень важно! Оцените приложение в Google Play, чтобы поддержать нас.';
 
   @override
-  String get rateAppLater => 'Noter plus tard';
+  String get rateAppLater => 'Оценить позже';
 
   @override
-  String get rateAppNever => 'Ne plus voir';
+  String get rateAppNever => 'Больше не показывать';
 }

@@ -471,5 +471,9 @@
   "liveDay": "Suora päivä",
   "timeCapsuleAddOption": "Aikakapseli",
   "accountPendingValidation": "Tili odottaa vahvistusta",
-  "checkValidation": "Tarkista vahvistus"
+  "checkValidation": "Tarkista vahvistus",
+  "rateAppTitle": "Pidätkö Daytaliasta?",
+  "rateAppMessage": "Palautteesi on meille erittäin tärkeää! Arvostele sovellus Google Playssa tukeaksesi meitä.",
+  "rateAppLater": "Arvostele myöhemmin",
+  "rateAppNever": "Älä näytä uudelleen"
 }

@@ -1537,15 +1537,15 @@ class AppLocalizationsSk extends AppLocalizations {
   String get enterVerificationCode => 'Entrez le code de vérification';
 
   @override
-  String get rateAppTitle => 'Vous aimez Daytalia ?';
+  String get rateAppTitle => 'Páči sa vám Daytalia?';
 
   @override
   String get rateAppMessage =>
-      'Votre avis compte énormément ! Notez l\'application sur Google Play pour nous soutenir.';
+      'Váš názor pre nás veľa znamená! Ohodnoťte aplikáciu na Google Play a podporte nás.';
 
   @override
-  String get rateAppLater => 'Noter plus tard';
+  String get rateAppLater => 'Ohodnotiť neskôr';
 
   @override
-  String get rateAppNever => 'Ne plus voir';
+  String get rateAppNever => 'Viac nezobrazovať';
 }

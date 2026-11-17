@@ -1555,15 +1555,15 @@ class AppLocalizationsEl extends AppLocalizations {
   String get enterVerificationCode => 'Entrez le code de vérification';
 
   @override
-  String get rateAppTitle => 'Vous aimez Daytalia ?';
+  String get rateAppTitle => 'Σας αρέσει το Daytalia;';
 
   @override
   String get rateAppMessage =>
-      'Votre avis compte énormément ! Notez l\'application sur Google Play pour nous soutenir.';
+      'Η γνώμη σας μετράει πολύ! Βαθμολογήστε την εφαρμογή στο Google Play για να μας υποστηρίξετε.';
 
   @override
-  String get rateAppLater => 'Noter plus tard';
+  String get rateAppLater => 'Αργότερα';
 
   @override
-  String get rateAppNever => 'Ne plus voir';
+  String get rateAppNever => 'Να μην εμφανιστεί ξανά';
 }

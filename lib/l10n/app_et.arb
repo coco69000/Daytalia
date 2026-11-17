@@ -471,5 +471,9 @@
   "liveDay": "Reaalajas päev",
   "timeCapsuleAddOption": "Ajakapsel",
   "accountPendingValidation": "Konto ootab kinnitamist",
-  "checkValidation": "Kontrolli kinnitust"
+  "checkValidation": "Kontrolli kinnitust",
+  "rateAppTitle": "Kas sulle meeldib Daytalia?",
+  "rateAppMessage": "Sinu tagasiside tähendab meile palju! Hinda rakendust Google Plays, et meid toetada.",
+  "rateAppLater": "Hinda hiljem",
+  "rateAppNever": "Ära enam näita"
 }

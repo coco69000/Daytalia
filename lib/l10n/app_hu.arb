@@ -471,5 +471,9 @@
   "liveDay": "Élő nap",
   "timeCapsuleAddOption": "Időkapszula",
   "accountPendingValidation": "Fiók jóváhagyásra vár",
-  "checkValidation": "Jóváhagyás ellenőrzése"
+  "checkValidation": "Jóváhagyás ellenőrzése",
+  "rateAppTitle": "Tetszik a Daytalia?",
+  "rateAppMessage": "A véleményed sokat számít! Értékeld az alkalmazást a Google Playen, hogy támogass minket.",
+  "rateAppLater": "Értékelés később",
+  "rateAppNever": "Ne mutassa többé"
 }

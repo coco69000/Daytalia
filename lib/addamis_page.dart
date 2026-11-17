@@ -598,8 +598,9 @@ class _AddFriendsPageState extends State<AddFriendsPage>
     if (contact.phones.isEmpty) return;
     final phoneNumber = contact.phones.first.number;
 
-    const String message =
-        "Salut ! Rejoins-moi sur Daytalia !";
+    final String message =
+        AppLocalizations.of(context)?.inviteSmsMessage ??
+        "Salut ! Rejoins-moi sur Daytalia : https://play.google.com/store/apps/details?id=com.parrel.daytalia";
     final Uri smsUri = Uri.parse(
       'sms:${Uri.encodeComponent(phoneNumber)}?body=${Uri.encodeComponent(message)}',
     );

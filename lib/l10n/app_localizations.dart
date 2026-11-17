@@ -4231,6 +4231,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Aucune note pour {month}.'**
   String noRatingForMonth(String month);
+
+  /// No description provided for @inviteSmsMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Salut ! Rejoins-moi sur Daytalia : https://play.google.com/store/apps/details?id=com.parrel.daytalia'**
+  String get inviteSmsMessage;
 }
 
 class _AppLocalizationsDelegate

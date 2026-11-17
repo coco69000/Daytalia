@@ -2210,4 +2210,8 @@ class AppLocalizationsMk extends AppLocalizations {
   String noRatingForMonth(String month) {
     return 'Aucune note pour $month.';
   }
+
+  @override
+  String get inviteSmsMessage =>
+      'Salut ! Rejoins-moi sur Daytalia : https://play.google.com/store/apps/details?id=com.parrel.daytalia';
 }

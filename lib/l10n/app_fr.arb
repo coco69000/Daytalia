@@ -855,5 +855,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "inviteSmsMessage": "Salut ! Rejoins-moi sur Daytalia : https://play.google.com/store/apps/details?id=com.parrel.daytalia"
 }

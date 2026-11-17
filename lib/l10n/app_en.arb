@@ -678,5 +678,6 @@
   "ratingGood": "Good",
   "ratingVeryGood": "Very good",
   "monthlyAverageMsg": "Average for {month}: {average}/100 - {qualification}",
-  "noRatingForMonth": "No rating for {month}."
+  "noRatingForMonth": "No rating for {month}.",
+  "inviteSmsMessage": "Hey! Join me on Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia"
 }

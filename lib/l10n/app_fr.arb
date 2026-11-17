@@ -486,6 +486,331 @@
   "rateAppTitle": "Vous aimez Daytalia ?",
   "rateAppMessage": "Votre avis compte énormément ! Notez l'application sur Google Play pour nous soutenir.",
   "rateAppLater": "Noter plus tard",
-  "rateAppNever": "Ne plus voir"
+  "rateAppNever": "Ne plus voir",
+  "updateAvailableTitle": "Mise à jour disponible",
+  "updateAvailableMessage": "Une nouvelle version ({version}) de Daytalia est disponible avec des nouveautés et corrections !",
+  "@updateAvailableMessage": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "laterBtn": "Plus tard",
+  "updateBtn": "Mettre à jour",
+  "maintenanceDefaultMessage": "Daytalia est actuellement en maintenance pour améliorer votre expérience. Merci de patienter.",
+  "forceUpdateDefaultMessage": "Une nouvelle version de Daytalia est disponible ! Vous devez mettre à jour l'application pour continuer.",
+  "latestVersionLabel": "Dernière version",
+  "maintenanceInProgressTitle": "Maintenance en cours",
+  "updateRequiredTitle": "Mise à jour requise",
+  "minVersionRequired": "Version minimale requise : {version}",
+  "@minVersionRequired": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateNowBtn": "Mettre à jour maintenant",
+  "startupErrorTitle": "Daytalia n’a pas pu démarrer",
+  "startupErrorMessage": "Une erreur est survenue pendant l’initialisation. Vérifiez la configuration et les permissions du projet.",
+  "profileLoadError": "Impossible de charger votre profil. Vérifiez votre connexion.",
+  "timeCapsuleSealedUntil": "Capsule scellée jusqu'au {date} !",
+  "@timeCapsuleSealedUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "timeCapsuleMessageFromPast": "Message du passé",
+  "timeCapsuleWrittenAndUnlock": "Écrit le {createdDate} • Prévue pour le {unlockDate}",
+  "@timeCapsuleWrittenAndUnlock": {
+    "placeholders": {
+      "createdDate": {
+        "type": "String"
+      },
+      "unlockDate": {
+        "type": "String"
+      }
+    }
+  },
+  "timeCapsuleDeleteTitle": "Supprimer la capsule ?",
+  "timeCapsuleDeleteConfirm": "Cette action est irréversible.",
+  "timeCapsuleEmptyTitle": "Aucune capsule temporelle",
+  "timeCapsuleEmptyDesc": "Écrivez un message secret pour votre futur vous. Il restera verrouillé jusqu'à la date que vous aurez choisie !",
+  "timeCapsuleSealFirstBtn": "Sceller ma première capsule",
+  "timeCapsuleOpened": "Capsule ouverte",
+  "timeCapsuleReadyToOpen": "Prête à être ouverte !",
+  "timeCapsuleOpensInDays": "S'ouvre dans {days} jour(s)",
+  "@timeCapsuleOpensInDays": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "timeCapsuleOpeningDateLabel": "Date d'ouverture : {date}",
+  "@timeCapsuleOpeningDateLabel": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "timeCapsuleRereadBtn": "Relire",
+  "timeCapsuleOpenBtn": "Ouvrir",
+  "souvenirLabel": "Souvenir",
+  "qolStatusExcellent": "Excellente",
+  "qolStatusGood": "Bonne",
+  "qolStatusNormal": "Normale",
+  "qolStatusDifficult": "Difficile",
+  "qolStatusVeryDifficult": "Très difficile",
+  "enter6DigitEmailCode": "Entrez le code à 6 chiffres reçu par mail.",
+  "pleaseEnterEmailCode": "Veuillez entrer le code reçu par e-mail.",
+  "phoneUpdatedWelcome": "Numéro mis à jour avec succès ! Bienvenue.",
+  "accountSecurityTitle": "Sécurité du compte",
+  "writeToSupportBtn": "Écrire au support",
+  "enterEmailForLoginCode": "Entrez l'adresse e-mail associée à votre compte pour recevoir un code de connexion.",
+  "emailAddressLabel": "Adresse e-mail",
+  "codeReceivedByEmailTitle": "Code reçu par e-mail",
+  "enter6DigitCodeSentTo": "Veuillez saisir le code à 6 chiffres envoyé à {email}",
+  "@enter6DigitCodeSentTo": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "identityVerificationTitle": "Vérification d'identité",
+  "confirmSignupInfoToTransfer": "Pour transférer votre compte vers votre nouveau numéro ({phone}), confirmez vos informations d'inscription.",
+  "@confirmSignupInfoToTransfer": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "fullNameLabel": "Nom et Prénom",
+  "pleaseEnterFullName": "Veuillez entrer votre nom et prénom",
+  "usernamePseudoLabel": "Nom d'utilisateur (Pseudo)",
+  "pleaseEnterUsername": "Veuillez entrer votre pseudo",
+  "birthDateLabel": "Date de naissance",
+  "pleaseChooseBirthDate": "Veuillez choisir votre date de naissance",
+  "codeSentToEmail": "Code envoyé à {email}",
+  "@codeSentToEmail": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "sixDigitCodeHint": "Code à 6 chiffres",
+  "sixDigitCodeRequired": "Code à 6 chiffres requis",
+  "deviceFingerprintCheckInProgress": "Vérification de sécurité par empreinte d'appareil en cours.",
+  "validatePhoneChangeBtn": "Valider le changement de numéro",
+  "unlimitedAnalysis": "Analyse illimitée",
+  "republishedFrom": "Republié de {name}",
+  "@republishedFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "elementsExtraction": "Extraction d'éléments",
+  "republishSouvenirTitle": "Republier un Souvenir",
+  "writeSouvenirTitle": "Écrire un Souvenir",
+  "editSouvenirTitle": "Modifier le Souvenir",
+  "pleaseDescribeSouvenir": "Veuillez décrire votre souvenir.",
+  "noPhotosAdded": "Aucune photo ajoutée.",
+  "journeeLabel": "Journée",
+  "emotionRelaxed": "Détendu",
+  "emotionTired": "Fatigué",
+  "emotionAngry": "Fâché",
+  "emotionHappy": "Content",
+  "emotionJoyful": "Heureux",
+  "emotionNeutral": "Neutre",
+  "emotionCool": "Cool",
+  "emotionSad": "Triste",
+  "emotionSurprised": "Surpris",
+  "emotionWow": "Wow",
+  "emotionFestive": "Festif",
+  "emotionMeh": "Mou",
+  "unlimitedAutobiography": "Autobiographie illimitée",
+  "fromMyPostsOption": "Depuis mes publications (souvenirs/journées)",
+  "subthemesCount": "{count} sous-thème(s)",
+  "@subthemesCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "chapterSavedSuccess": "Chapitre {num} sauvegardé !",
+  "@chapterSavedSuccess": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "generatingInProgress": "Génération en cours…",
+  "completingInProgress": "Complétion en cours…",
+  "rewritingInProgress": "Réécriture en cours…",
+  "chapterNotGeneratedYet": "Ce chapitre n'a pas encore été généré.",
+  "selectionPrefix": "Sélection : \"{text}\"",
+  "@selectionPrefix": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "manageAiBtn": "Gérer / IA",
+  "editYourChapterHint": "Éditez votre chapitre…",
+  "customInstructionOptional": "Instruction personnalisée (optionnel)",
+  "addContentBeforeGenerating": "Ajoutez d'abord des journées ou souvenirs (ou une consigne) avant de générer ce chapitre.",
+  "aiEmptyResponse": "La réponse générée par l'IA est vide.",
+  "vipFeatureRequiredDesc": "La fonctionnalité '{feature}' est réservée aux membres VIP. Passez à la version premium pour en profiter !",
+  "@vipFeatureRequiredDesc": {
+    "placeholders": {
+      "feature": {
+        "type": "String"
+      }
+    }
+  },
+  "myJourneesTitle": "Mes Journées",
+  "postTodayToAppearGlobal": "Postez votre journée d'aujourd'hui pour qu'elle apparaisse dans le fil mondial.",
+  "confirmDayForSimilar": "Confirmez votre journée d'abord pour activer la recherche de similaires.",
+  "userNotFound": "Utilisateur non trouvé.",
+  "userProfileNotFound": "Profil utilisateur non trouvé.",
+  "unableToGenerateFullAnalysis": "Impossible de générer une analyse complète.",
+  "aiConnectionError": "Erreur de connexion à l'IA : {error}",
+  "@aiConnectionError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "tapOutsideOrCancel": "Touchez l'extérieur ou cliquez sur Annuler pour quitter.",
+  "failurePrefix": "Échec : {error}",
+  "@failurePrefix": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "journeeNotFound": "Journée introuvable (peut-être supprimée).",
+  "souvenirNotFound": "Souvenir introuvable (peut-être supprimé).",
+  "viewDetail": "Voir le détail",
+  "replacePin": "Remplacer l'épingle",
+  "unpin": "Désépingler",
+  "shapeSquare": "Carré",
+  "shapeStar": "Étoile",
+  "customizePin": "Personnaliser l'épingle",
+  "purchasesRestoredSuccess": "Achats restaurés avec succès ! ✨",
+  "noActiveSubscriptionToRestore": "Aucun abonnement actif trouvé à restaurer.",
+  "welcomeVipMember": "Félicitations ! Vous êtes maintenant membre VIP ✨",
+  "purchaseCancelledOrError": "Achat annulé ou erreur : {error}",
+  "@purchaseCancelledOrError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "aiBasedOnFeeling": "IA basée sur mon ressenti",
+  "aiBasedOnDayQuality": "IA basée sur ma qualité de journée",
+  "aiPreferenceUpdated": "Préférence IA mise à jour !",
+  "animBouncyDefault": "Rebondissant (Défaut)",
+  "shapeSquareDefault": "Carré (Défaut)",
+  "shapeStarVip": "Étoile (VIP)",
+  "sizeNormalDefault": "Normale (Défaut)",
+  "sizeVerySmallVip": "Très Petit (VIP)",
+  "sizeNormalShortDefault": "Normal (Défaut)",
+  "journeesLabel": "Journées",
+  "forJournees": "Pour les Journées",
+  "ignoreLocalJourneeColors": "Ignore les couleurs locales définies dans les journées",
+  "ignoreLocalSouvenirColors": "Ignore les couleurs locales définies dans les souvenirs",
+  "notifFriendsAccepted": "Amis qui m'ont accepté",
+  "notifReactionsOnPosts": "Réactions sur mes posts",
+  "notifMemoriesThisDay": "Memories (Ce jour-là)",
+  "prefsAndThemeApplied": "Préférences et thème appliqués instantanément !",
+  "saveFailedPrefix": "Échec de l'enregistrement : {error}",
+  "@saveFailedPrefix": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "logoutFailedPrefix": "Échec de la déconnexion : {error}",
+  "@logoutFailedPrefix": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "reauthBeforeDeleteAccount": "Pour des raisons de sécurité, veuillez vous reconnecter avant de supprimer votre compte.",
+  "usernameMinLength": "Le pseudo doit contenir au moins 3 caractères.",
+  "usernameUpdatedSuccess": "Nom d'utilisateur mis à jour !",
+  "passwordMinLength": "Au moins 6 caractères requis.",
+  "passwordUpdatedSuccess": "Mot de passe mis à jour !",
+  "verificationCodeWillBeSent": "Un code de vérification vous sera envoyé par mail pour valider cette adresse.",
+  "enter6DigitCodeSentToEmail": "Entrez le code à 6 chiffres envoyé à {email}",
+  "@enter6DigitCodeSentToEmail": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "verificationCodeLabel": "Code de vérification",
+  "emailVerifiedAndLinked": "Adresse e-mail vérifiée et associée !",
+  "settingsTitle": "Paramètres",
+  "dataLoadingError": "Erreur de chargement des données : {error}",
+  "@dataLoadingError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "noAssociatedEmail": "Aucune adresse associée",
+  "annualBillingCancelAnytime": "Facturation annuelle, résiliable à tout moment",
+  "noCommitmentCancelAnytime": "Sans engagement, résiliable à tout moment",
+  "vipBenefitBestAi": "Accès au meilleur modèle IA pour votre autobiographie.",
+  "vipBenefitUnlimitedQol": "Analyse IA illimitée de votre niveau de vie.",
+  "vipBenefitInstantAutobio": "Génération d'autobiographie sans délai d'attente.",
+  "vipBenefitCustomAdvice": "Conseils personnalisés de l'IA sur chaque journée.",
+  "vipBenefitVoiceStructuring": "Dictée vocale intelligente avec structuration IA.",
+  "vipBenefitAutoSouvenir": "Sauvegarde automatique de vos journées en souvenirs.",
+  "vipBenefitUnlimitedSouvenirAnalysis": "Extraction et analyse illimitée de vos souvenirs.",
+  "vipBenefitSimilarDays": "Recherche de journées similaires.",
+  "vipBenefitExclusiveThemes": "Thèmes, couleurs, cartes et émojis exclusifs.",
+  "privacyLabel": "Confidentialité",
+  "subscriptionAutoRenewNote": "Abonnement renouvelé automatiquement selon les conditions du store. Résiliable à tout moment.",
+  "manageSubscription": "Gérer mon abonnement",
+  "shapeRound": "Rond",
+  "shapeRectangle": "Rectangle",
+  "shapeHeart": "Coeur",
+  "animRotation": "Rotation",
+  "animFade": "Fondu",
+  "animFloatingVip": "Flottant (VIP)",
+  "animPulseVip": "Pulsation (VIP)",
+  "speedSlow": "Lente",
+  "speedFast": "Rapide",
+  "sizeSmallVip": "Petit (VIP)",
+  "sizeLargeVip": "Gros (VIP)",
+  "forSouvenirs": "Pour les Souvenirs",
+  "notifPopularPosts": "Posts populaires de mes amis",
+  "notifFriendRecommendations": "Recommandations d'amis",
+  "customizeAppearance": "Personnaliser l'apparence",
+  "annualSubscription": "Abonnement Annuel",
+  "monthlySubscription": "Abonnement Mensuel",
+  "restorePurchases": "Restaurer les achats"
 }
-

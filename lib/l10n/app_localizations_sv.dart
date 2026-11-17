@@ -1501,38 +1501,37 @@ class AppLocalizationsSv extends AppLocalizations {
   String get checkValidation => 'Kontrollera validering';
 
   @override
-  String get changePassword => 'Changer de mot de passe';
+  String get changePassword => 'Byt lösenord';
 
   @override
-  String get newPassword => 'Nouveau mot de passe';
+  String get newPassword => 'Nytt lösenord';
 
   @override
-  String get changeUsername =>
-      'Changer de nom d\'utilisateur (1 fois par mois)';
+  String get changeUsername => 'Byt användarnamn (en gång i månaden)';
 
   @override
-  String get newUsername => 'Nouveau pseudo';
+  String get newUsername => 'Nytt användarnamn';
 
   @override
-  String get associatedEmail => 'Adresse e-mail associée';
+  String get associatedEmail => 'Kopplad e-postadress';
 
   @override
-  String get emailVerified => 'Vérifiée';
+  String get emailVerified => 'Verifierad';
 
   @override
-  String get emailNotVerified => 'Non vérifiée';
+  String get emailNotVerified => 'Ej verifierad';
 
   @override
-  String get sendCode => 'Envoyer le code';
+  String get sendCode => 'Skicka kod';
 
   @override
-  String get loginWithEmail => 'Se connecter par e-mail';
+  String get loginWithEmail => 'Logga in med e-post';
 
   @override
-  String get loginWithPhone => 'Se connecter avec un numéro';
+  String get loginWithPhone => 'Logga in med telefonnummer';
 
   @override
-  String get enterVerificationCode => 'Entrez le code de vérification';
+  String get enterVerificationCode => 'Ange verifieringskod';
 
   @override
   String get rateAppTitle => 'Gillar du Daytalia?';
@@ -1546,4 +1545,604 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get rateAppNever => 'Visa inte igen';
+
+  @override
+  String get updateAvailableTitle => 'Uppdatering tillgänglig';
+
+  @override
+  String updateAvailableMessage(String version) {
+    return 'En ny version ($version) av Daytalia är tillgänglig med nyheter och buggfixar!';
+  }
+
+  @override
+  String get laterBtn => 'Senare';
+
+  @override
+  String get updateBtn => 'Uppdatera';
+
+  @override
+  String get maintenanceDefaultMessage =>
+      'Daytalia genomgår just nu underhåll för att förbättra din upplevelse. Vänta.';
+
+  @override
+  String get forceUpdateDefaultMessage =>
+      'En ny version av Daytalia är tillgänglig! Du måste uppdatera appen för att fortsätta.';
+
+  @override
+  String get latestVersionLabel => 'Senaste version';
+
+  @override
+  String get maintenanceInProgressTitle => 'Underhåll pågår';
+
+  @override
+  String get updateRequiredTitle => 'Uppdatering krävs';
+
+  @override
+  String minVersionRequired(String version) {
+    return 'Minsta nödvändiga version: $version';
+  }
+
+  @override
+  String get updateNowBtn => 'Uppdatera nu';
+
+  @override
+  String get startupErrorTitle => 'Daytalia kunde inte starta';
+
+  @override
+  String get startupErrorMessage =>
+      'Ett fel uppstod vid initieringen. Kontrollera projektets konfiguration och behörigheter.';
+
+  @override
+  String get profileLoadError =>
+      'Kunde inte ladda din profil. Kontrollera din anslutning.';
+
+  @override
+  String timeCapsuleSealedUntil(String date) {
+    return 'Kapsel förseglad till $date!';
+  }
+
+  @override
+  String get timeCapsuleMessageFromPast => 'Meddelande från det förflutna';
+
+  @override
+  String timeCapsuleWrittenAndUnlock(String createdDate, String unlockDate) {
+    return 'Skrivet $createdDate • Planerat till $unlockDate';
+  }
+
+  @override
+  String get timeCapsuleDeleteTitle => 'Ta bort kapseln?';
+
+  @override
+  String get timeCapsuleDeleteConfirm => 'Denna åtgärd kan inte ångras.';
+
+  @override
+  String get timeCapsuleEmptyTitle => 'Inga tidskapslar';
+
+  @override
+  String get timeCapsuleEmptyDesc =>
+      'Skriv ett hemligt meddelande till ditt framtida jag. Det förblir låst tills det valda datumet!';
+
+  @override
+  String get timeCapsuleSealFirstBtn => 'Försegla min första kapsel';
+
+  @override
+  String get timeCapsuleOpened => 'Kapsel öppnad';
+
+  @override
+  String get timeCapsuleReadyToOpen => 'Redo att öppnas!';
+
+  @override
+  String timeCapsuleOpensInDays(String days) {
+    return 'Öppnas om $days dag(ar)';
+  }
+
+  @override
+  String timeCapsuleOpeningDateLabel(String date) {
+    return 'Öppningsdatum: $date';
+  }
+
+  @override
+  String get timeCapsuleRereadBtn => 'Läs igen';
+
+  @override
+  String get timeCapsuleOpenBtn => 'Öppna';
+
+  @override
+  String get souvenirLabel => 'Minne';
+
+  @override
+  String get qolStatusExcellent => 'Utmärkt';
+
+  @override
+  String get qolStatusGood => 'Bra';
+
+  @override
+  String get qolStatusNormal => 'Normal';
+
+  @override
+  String get qolStatusDifficult => 'Svår';
+
+  @override
+  String get qolStatusVeryDifficult => 'Mycket svår';
+
+  @override
+  String get enter6DigitEmailCode =>
+      'Ange den 6-siffriga koden från e-postmeddelandet.';
+
+  @override
+  String get pleaseEnterEmailCode => 'Ange koden som skickades via e-post.';
+
+  @override
+  String get phoneUpdatedWelcome => 'Telefonnummer uppdaterat! Välkommen.';
+
+  @override
+  String get accountSecurityTitle => 'Kontosäkerhet';
+
+  @override
+  String get writeToSupportBtn => 'Skriv till support';
+
+  @override
+  String get enterEmailForLoginCode =>
+      'Ange e-postadressen kopplad till ditt konto för att få en inloggningskod.';
+
+  @override
+  String get emailAddressLabel => 'E-postadress';
+
+  @override
+  String get codeReceivedByEmailTitle => 'Kod via e-post';
+
+  @override
+  String enter6DigitCodeSentTo(String email) {
+    return 'Ange den 6-siffriga koden skickad till $email';
+  }
+
+  @override
+  String get identityVerificationTitle => 'Identitetsverifiering';
+
+  @override
+  String confirmSignupInfoToTransfer(String phone) {
+    return 'Bekräfta dina registreringsuppgifter för att överföra kontot till ditt nya nummer ($phone).';
+  }
+
+  @override
+  String get fullNameLabel => 'Fullständigt namn';
+
+  @override
+  String get pleaseEnterFullName => 'Ange ditt fullständiga namn';
+
+  @override
+  String get usernamePseudoLabel => 'Användarnamn';
+
+  @override
+  String get pleaseEnterUsername => 'Ange ditt användarnamn';
+
+  @override
+  String get birthDateLabel => 'Födelsedatum';
+
+  @override
+  String get pleaseChooseBirthDate => 'Välj ditt födelsedatum';
+
+  @override
+  String codeSentToEmail(String email) {
+    return 'Kod skickad till $email';
+  }
+
+  @override
+  String get sixDigitCodeHint => '6-siffrig kod';
+
+  @override
+  String get sixDigitCodeRequired => '6-siffrig kod krävs';
+
+  @override
+  String get deviceFingerprintCheckInProgress =>
+      'Säkerhetskontroll via enhetens fingeravtryck pågår.';
+
+  @override
+  String get validatePhoneChangeBtn => 'Bekräfta nummerbyte';
+
+  @override
+  String get unlimitedAnalysis => 'Obegränsad analys';
+
+  @override
+  String republishedFrom(String name) {
+    return 'Återpostad från $name';
+  }
+
+  @override
+  String get elementsExtraction => 'Elementextraktion';
+
+  @override
+  String get republishSouvenirTitle => 'Återposta ett minne';
+
+  @override
+  String get writeSouvenirTitle => 'Skriv ett minne';
+
+  @override
+  String get editSouvenirTitle => 'Redigera minne';
+
+  @override
+  String get pleaseDescribeSouvenir => 'Beskriv ditt minne.';
+
+  @override
+  String get noPhotosAdded => 'Inga foton tillagda.';
+
+  @override
+  String get journeeLabel => 'Dag';
+
+  @override
+  String get emotionRelaxed => 'Avslappnad';
+
+  @override
+  String get emotionTired => 'Trött';
+
+  @override
+  String get emotionAngry => 'Arg';
+
+  @override
+  String get emotionHappy => 'Nöjd';
+
+  @override
+  String get emotionJoyful => 'Glad';
+
+  @override
+  String get emotionNeutral => 'Neutral';
+
+  @override
+  String get emotionCool => 'Cool';
+
+  @override
+  String get emotionSad => 'Ledsen';
+
+  @override
+  String get emotionSurprised => 'Överraskad';
+
+  @override
+  String get emotionWow => 'Wow';
+
+  @override
+  String get emotionFestive => 'Festlig';
+
+  @override
+  String get emotionMeh => 'Okej';
+
+  @override
+  String get unlimitedAutobiography => 'Obegränsad självbiografi';
+
+  @override
+  String get fromMyPostsOption => 'Från mina inlägg (minnen/dagar)';
+
+  @override
+  String subthemesCount(String count) {
+    return '$count undertema(n)';
+  }
+
+  @override
+  String chapterSavedSuccess(String num) {
+    return 'Kapitel $num sparat!';
+  }
+
+  @override
+  String get generatingInProgress => 'Genererar…';
+
+  @override
+  String get completingInProgress => 'Kompletterar…';
+
+  @override
+  String get rewritingInProgress => 'Skriver om…';
+
+  @override
+  String get chapterNotGeneratedYet =>
+      'Detta kapitel har inte genererats ännu.';
+
+  @override
+  String selectionPrefix(String text) {
+    return 'Urval: \"$text\"';
+  }
+
+  @override
+  String get manageAiBtn => 'Hantera / AI';
+
+  @override
+  String get editYourChapterHint => 'Redigera ditt kapitel…';
+
+  @override
+  String get customInstructionOptional => 'Anpassad instruktion (valfritt)';
+
+  @override
+  String get addContentBeforeGenerating =>
+      'Lägg först till dagar eller minnen (eller en instruktion) innan du genererar detta kapitel.';
+
+  @override
+  String get aiEmptyResponse => 'AI-svaret är tomt.';
+
+  @override
+  String vipFeatureRequiredDesc(String feature) {
+    return 'Funktionen \'$feature\' är endast för VIP-medlemmar. Uppgradera till premium!';
+  }
+
+  @override
+  String get myJourneesTitle => 'Mina Dagar';
+
+  @override
+  String get postTodayToAppearGlobal =>
+      'Publicera dagens dag för att synas i det globala flödet.';
+
+  @override
+  String get confirmDayForSimilar =>
+      'Bekräfta din dag först för att söka efter liknande dagar.';
+
+  @override
+  String get userNotFound => 'Användaren hittades inte.';
+
+  @override
+  String get userProfileNotFound => 'Användarprofilen hittades inte.';
+
+  @override
+  String get unableToGenerateFullAnalysis =>
+      'Kunde inte skapa en fullständig analys.';
+
+  @override
+  String aiConnectionError(String error) {
+    return 'AI-anslutningsfel: $error';
+  }
+
+  @override
+  String get tapOutsideOrCancel =>
+      'Tryck utanför eller klicka Avbryt för att stänga.';
+
+  @override
+  String failurePrefix(String error) {
+    return 'Fel: $error';
+  }
+
+  @override
+  String get journeeNotFound => 'Dag hittades inte (kanske borttagen).';
+
+  @override
+  String get souvenirNotFound => 'Minne hittades inte (kanske borttaget).';
+
+  @override
+  String get viewDetail => 'Visa detaljer';
+
+  @override
+  String get replacePin => 'Byt nål';
+
+  @override
+  String get unpin => 'Lossa';
+
+  @override
+  String get shapeSquare => 'Kvadrat';
+
+  @override
+  String get shapeStar => 'Stjärna';
+
+  @override
+  String get customizePin => 'Anpassa nål';
+
+  @override
+  String get purchasesRestoredSuccess => 'Köp återställda! ✨';
+
+  @override
+  String get noActiveSubscriptionToRestore =>
+      'Ingen aktiv prenumeration hittades att återställa.';
+
+  @override
+  String get welcomeVipMember => 'Grattis! Du är nu VIP-medlem ✨';
+
+  @override
+  String purchaseCancelledOrError(String error) {
+    return 'Köp avbrutet eller fel: $error';
+  }
+
+  @override
+  String get aiBasedOnFeeling => 'AI baserat på mina känslor';
+
+  @override
+  String get aiBasedOnDayQuality => 'AI baserat på min dagskvalitet';
+
+  @override
+  String get aiPreferenceUpdated => 'AI-inställning uppdaterad!';
+
+  @override
+  String get animBouncyDefault => 'Studsande (Standard)';
+
+  @override
+  String get shapeSquareDefault => 'Kvadrat (Standard)';
+
+  @override
+  String get shapeStarVip => 'Stjärna (VIP)';
+
+  @override
+  String get sizeNormalDefault => 'Normal (Standard)';
+
+  @override
+  String get sizeVerySmallVip => 'Mycket liten (VIP)';
+
+  @override
+  String get sizeNormalShortDefault => 'Normal (Standard)';
+
+  @override
+  String get journeesLabel => 'Dagar';
+
+  @override
+  String get forJournees => 'För Dagar';
+
+  @override
+  String get ignoreLocalJourneeColors =>
+      'Ignorerar lokala färger inställda i dagar';
+
+  @override
+  String get ignoreLocalSouvenirColors =>
+      'Ignorerar lokala färger inställda i minnen';
+
+  @override
+  String get notifFriendsAccepted => 'Vänner som accepterat mig';
+
+  @override
+  String get notifReactionsOnPosts => 'Reaktioner på mina inlägg';
+
+  @override
+  String get notifMemoriesThisDay => 'Minnen (Denna dag)';
+
+  @override
+  String get prefsAndThemeApplied =>
+      'Inställningar och tema tillämpades direkt!';
+
+  @override
+  String saveFailedPrefix(String error) {
+    return 'Sparande misslyckades: $error';
+  }
+
+  @override
+  String logoutFailedPrefix(String error) {
+    return 'Utloggning misslyckades: $error';
+  }
+
+  @override
+  String get reauthBeforeDeleteAccount =>
+      'Av säkerhetsskäl måste du logga in igen innan du raderar ditt konto.';
+
+  @override
+  String get usernameMinLength => 'Användarnamnet måste vara minst 3 tecken.';
+
+  @override
+  String get usernameUpdatedSuccess => 'Användarnamn uppdaterat!';
+
+  @override
+  String get passwordMinLength => 'Minst 6 tecken krävs.';
+
+  @override
+  String get passwordUpdatedSuccess => 'Lösenord uppdaterat!';
+
+  @override
+  String get verificationCodeWillBeSent =>
+      'En verifieringskod skickas via e-post för att bekräfta denna adress.';
+
+  @override
+  String enter6DigitCodeSentToEmail(String email) {
+    return 'Ange den 6-siffriga koden skickad till $email';
+  }
+
+  @override
+  String get verificationCodeLabel => 'Verifieringskod';
+
+  @override
+  String get emailVerifiedAndLinked => 'E-postadress verifierad och kopplad!';
+
+  @override
+  String get settingsTitle => 'Inställningar';
+
+  @override
+  String dataLoadingError(String error) {
+    return 'Fel vid laddning av data: $error';
+  }
+
+  @override
+  String get noAssociatedEmail => 'Ingen kopplad e-post';
+
+  @override
+  String get annualBillingCancelAnytime =>
+      'Årlig fakturering, avsluta när som helst';
+
+  @override
+  String get noCommitmentCancelAnytime =>
+      'Ingen bindningstid, avsluta när som helst';
+
+  @override
+  String get vipBenefitBestAi =>
+      'Tillgång till den bästa AI-modellen för din självbiografi.';
+
+  @override
+  String get vipBenefitUnlimitedQol =>
+      'Obegränsad AI-analys av din livskvalitet.';
+
+  @override
+  String get vipBenefitInstantAutobio =>
+      'Självbiografigenerering utan väntetid.';
+
+  @override
+  String get vipBenefitCustomAdvice => 'Personliga AI-råd för varje dag.';
+
+  @override
+  String get vipBenefitVoiceStructuring =>
+      'Smart röstdiktering med AI-strukturering.';
+
+  @override
+  String get vipBenefitAutoSouvenir =>
+      'Automatisk lagring av dina dagar som minnen.';
+
+  @override
+  String get vipBenefitUnlimitedSouvenirAnalysis =>
+      'Obegränsad extraktion och analys av dina minnen.';
+
+  @override
+  String get vipBenefitSimilarDays => 'Sökning efter liknande dagar.';
+
+  @override
+  String get vipBenefitExclusiveThemes =>
+      'Exklusiva teman, färger, kort och emojis.';
+
+  @override
+  String get privacyLabel => 'Integritet';
+
+  @override
+  String get subscriptionAutoRenewNote =>
+      'Prenumerationen förnyas automatiskt enligt butikens villkor. Avsluta när som helst.';
+
+  @override
+  String get manageSubscription => 'Hantera min prenumeration';
+
+  @override
+  String get shapeRound => 'Rund';
+
+  @override
+  String get shapeRectangle => 'Rektangel';
+
+  @override
+  String get shapeHeart => 'Hjärta';
+
+  @override
+  String get animRotation => 'Rotation';
+
+  @override
+  String get animFade => 'Toning';
+
+  @override
+  String get animFloatingVip => 'Svävande (VIP)';
+
+  @override
+  String get animPulseVip => 'Puls (VIP)';
+
+  @override
+  String get speedSlow => 'Långsam';
+
+  @override
+  String get speedFast => 'Snabb';
+
+  @override
+  String get sizeSmallVip => 'Liten (VIP)';
+
+  @override
+  String get sizeLargeVip => 'Stor (VIP)';
+
+  @override
+  String get forSouvenirs => 'För Minnen';
+
+  @override
+  String get notifPopularPosts => 'Vänners populära inlägg';
+
+  @override
+  String get notifFriendRecommendations => 'Vänrekommendationer';
+
+  @override
+  String get customizeAppearance => 'Anpassa utseende';
+
+  @override
+  String get annualSubscription => 'Årsprenumeration';
+
+  @override
+  String get monthlySubscription => 'Månadsprenumeration';
+
+  @override
+  String get restorePurchases => 'Återställ köp';
 }

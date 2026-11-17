@@ -1516,38 +1516,37 @@ class AppLocalizationsSq extends AppLocalizations {
   String get checkValidation => 'Kontrollo vërtetimin';
 
   @override
-  String get changePassword => 'Changer de mot de passe';
+  String get changePassword => 'Ndrysho fjalëkalimin';
 
   @override
-  String get newPassword => 'Nouveau mot de passe';
+  String get newPassword => 'Fjalëkalim i ri';
 
   @override
-  String get changeUsername =>
-      'Changer de nom d\'utilisateur (1 fois par mois)';
+  String get changeUsername => 'Ndrysho emrin e përdoruesit (një herë në muaj)';
 
   @override
-  String get newUsername => 'Nouveau pseudo';
+  String get newUsername => 'Emër i ri përdoruesi';
 
   @override
-  String get associatedEmail => 'Adresse e-mail associée';
+  String get associatedEmail => 'Adresa e lidhur e email-it';
 
   @override
-  String get emailVerified => 'Vérifiée';
+  String get emailVerified => 'E verifikuar';
 
   @override
-  String get emailNotVerified => 'Non vérifiée';
+  String get emailNotVerified => 'E paverifikuar';
 
   @override
-  String get sendCode => 'Envoyer le code';
+  String get sendCode => 'Dërgo kodin';
 
   @override
-  String get loginWithEmail => 'Se connecter par e-mail';
+  String get loginWithEmail => 'Hyni me email';
 
   @override
-  String get loginWithPhone => 'Se connecter avec un numéro';
+  String get loginWithPhone => 'Hyni me numër telefoni';
 
   @override
-  String get enterVerificationCode => 'Entrez le code de vérification';
+  String get enterVerificationCode => 'Vendosni kodin e verifikimit';
 
   @override
   String get rateAppTitle => 'Ju pëlqen Daytalia?';
@@ -1561,4 +1560,606 @@ class AppLocalizationsSq extends AppLocalizations {
 
   @override
   String get rateAppNever => 'Mos e shfaq më';
+
+  @override
+  String get updateAvailableTitle => 'Përditësim i disponueshëm';
+
+  @override
+  String updateAvailableMessage(String version) {
+    return 'Një version i ri ($version) i Daytalia është i disponueshëm me risi dhe rregullime!';
+  }
+
+  @override
+  String get laterBtn => 'Më vonë';
+
+  @override
+  String get updateBtn => 'Përditëso';
+
+  @override
+  String get maintenanceDefaultMessage =>
+      'Daytalia është aktualisht në mirëmbajtje për të përmirësuar përvojën tuaj. Ju lutemi prisni.';
+
+  @override
+  String get forceUpdateDefaultMessage =>
+      'Një version i ri i Daytalia është i disponueshëm! Duhet ta përditësoni aplikacionin për të vazhduar.';
+
+  @override
+  String get latestVersionLabel => 'Versioni i fundit';
+
+  @override
+  String get maintenanceInProgressTitle => 'Mirëmbajtja në vazhdim';
+
+  @override
+  String get updateRequiredTitle => 'Kërkohet përditësim';
+
+  @override
+  String minVersionRequired(String version) {
+    return 'Versioni minimal i kërkuar: $version';
+  }
+
+  @override
+  String get updateNowBtn => 'Përditëso tani';
+
+  @override
+  String get startupErrorTitle => 'Daytalia nuk mundi të niset';
+
+  @override
+  String get startupErrorMessage =>
+      'Ndodhi një gabim gjatë inicializimit. Kontrolloni konfigurimin dhe lejet e projektit.';
+
+  @override
+  String get profileLoadError =>
+      'Profili juaj nuk u ngarkua. Kontrolloni lidhjen.';
+
+  @override
+  String timeCapsuleSealedUntil(String date) {
+    return 'Kapsula e vulosur deri më $date!';
+  }
+
+  @override
+  String get timeCapsuleMessageFromPast => 'Mesazh nga e kaluara';
+
+  @override
+  String timeCapsuleWrittenAndUnlock(String createdDate, String unlockDate) {
+    return 'Shkruar më $createdDate • Planifikuar për $unlockDate';
+  }
+
+  @override
+  String get timeCapsuleDeleteTitle => 'Të fshihet kapsula?';
+
+  @override
+  String get timeCapsuleDeleteConfirm => 'Ky veprim është i pakthyeshëm.';
+
+  @override
+  String get timeCapsuleEmptyTitle => 'Asnjë kapsulë kohe';
+
+  @override
+  String get timeCapsuleEmptyDesc =>
+      'Shkruani një mesazh sekret për veten tuaj të ardhshme. Do të mbetet i kyçur deri në datën e zgjedhur!';
+
+  @override
+  String get timeCapsuleSealFirstBtn => 'Vuloso kapsulën time të parë';
+
+  @override
+  String get timeCapsuleOpened => 'Kapsula u hap';
+
+  @override
+  String get timeCapsuleReadyToOpen => 'Gati për t\'u hapur!';
+
+  @override
+  String timeCapsuleOpensInDays(String days) {
+    return 'Hapet pas $days ditësh';
+  }
+
+  @override
+  String timeCapsuleOpeningDateLabel(String date) {
+    return 'Data e hapjes: $date';
+  }
+
+  @override
+  String get timeCapsuleRereadBtn => 'Rilexo';
+
+  @override
+  String get timeCapsuleOpenBtn => 'Hap';
+
+  @override
+  String get souvenirLabel => 'Kujtim';
+
+  @override
+  String get qolStatusExcellent => 'E shkëlqyer';
+
+  @override
+  String get qolStatusGood => 'E mirë';
+
+  @override
+  String get qolStatusNormal => 'Normale';
+
+  @override
+  String get qolStatusDifficult => 'E vështirë';
+
+  @override
+  String get qolStatusVeryDifficult => 'Shumë e vështirë';
+
+  @override
+  String get enter6DigitEmailCode =>
+      'Vendosni kodin 6-shifror të marrë me email.';
+
+  @override
+  String get pleaseEnterEmailCode =>
+      'Ju lutemi vendosni kodin e marrë me email.';
+
+  @override
+  String get phoneUpdatedWelcome =>
+      'Numri u përditësua me sukses! Mirë se vini.';
+
+  @override
+  String get accountSecurityTitle => 'Siguria e llogarisë';
+
+  @override
+  String get writeToSupportBtn => 'Shkruaj mbështetjes';
+
+  @override
+  String get enterEmailForLoginCode =>
+      'Vendosni adresën e email-it të lidhur me llogarinë për të marrë kodin e hyrjes.';
+
+  @override
+  String get emailAddressLabel => 'Adresa e email-it';
+
+  @override
+  String get codeReceivedByEmailTitle => 'Kodi i marrë me email';
+
+  @override
+  String enter6DigitCodeSentTo(String email) {
+    return 'Vendosni kodin 6-shifror dërguar te $email';
+  }
+
+  @override
+  String get identityVerificationTitle => 'Verifikimi i identitetit';
+
+  @override
+  String confirmSignupInfoToTransfer(String phone) {
+    return 'Për të transferuar llogarinë te numri i ri ($phone), konfirmoni të dhënat e regjistrimit.';
+  }
+
+  @override
+  String get fullNameLabel => 'Emri dhe Mbiemri';
+
+  @override
+  String get pleaseEnterFullName => 'Vendosni emrin dhe mbiemrin';
+
+  @override
+  String get usernamePseudoLabel => 'Emri i përdoruesit';
+
+  @override
+  String get pleaseEnterUsername => 'Vendosni emrin e përdoruesit';
+
+  @override
+  String get birthDateLabel => 'Data e lindjes';
+
+  @override
+  String get pleaseChooseBirthDate => 'Zgjidhni datën e lindjes';
+
+  @override
+  String codeSentToEmail(String email) {
+    return 'Kodi u dërgua te $email';
+  }
+
+  @override
+  String get sixDigitCodeHint => 'Kod 6-shifror';
+
+  @override
+  String get sixDigitCodeRequired => 'Kërkohet kod 6-shifror';
+
+  @override
+  String get deviceFingerprintCheckInProgress =>
+      'Kontrolli i sigurisë me gjurmën e pajisjes në vazhdim.';
+
+  @override
+  String get validatePhoneChangeBtn => 'Konfirmo ndryshimin e numrit';
+
+  @override
+  String get unlimitedAnalysis => 'Analizë e pakufizuar';
+
+  @override
+  String republishedFrom(String name) {
+    return 'Ripublikuar nga $name';
+  }
+
+  @override
+  String get elementsExtraction => 'Nxjerrja e elementeve';
+
+  @override
+  String get republishSouvenirTitle => 'Ripubliko një kujtim';
+
+  @override
+  String get writeSouvenirTitle => 'Shkruaj një kujtim';
+
+  @override
+  String get editSouvenirTitle => 'Ndrysho kujtimin';
+
+  @override
+  String get pleaseDescribeSouvenir => 'Ju lutemi përshkruani kujtimin tuaj.';
+
+  @override
+  String get noPhotosAdded => 'Asnjë foto e shtuar.';
+
+  @override
+  String get journeeLabel => 'Ditë';
+
+  @override
+  String get emotionRelaxed => 'I relaksuar';
+
+  @override
+  String get emotionTired => 'I lodhur';
+
+  @override
+  String get emotionAngry => 'I zemëruar';
+
+  @override
+  String get emotionHappy => 'I kënaqur';
+
+  @override
+  String get emotionJoyful => 'I lumtur';
+
+  @override
+  String get emotionNeutral => 'Neutral';
+
+  @override
+  String get emotionCool => 'Super';
+
+  @override
+  String get emotionSad => 'I trishtuar';
+
+  @override
+  String get emotionSurprised => 'I habitur';
+
+  @override
+  String get emotionWow => 'Uau';
+
+  @override
+  String get emotionFestive => 'Festiv';
+
+  @override
+  String get emotionMeh => 'Ashtu-ashtu';
+
+  @override
+  String get unlimitedAutobiography => 'Autobiografi e pakufizuar';
+
+  @override
+  String get fromMyPostsOption => 'Nga postimet e mia (kujtime/ditë)';
+
+  @override
+  String subthemesCount(String count) {
+    return '$count nëntema';
+  }
+
+  @override
+  String chapterSavedSuccess(String num) {
+    return 'Kapitulli $num u ruajt!';
+  }
+
+  @override
+  String get generatingInProgress => 'Duke gjeneruar…';
+
+  @override
+  String get completingInProgress => 'Duke plotësuar…';
+
+  @override
+  String get rewritingInProgress => 'Duke rishkruar…';
+
+  @override
+  String get chapterNotGeneratedYet => 'Ky kapitull nuk është gjeneruar ende.';
+
+  @override
+  String selectionPrefix(String text) {
+    return 'Zgjedhja: \"$text\"';
+  }
+
+  @override
+  String get manageAiBtn => 'Menaxho / AI';
+
+  @override
+  String get editYourChapterHint => 'Ndryshoni kapitullin tuaj…';
+
+  @override
+  String get customInstructionOptional => 'Udhëzim i personalizuar (opsional)';
+
+  @override
+  String get addContentBeforeGenerating =>
+      'Shtoni fillimisht ditë ose kujtime (ose një udhëzim) para gjenerimit të këtij kapitulli.';
+
+  @override
+  String get aiEmptyResponse => 'Përgjigjja e AI është bosh.';
+
+  @override
+  String vipFeatureRequiredDesc(String feature) {
+    return 'Veçoria \'$feature\' është e rezervuar për anëtarët VIP. Kaloni në premium!';
+  }
+
+  @override
+  String get myJourneesTitle => 'Ditët e mia';
+
+  @override
+  String get postTodayToAppearGlobal =>
+      'Postoni ditën e sotme për t\'u shfaqur në burimin global.';
+
+  @override
+  String get confirmDayForSimilar =>
+      'Konfirmoni ditën tuaj fillimisht për të kërkuar ditë të ngjashme.';
+
+  @override
+  String get userNotFound => 'Përdoruesi nuk u gjet.';
+
+  @override
+  String get userProfileNotFound => 'Profili i përdoruesit nuk u gjet.';
+
+  @override
+  String get unableToGenerateFullAnalysis =>
+      'Nuk mund të gjenerohet një analizë e plotë.';
+
+  @override
+  String aiConnectionError(String error) {
+    return 'Gabim lidhjeje me AI: $error';
+  }
+
+  @override
+  String get tapOutsideOrCancel =>
+      'Prekni jashtë ose klikoni Anulo për të dalë.';
+
+  @override
+  String failurePrefix(String error) {
+    return 'Dështoi: $error';
+  }
+
+  @override
+  String get journeeNotFound => 'Dita nuk u gjet (ndoshta e fshirë).';
+
+  @override
+  String get souvenirNotFound => 'Kujtimi nuk u gjet (ndoshta i fshirë).';
+
+  @override
+  String get viewDetail => 'Shiko detajet';
+
+  @override
+  String get replacePin => 'Zëvendëso fiksimin';
+
+  @override
+  String get unpin => 'Hiq fiksimin';
+
+  @override
+  String get shapeSquare => 'Katror';
+
+  @override
+  String get shapeStar => 'Yll';
+
+  @override
+  String get customizePin => 'Personalizo fiksimin';
+
+  @override
+  String get purchasesRestoredSuccess => 'Blerjet u rikthyen me sukses! ✨';
+
+  @override
+  String get noActiveSubscriptionToRestore =>
+      'Nuk u gjet asnjë abonim aktiv për t\'u rikthyer.';
+
+  @override
+  String get welcomeVipMember => 'Urime! Tani jeni anëtar VIP ✨';
+
+  @override
+  String purchaseCancelledOrError(String error) {
+    return 'Blerja u anulua ose gabim: $error';
+  }
+
+  @override
+  String get aiBasedOnFeeling => 'AI bazuar në ndjenjat e mia';
+
+  @override
+  String get aiBasedOnDayQuality => 'AI bazuar në cilësinë e ditës sime';
+
+  @override
+  String get aiPreferenceUpdated => 'Preferenca e AI u përditësua!';
+
+  @override
+  String get animBouncyDefault => 'Kërcyes (Parazgjedhur)';
+
+  @override
+  String get shapeSquareDefault => 'Katror (Parazgjedhur)';
+
+  @override
+  String get shapeStarVip => 'Yll (VIP)';
+
+  @override
+  String get sizeNormalDefault => 'Normale (Parazgjedhur)';
+
+  @override
+  String get sizeVerySmallVip => 'Shumë e vogël (VIP)';
+
+  @override
+  String get sizeNormalShortDefault => 'Normal (Parazgjedhur)';
+
+  @override
+  String get journeesLabel => 'Ditë';
+
+  @override
+  String get forJournees => 'Për Ditët';
+
+  @override
+  String get ignoreLocalJourneeColors =>
+      'Injoron ngjyrat lokale të vendosura në ditë';
+
+  @override
+  String get ignoreLocalSouvenirColors =>
+      'Injoron ngjyrat lokale të vendosura në kujtime';
+
+  @override
+  String get notifFriendsAccepted => 'Miqtë që më pranuan';
+
+  @override
+  String get notifReactionsOnPosts => 'Reagimet në postimet e mia';
+
+  @override
+  String get notifMemoriesThisDay => 'Kujtime (Në këtë ditë)';
+
+  @override
+  String get prefsAndThemeApplied =>
+      'Preferencat dhe tema u aplikuan menjëherë!';
+
+  @override
+  String saveFailedPrefix(String error) {
+    return 'Ruajtja dështoi: $error';
+  }
+
+  @override
+  String logoutFailedPrefix(String error) {
+    return 'Dalja dështoi: $error';
+  }
+
+  @override
+  String get reauthBeforeDeleteAccount =>
+      'Për arsye sigurie, hyni përsëri para se të fshini llogarinë.';
+
+  @override
+  String get usernameMinLength =>
+      'Emri i përdoruesit duhet të ketë të paktën 3 karaktere.';
+
+  @override
+  String get usernameUpdatedSuccess => 'Emri i përdoruesit u përditësua!';
+
+  @override
+  String get passwordMinLength => 'Kërkohen të paktën 6 karaktere.';
+
+  @override
+  String get passwordUpdatedSuccess => 'Fjalëkalimi u përditësua!';
+
+  @override
+  String get verificationCodeWillBeSent =>
+      'Një kod verifikimi do të dërgohet me email për të vërtetuar këtë adresë.';
+
+  @override
+  String enter6DigitCodeSentToEmail(String email) {
+    return 'Vendosni kodin 6-shifror dërguar te $email';
+  }
+
+  @override
+  String get verificationCodeLabel => 'Kodi i verifikimit';
+
+  @override
+  String get emailVerifiedAndLinked =>
+      'Adresa e email-it u verifikua dhe u lidh!';
+
+  @override
+  String get settingsTitle => 'Cilësimet';
+
+  @override
+  String dataLoadingError(String error) {
+    return 'Gabim në ngarkimin e të dhënave: $error';
+  }
+
+  @override
+  String get noAssociatedEmail => 'Asnjë email i lidhur';
+
+  @override
+  String get annualBillingCancelAnytime => 'Faturim vjetor, anulo në çdo kohë';
+
+  @override
+  String get noCommitmentCancelAnytime => 'Pa detyrim, anulo në çdo kohë';
+
+  @override
+  String get vipBenefitBestAi =>
+      'Qasje në modelin më të mirë AI për autobiografinë tuaj.';
+
+  @override
+  String get vipBenefitUnlimitedQol =>
+      'Analizë e pakufizuar AI e cilësisë së jetës.';
+
+  @override
+  String get vipBenefitInstantAutobio =>
+      'Gjenerim i autobiografisë pa kohë pritjeje.';
+
+  @override
+  String get vipBenefitCustomAdvice =>
+      'Këshilla të personalizuara AI për çdo ditë.';
+
+  @override
+  String get vipBenefitVoiceStructuring =>
+      'Diktim i zgjuar zanor me strukturim AI.';
+
+  @override
+  String get vipBenefitAutoSouvenir =>
+      'Ruajtje automatike e ditëve si kujtime.';
+
+  @override
+  String get vipBenefitUnlimitedSouvenirAnalysis =>
+      'Nxjerrje dhe analizë e pakufizuar e kujtimeve.';
+
+  @override
+  String get vipBenefitSimilarDays => 'Kërkim i ditëve të ngjashme.';
+
+  @override
+  String get vipBenefitExclusiveThemes =>
+      'Tema, ngjyra, karta dhe emoji ekskluzive.';
+
+  @override
+  String get privacyLabel => 'Privatësia';
+
+  @override
+  String get subscriptionAutoRenewNote =>
+      'Abonimi rinovohet automatikisht sipas kushteve të dyqanit. Anulo në çdo kohë.';
+
+  @override
+  String get manageSubscription => 'Menaxho abonimin tim';
+
+  @override
+  String get shapeRound => 'Rrumbullakët';
+
+  @override
+  String get shapeRectangle => 'Drejtkëndësh';
+
+  @override
+  String get shapeHeart => 'Zemër';
+
+  @override
+  String get animRotation => 'Rrotullim';
+
+  @override
+  String get animFade => 'Zbehje';
+
+  @override
+  String get animFloatingVip => 'Lundrues (VIP)';
+
+  @override
+  String get animPulseVip => 'Pulsues (VIP)';
+
+  @override
+  String get speedSlow => 'E ngadaltë';
+
+  @override
+  String get speedFast => 'E shpejtë';
+
+  @override
+  String get sizeSmallVip => 'E vogël (VIP)';
+
+  @override
+  String get sizeLargeVip => 'E madhe (VIP)';
+
+  @override
+  String get forSouvenirs => 'Për Kujtimet';
+
+  @override
+  String get notifPopularPosts => 'Postimet e njohura të miqve';
+
+  @override
+  String get notifFriendRecommendations => 'Rekomandime miqsh';
+
+  @override
+  String get customizeAppearance => 'Personalizo pamjen';
+
+  @override
+  String get annualSubscription => 'Abonim Vjetor';
+
+  @override
+  String get monthlySubscription => 'Abonim Mujor';
+
+  @override
+  String get restorePurchases => 'Rikthe blerjet';
 }

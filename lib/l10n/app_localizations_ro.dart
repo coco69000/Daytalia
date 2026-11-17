@@ -1512,38 +1512,37 @@ class AppLocalizationsRo extends AppLocalizations {
   String get checkValidation => 'Verifică validarea';
 
   @override
-  String get changePassword => 'Changer de mot de passe';
+  String get changePassword => 'Schimbă parola';
 
   @override
-  String get newPassword => 'Nouveau mot de passe';
+  String get newPassword => 'Parolă nouă';
 
   @override
-  String get changeUsername =>
-      'Changer de nom d\'utilisateur (1 fois par mois)';
+  String get changeUsername => 'Schimbă numele de utilizator (o dată pe lună)';
 
   @override
-  String get newUsername => 'Nouveau pseudo';
+  String get newUsername => 'Nume de utilizator nou';
 
   @override
-  String get associatedEmail => 'Adresse e-mail associée';
+  String get associatedEmail => 'Adresă de e-mail asociată';
 
   @override
-  String get emailVerified => 'Vérifiée';
+  String get emailVerified => 'Verificată';
 
   @override
-  String get emailNotVerified => 'Non vérifiée';
+  String get emailNotVerified => 'Neverificată';
 
   @override
-  String get sendCode => 'Envoyer le code';
+  String get sendCode => 'Trimite codul';
 
   @override
-  String get loginWithEmail => 'Se connecter par e-mail';
+  String get loginWithEmail => 'Conectare prin e-mail';
 
   @override
-  String get loginWithPhone => 'Se connecter avec un numéro';
+  String get loginWithPhone => 'Conectare cu număr de telefon';
 
   @override
-  String get enterVerificationCode => 'Entrez le code de vérification';
+  String get enterVerificationCode => 'Introdu codul de verificare';
 
   @override
   String get rateAppTitle => 'Îți place Daytalia?';
@@ -1557,4 +1556,608 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get rateAppNever => 'Nu mai afișa';
+
+  @override
+  String get updateAvailableTitle => 'Actualizare disponibilă';
+
+  @override
+  String updateAvailableMessage(String version) {
+    return 'O nouă versiune ($version) a aplicației Daytalia este disponibilă cu noutăți și corecții!';
+  }
+
+  @override
+  String get laterBtn => 'Mai târziu';
+
+  @override
+  String get updateBtn => 'Actualizează';
+
+  @override
+  String get maintenanceDefaultMessage =>
+      'Daytalia este în mentenanță pentru a vă îmbunătăți experiența. Vă rugăm să așteptați.';
+
+  @override
+  String get forceUpdateDefaultMessage =>
+      'O nouă versiune Daytalia este disponibilă! Trebuie să actualizați aplicația pentru a continua.';
+
+  @override
+  String get latestVersionLabel => 'Ultima versiune';
+
+  @override
+  String get maintenanceInProgressTitle => 'Mentenanță în curs';
+
+  @override
+  String get updateRequiredTitle => 'Actualizare necesară';
+
+  @override
+  String minVersionRequired(String version) {
+    return 'Versiune minimă necesară: $version';
+  }
+
+  @override
+  String get updateNowBtn => 'Actualizează acum';
+
+  @override
+  String get startupErrorTitle => 'Daytalia nu a putut porni';
+
+  @override
+  String get startupErrorMessage =>
+      'A apărut o eroare la inițializare. Verificați configurația și permisiunile proiectului.';
+
+  @override
+  String get profileLoadError =>
+      'Nu s-a putut încărca profilul. Verificați conexiunea.';
+
+  @override
+  String timeCapsuleSealedUntil(String date) {
+    return 'Capsulă sigilată până la $date!';
+  }
+
+  @override
+  String get timeCapsuleMessageFromPast => 'Mesaj din trecut';
+
+  @override
+  String timeCapsuleWrittenAndUnlock(String createdDate, String unlockDate) {
+    return 'Scris pe $createdDate • Programat pentru $unlockDate';
+  }
+
+  @override
+  String get timeCapsuleDeleteTitle => 'Ștergi capsula?';
+
+  @override
+  String get timeCapsuleDeleteConfirm => 'Această acțiune este ireversibilă.';
+
+  @override
+  String get timeCapsuleEmptyTitle => 'Nicio capsulă a timpului';
+
+  @override
+  String get timeCapsuleEmptyDesc =>
+      'Scrie un mesaj secret pentru viitorul tău eu. Va rămâne blocat până la data aleasă!';
+
+  @override
+  String get timeCapsuleSealFirstBtn => 'Sigilează prima mea capsulă';
+
+  @override
+  String get timeCapsuleOpened => 'Capsulă deschisă';
+
+  @override
+  String get timeCapsuleReadyToOpen => 'Gata de deschis!';
+
+  @override
+  String timeCapsuleOpensInDays(String days) {
+    return 'Se deschide în $days zi(le)';
+  }
+
+  @override
+  String timeCapsuleOpeningDateLabel(String date) {
+    return 'Data deschiderii: $date';
+  }
+
+  @override
+  String get timeCapsuleRereadBtn => 'Recitește';
+
+  @override
+  String get timeCapsuleOpenBtn => 'Deschide';
+
+  @override
+  String get souvenirLabel => 'Amintire';
+
+  @override
+  String get qolStatusExcellent => 'Excelentă';
+
+  @override
+  String get qolStatusGood => 'Bună';
+
+  @override
+  String get qolStatusNormal => 'Normală';
+
+  @override
+  String get qolStatusDifficult => 'Dificilă';
+
+  @override
+  String get qolStatusVeryDifficult => 'Foarte dificilă';
+
+  @override
+  String get enter6DigitEmailCode =>
+      'Introduceți codul din 6 cifre primit pe e-mail.';
+
+  @override
+  String get pleaseEnterEmailCode =>
+      'Vă rugăm să introduceți codul primit pe e-mail.';
+
+  @override
+  String get phoneUpdatedWelcome =>
+      'Număr actualizat cu succes! Bine ați venit.';
+
+  @override
+  String get accountSecurityTitle => 'Securitatea contului';
+
+  @override
+  String get writeToSupportBtn => 'Scrie la suport';
+
+  @override
+  String get enterEmailForLoginCode =>
+      'Introduceți adresa de e-mail asociată contului pentru a primi un cod de conectare.';
+
+  @override
+  String get emailAddressLabel => 'Adresă de e-mail';
+
+  @override
+  String get codeReceivedByEmailTitle => 'Cod primit pe e-mail';
+
+  @override
+  String enter6DigitCodeSentTo(String email) {
+    return 'Introduceți codul din 6 cifre trimis la $email';
+  }
+
+  @override
+  String get identityVerificationTitle => 'Verificarea identității';
+
+  @override
+  String confirmSignupInfoToTransfer(String phone) {
+    return 'Pentru a transfera contul pe noul număr ($phone), confirmați datele de înregistrare.';
+  }
+
+  @override
+  String get fullNameLabel => 'Nume și Prenume';
+
+  @override
+  String get pleaseEnterFullName => 'Introduceți numele și prenumele';
+
+  @override
+  String get usernamePseudoLabel => 'Nume de utilizator';
+
+  @override
+  String get pleaseEnterUsername => 'Introduceți numele de utilizator';
+
+  @override
+  String get birthDateLabel => 'Data nașterii';
+
+  @override
+  String get pleaseChooseBirthDate => 'Alegeți data nașterii';
+
+  @override
+  String codeSentToEmail(String email) {
+    return 'Cod trimis la $email';
+  }
+
+  @override
+  String get sixDigitCodeHint => 'Cod din 6 cifre';
+
+  @override
+  String get sixDigitCodeRequired => 'Codul din 6 cifre este obligatoriu';
+
+  @override
+  String get deviceFingerprintCheckInProgress =>
+      'Verificare de securitate prin amprenta dispozitivului în curs.';
+
+  @override
+  String get validatePhoneChangeBtn => 'Confirmă schimbarea numărului';
+
+  @override
+  String get unlimitedAnalysis => 'Analiză nelimitată';
+
+  @override
+  String republishedFrom(String name) {
+    return 'Repostat de la $name';
+  }
+
+  @override
+  String get elementsExtraction => 'Extragere elemente';
+
+  @override
+  String get republishSouvenirTitle => 'Repostează o Amintire';
+
+  @override
+  String get writeSouvenirTitle => 'Scrie o Amintire';
+
+  @override
+  String get editSouvenirTitle => 'Editează Amintirea';
+
+  @override
+  String get pleaseDescribeSouvenir => 'Vă rugăm să descrieți amintirea.';
+
+  @override
+  String get noPhotosAdded => 'Nicio fotografie adăugată.';
+
+  @override
+  String get journeeLabel => 'Zi';
+
+  @override
+  String get emotionRelaxed => 'Relaxat';
+
+  @override
+  String get emotionTired => 'Obosit';
+
+  @override
+  String get emotionAngry => 'Supărat';
+
+  @override
+  String get emotionHappy => 'Mulțumit';
+
+  @override
+  String get emotionJoyful => 'Fericit';
+
+  @override
+  String get emotionNeutral => 'Neutru';
+
+  @override
+  String get emotionCool => 'Cool';
+
+  @override
+  String get emotionSad => 'Trist';
+
+  @override
+  String get emotionSurprised => 'Surprins';
+
+  @override
+  String get emotionWow => 'Wow';
+
+  @override
+  String get emotionFestive => 'Festiv';
+
+  @override
+  String get emotionMeh => 'Așa și așa';
+
+  @override
+  String get unlimitedAutobiography => 'Autobiografie nelimitată';
+
+  @override
+  String get fromMyPostsOption => 'Din postările mele (amintiri/zile)';
+
+  @override
+  String subthemesCount(String count) {
+    return '$count subtemă(e)';
+  }
+
+  @override
+  String chapterSavedSuccess(String num) {
+    return 'Capitolul $num a fost salvat!';
+  }
+
+  @override
+  String get generatingInProgress => 'Se generează…';
+
+  @override
+  String get completingInProgress => 'Se completează…';
+
+  @override
+  String get rewritingInProgress => 'Se rescrie…';
+
+  @override
+  String get chapterNotGeneratedYet => 'Acest capitol nu a fost încă generat.';
+
+  @override
+  String selectionPrefix(String text) {
+    return 'Selecție: \"$text\"';
+  }
+
+  @override
+  String get manageAiBtn => 'Gestionează / IA';
+
+  @override
+  String get editYourChapterHint => 'Editează capitolul…';
+
+  @override
+  String get customInstructionOptional =>
+      'Instrucțiune personalizată (opțional)';
+
+  @override
+  String get addContentBeforeGenerating =>
+      'Adăugați mai întâi zile sau amintiri (sau o instrucțiune) înainte de a genera acest capitol.';
+
+  @override
+  String get aiEmptyResponse => 'Răspunsul generat de IA este gol.';
+
+  @override
+  String vipFeatureRequiredDesc(String feature) {
+    return 'Funcția \'$feature\' este rezervată membrilor VIP. Treceți la premium pentru a o folosi!';
+  }
+
+  @override
+  String get myJourneesTitle => 'Zilele Mele';
+
+  @override
+  String get postTodayToAppearGlobal =>
+      'Postează ziua de azi pentru a apărea în fluxul global.';
+
+  @override
+  String get confirmDayForSimilar =>
+      'Confirmă mai întâi ziua pentru a activa căutarea zilelor similare.';
+
+  @override
+  String get userNotFound => 'Utilizator negăsit.';
+
+  @override
+  String get userProfileNotFound => 'Profilul utilizatorului nu a fost găsit.';
+
+  @override
+  String get unableToGenerateFullAnalysis =>
+      'Nu s-a putut genera o analiză completă.';
+
+  @override
+  String aiConnectionError(String error) {
+    return 'Eroare de conexiune IA: $error';
+  }
+
+  @override
+  String get tapOutsideOrCancel =>
+      'Atingeți în afară sau apăsați Anulează pentru a ieși.';
+
+  @override
+  String failurePrefix(String error) {
+    return 'Eșec: $error';
+  }
+
+  @override
+  String get journeeNotFound => 'Zi negăsită (poate ștearsă).';
+
+  @override
+  String get souvenirNotFound => 'Amintire negăsită (poate ștearsă).';
+
+  @override
+  String get viewDetail => 'Vezi detalii';
+
+  @override
+  String get replacePin => 'Înlocuiește pin';
+
+  @override
+  String get unpin => 'Anulează fixarea';
+
+  @override
+  String get shapeSquare => 'Pătrat';
+
+  @override
+  String get shapeStar => 'Stea';
+
+  @override
+  String get customizePin => 'Personalizează pin';
+
+  @override
+  String get purchasesRestoredSuccess => 'Achiziții restaurate cu succes! ✨';
+
+  @override
+  String get noActiveSubscriptionToRestore =>
+      'Niciun abonament activ găsit pentru restaurare.';
+
+  @override
+  String get welcomeVipMember => 'Felicitări! Acum ești membru VIP ✨';
+
+  @override
+  String purchaseCancelledOrError(String error) {
+    return 'Achiziție anulată sau eroare: $error';
+  }
+
+  @override
+  String get aiBasedOnFeeling => 'IA bazată pe sentimentele mele';
+
+  @override
+  String get aiBasedOnDayQuality => 'IA bazată pe calitatea zilei mele';
+
+  @override
+  String get aiPreferenceUpdated => 'Preferință IA actualizată!';
+
+  @override
+  String get animBouncyDefault => 'Săltăreț (Implicit)';
+
+  @override
+  String get shapeSquareDefault => 'Pătrat (Implicit)';
+
+  @override
+  String get shapeStarVip => 'Stea (VIP)';
+
+  @override
+  String get sizeNormalDefault => 'Normală (Implicit)';
+
+  @override
+  String get sizeVerySmallVip => 'Foarte mic (VIP)';
+
+  @override
+  String get sizeNormalShortDefault => 'Normal (Implicit)';
+
+  @override
+  String get journeesLabel => 'Zile';
+
+  @override
+  String get forJournees => 'Pentru Zile';
+
+  @override
+  String get ignoreLocalJourneeColors =>
+      'Ignoră culorile locale definite în zile';
+
+  @override
+  String get ignoreLocalSouvenirColors =>
+      'Ignoră culorile locale definite în amintiri';
+
+  @override
+  String get notifFriendsAccepted => 'Prieteni care m-au acceptat';
+
+  @override
+  String get notifReactionsOnPosts => 'Reacții la postările mele';
+
+  @override
+  String get notifMemoriesThisDay => 'Amintiri (În această zi)';
+
+  @override
+  String get prefsAndThemeApplied =>
+      'Preferințele și tema au fost aplicate instant!';
+
+  @override
+  String saveFailedPrefix(String error) {
+    return 'Salvare eșuată: $error';
+  }
+
+  @override
+  String logoutFailedPrefix(String error) {
+    return 'Deconectare eșuată: $error';
+  }
+
+  @override
+  String get reauthBeforeDeleteAccount =>
+      'Din motive de securitate, reconectați-vă înainte de a șterge contul.';
+
+  @override
+  String get usernameMinLength =>
+      'Numele de utilizator trebuie să aibă cel puțin 3 caractere.';
+
+  @override
+  String get usernameUpdatedSuccess => 'Nume de utilizator actualizat!';
+
+  @override
+  String get passwordMinLength => 'Sunt necesare cel puțin 6 caractere.';
+
+  @override
+  String get passwordUpdatedSuccess => 'Parolă actualizată!';
+
+  @override
+  String get verificationCodeWillBeSent =>
+      'Un cod de verificare va fi trimis pe e-mail pentru a valida această adresă.';
+
+  @override
+  String enter6DigitCodeSentToEmail(String email) {
+    return 'Introduceți codul din 6 cifre trimis la $email';
+  }
+
+  @override
+  String get verificationCodeLabel => 'Cod de verificare';
+
+  @override
+  String get emailVerifiedAndLinked =>
+      'Adresă de e-mail verificată și asociată!';
+
+  @override
+  String get settingsTitle => 'Setări';
+
+  @override
+  String dataLoadingError(String error) {
+    return 'Eroare la încărcarea datelor: $error';
+  }
+
+  @override
+  String get noAssociatedEmail => 'Nicio adresă asociată';
+
+  @override
+  String get annualBillingCancelAnytime =>
+      'Facturare anuală, anulabilă oricând';
+
+  @override
+  String get noCommitmentCancelAnytime => 'Fără obligații, anulabil oricând';
+
+  @override
+  String get vipBenefitBestAi =>
+      'Acces la cel mai bun model IA pentru autobiografia ta.';
+
+  @override
+  String get vipBenefitUnlimitedQol =>
+      'Analiză IA nelimitată a calității vieții tale.';
+
+  @override
+  String get vipBenefitInstantAutobio =>
+      'Generare de autobiografie fără timp de așteptare.';
+
+  @override
+  String get vipBenefitCustomAdvice =>
+      'Sfaturi IA personalizate pentru fiecare zi.';
+
+  @override
+  String get vipBenefitVoiceStructuring =>
+      'Dictare vocală inteligentă cu structurare IA.';
+
+  @override
+  String get vipBenefitAutoSouvenir =>
+      'Salvare automată a zilelor ca amintiri.';
+
+  @override
+  String get vipBenefitUnlimitedSouvenirAnalysis =>
+      'Extragere și analiză nelimitată a amintirilor tale.';
+
+  @override
+  String get vipBenefitSimilarDays => 'Căutare de zile similare.';
+
+  @override
+  String get vipBenefitExclusiveThemes =>
+      'Teme, culori, carduri și emoji exclusive.';
+
+  @override
+  String get privacyLabel => 'Confidențialitate';
+
+  @override
+  String get subscriptionAutoRenewNote =>
+      'Abonamentul se reînnoiește automat conform termenilor magazinului. Anulabil oricând.';
+
+  @override
+  String get manageSubscription => 'Gestionează abonamentul';
+
+  @override
+  String get shapeRound => 'Rotund';
+
+  @override
+  String get shapeRectangle => 'Dreptunghi';
+
+  @override
+  String get shapeHeart => 'Inimă';
+
+  @override
+  String get animRotation => 'Rotație';
+
+  @override
+  String get animFade => 'Estompare';
+
+  @override
+  String get animFloatingVip => 'Plutitor (VIP)';
+
+  @override
+  String get animPulseVip => 'Pulsație (VIP)';
+
+  @override
+  String get speedSlow => 'Lentă';
+
+  @override
+  String get speedFast => 'Rapidă';
+
+  @override
+  String get sizeSmallVip => 'Mic (VIP)';
+
+  @override
+  String get sizeLargeVip => 'Mare (VIP)';
+
+  @override
+  String get forSouvenirs => 'Pentru Amintiri';
+
+  @override
+  String get notifPopularPosts => 'Postări populare ale prietenilor';
+
+  @override
+  String get notifFriendRecommendations => 'Recomandări de prieteni';
+
+  @override
+  String get customizeAppearance => 'Personalizează aspectul';
+
+  @override
+  String get annualSubscription => 'Abonament Anual';
+
+  @override
+  String get monthlySubscription => 'Abonament Lunar';
+
+  @override
+  String get restorePurchases => 'Restaurează achizițiile';
 }

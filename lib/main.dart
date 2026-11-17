@@ -429,53 +429,58 @@ class _ForceUpdateGateState extends State<ForceUpdateGate> {
       showDialog(
         context: navContext,
         barrierDismissible: true,
-        builder:
-            (ctx) => AlertDialog(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-              title: Row(
-                children: [
-                  Icon(
-                    Icons.system_update_rounded,
-                    color: Theme.of(navContext).colorScheme.primary,
-                  ),
-                  const SizedBox(width: 10),
-                  const Text("Mise à jour disponible"),
-                ],
-              ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    message.isNotEmpty
-                        ? message
-                        : "Une nouvelle version ($newVersion) de Daytalia est disponible avec des nouveautés et corrections !",
-                    style: const TextStyle(fontSize: 14, height: 1.4),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text("Plus tard"),
+        builder: (ctx) {
+          final l10n = AppLocalizations.of(ctx);
+          return AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            title: Row(
+              children: [
+                Icon(
+                  Icons.system_update_rounded,
+                  color: Theme.of(navContext).colorScheme.primary,
                 ),
-                ElevatedButton(
-                  onPressed: () async {
-                    Navigator.pop(ctx);
-                    final uri = Uri.parse(storeUrl);
-                    if (await canLaunchUrl(uri)) {
-                      await launchUrl(
-                        uri,
-                        mode: LaunchMode.externalApplication,
-                      );
-                    }
-                  },
-                  child: const Text("Mettre à jour"),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(l10n?.updateAvailableTitle ?? "Mise à jour disponible"),
                 ),
               ],
             ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  message.isNotEmpty
+                      ? message
+                      : (l10n?.updateAvailableMessage(newVersion) ??
+                          "Une nouvelle version ($newVersion) de Daytalia est disponible avec des nouveautés et corrections !"),
+                  style: const TextStyle(fontSize: 14, height: 1.4),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(l10n?.laterBtn ?? "Plus tard"),
+              ),
+              ElevatedButton(
+                onPressed: () async {
+                  Navigator.pop(ctx);
+                  final uri = Uri.parse(storeUrl);
+                  if (await canLaunchUrl(uri)) {
+                    await launchUrl(
+                      uri,
+                      mode: LaunchMode.externalApplication,
+                    );
+                  }
+                },
+                child: Text(l10n?.updateBtn ?? "Mettre à jour"),
+              ),
+            ],
+          );
+        },
       );
     });
   }
@@ -500,11 +505,14 @@ class _ForceUpdateGateState extends State<ForceUpdateGate> {
             (data['latestBuildNumber'] as num?)?.toInt() ??
             minRequiredBuildNumber;
         final bool isMaintenance = data['isMaintenance'] == true;
+        final l10n = AppLocalizations.of(context);
         final String updateMessage =
             data['updateMessage'] ??
             (isMaintenance
-                ? "Daytalia est actuellement en maintenance pour améliorer votre expérience. Merci de patienter."
-                : "Une nouvelle version de Daytalia est disponible ! Vous devez mettre à jour l'application pour continuer.");
+                ? (l10n?.maintenanceDefaultMessage ??
+                    "Daytalia est actuellement en maintenance pour améliorer votre expérience. Merci de patienter.")
+                : (l10n?.forceUpdateDefaultMessage ??
+                    "Une nouvelle version de Daytalia est disponible ! Vous devez mettre à jour l'application pour continuer."));
 
         // Détection automatique du bon Store (iOS vs Android)
         final bool isIos = !kIsWeb && Platform.isIOS;
@@ -515,7 +523,8 @@ class _ForceUpdateGateState extends State<ForceUpdateGate> {
             data['storeUrl'] ??
             defaultStoreUrl;
         final String minVersionName =
-            data['minRequiredVersionName'] ?? "Dernière version";
+            data['minRequiredVersionName'] ??
+            (l10n?.latestVersionLabel ?? "Dernière version");
         final String latestVersionName =
             data['latestVersionName'] ?? minVersionName;
 
@@ -603,8 +612,8 @@ class ForceUpdateScreen extends StatelessWidget {
                 const SizedBox(height: 28),
                 Text(
                   isMaintenance
-                      ? "Maintenance en cours"
-                      : "Mise à jour requise",
+                      ? (AppLocalizations.of(context)?.maintenanceInProgressTitle ?? "Maintenance en cours")
+                      : (AppLocalizations.of(context)?.updateRequiredTitle ?? "Mise à jour requise"),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 24,
@@ -624,7 +633,10 @@ class ForceUpdateScreen extends StatelessWidget {
                 const SizedBox(height: 10),
                 if (!isMaintenance)
                   Chip(
-                    label: Text("Version minimale requise : $minVersion"),
+                    label: Text(
+                      AppLocalizations.of(context)?.minVersionRequired(minVersion) ??
+                          "Version minimale requise : $minVersion",
+                    ),
                     backgroundColor: primaryColor.withValues(alpha: 0.1),
                   ),
                 const SizedBox(height: 36),
@@ -638,9 +650,9 @@ class ForceUpdateScreen extends StatelessWidget {
                         Icons.download_rounded,
                         color: Colors.white,
                       ),
-                      label: const Text(
-                        "Mettre à jour maintenant",
-                        style: TextStyle(
+                      label: Text(
+                        AppLocalizations.of(context)?.updateNowBtn ?? "Mettre à jour maintenant",
+                        style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                           color: Colors.white,
@@ -718,7 +730,7 @@ class _StartupErrorPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Daytalia n’a pas pu démarrer',
+                      AppLocalizations.of(context)?.startupErrorTitle ?? 'Daytalia n’a pas pu démarrer',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 22,
@@ -728,7 +740,8 @@ class _StartupErrorPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Une erreur est survenue pendant l’initialisation. Vérifie la configuration Firebase iOS et les permissions du projet.',
+                      AppLocalizations.of(context)?.startupErrorMessage ??
+                          'Une erreur est survenue pendant l’initialisation. Vérifie la configuration Firebase iOS et les permissions du projet.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: isDark ? Colors.white70 : Colors.black54,
@@ -810,14 +823,15 @@ class AuthWrapper extends StatelessWidget {
                             color: Colors.orange,
                           ),
                           const SizedBox(height: 16),
-                          const Text(
-                            'Impossible de charger votre profil. Vérifiez votre connexion.',
+                          Text(
+                            AppLocalizations.of(context)?.profileLoadError ??
+                                'Impossible de charger votre profil. Vérifiez votre connexion.',
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 16),
                           ElevatedButton(
                             onPressed: () => FirebaseAuth.instance.signOut(),
-                            child: const Text('Se déconnecter'),
+                            child: Text(AppLocalizations.of(context)?.logout ?? 'Se déconnecter'),
                           ),
                         ],
                       ),

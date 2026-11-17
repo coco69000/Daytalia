@@ -1509,38 +1509,37 @@ class AppLocalizationsCa extends AppLocalizations {
   String get checkValidation => 'Comprovar validació';
 
   @override
-  String get changePassword => 'Changer de mot de passe';
+  String get changePassword => 'Canviar la contrasenya';
 
   @override
-  String get newPassword => 'Nouveau mot de passe';
+  String get newPassword => 'Nova contrasenya';
 
   @override
-  String get changeUsername =>
-      'Changer de nom d\'utilisateur (1 fois par mois)';
+  String get changeUsername => 'Canviar el nom d\'usuari (un cop al mes)';
 
   @override
-  String get newUsername => 'Nouveau pseudo';
+  String get newUsername => 'Nou nom d\'usuari';
 
   @override
-  String get associatedEmail => 'Adresse e-mail associée';
+  String get associatedEmail => 'Adreça de correu electrònic associada';
 
   @override
-  String get emailVerified => 'Vérifiée';
+  String get emailVerified => 'Verificada';
 
   @override
-  String get emailNotVerified => 'Non vérifiée';
+  String get emailNotVerified => 'No verificada';
 
   @override
-  String get sendCode => 'Envoyer le code';
+  String get sendCode => 'Envia el codi';
 
   @override
-  String get loginWithEmail => 'Se connecter par e-mail';
+  String get loginWithEmail => 'Inicia sessió amb correu electrònic';
 
   @override
-  String get loginWithPhone => 'Se connecter avec un numéro';
+  String get loginWithPhone => 'Inicia sessió amb número de telèfon';
 
   @override
-  String get enterVerificationCode => 'Entrez le code de vérification';
+  String get enterVerificationCode => 'Introdueix el codi de verificació';
 
   @override
   String get rateAppTitle => 'T\'agrada Daytalia?';
@@ -1554,4 +1553,609 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get rateAppNever => 'No tornis a mostrar';
+
+  @override
+  String get updateAvailableTitle => 'Actualització disponible';
+
+  @override
+  String updateAvailableMessage(String version) {
+    return 'Hi ha una nova versió ($version) de Daytalia disponible amb novetats i correccions!';
+  }
+
+  @override
+  String get laterBtn => 'Més tard';
+
+  @override
+  String get updateBtn => 'Actualitzar';
+
+  @override
+  String get maintenanceDefaultMessage =>
+      'Daytalia està en manteniment per millorar la teva experiència. Si us plau, espera.';
+
+  @override
+  String get forceUpdateDefaultMessage =>
+      'Hi ha una nova versió de Daytalia disponible! Has d\'actualitzar l\'aplicació per continuar.';
+
+  @override
+  String get latestVersionLabel => 'Última versió';
+
+  @override
+  String get maintenanceInProgressTitle => 'Manteniment en curs';
+
+  @override
+  String get updateRequiredTitle => 'Actualització necessària';
+
+  @override
+  String minVersionRequired(String version) {
+    return 'Versió mínima requerida: $version';
+  }
+
+  @override
+  String get updateNowBtn => 'Actualitzar ara';
+
+  @override
+  String get startupErrorTitle => 'Daytalia no s\'ha pogut iniciar';
+
+  @override
+  String get startupErrorMessage =>
+      'S\'ha produït un error durant la inicialització. Comprova la configuració i els permisos del projecte.';
+
+  @override
+  String get profileLoadError =>
+      'No s\'ha pogut carregar el teu perfil. Comprova la connexió.';
+
+  @override
+  String timeCapsuleSealedUntil(String date) {
+    return 'Càpsula segellada fins al $date!';
+  }
+
+  @override
+  String get timeCapsuleMessageFromPast => 'Missatge del passat';
+
+  @override
+  String timeCapsuleWrittenAndUnlock(String createdDate, String unlockDate) {
+    return 'Escrit el $createdDate • Programat per al $unlockDate';
+  }
+
+  @override
+  String get timeCapsuleDeleteTitle => 'Eliminar la càpsula?';
+
+  @override
+  String get timeCapsuleDeleteConfirm => 'Aquesta acció és irreversible.';
+
+  @override
+  String get timeCapsuleEmptyTitle => 'Cap càpsula del temps';
+
+  @override
+  String get timeCapsuleEmptyDesc =>
+      'Escriu un missatge secret per al teu jo futur. Es mantindrà bloquejat fins a la data que triïs!';
+
+  @override
+  String get timeCapsuleSealFirstBtn => 'Segellar la meva primera càpsula';
+
+  @override
+  String get timeCapsuleOpened => 'Càpsula oberta';
+
+  @override
+  String get timeCapsuleReadyToOpen => 'Llista per obrir!';
+
+  @override
+  String timeCapsuleOpensInDays(String days) {
+    return 'S\'obre en $days dia(es)';
+  }
+
+  @override
+  String timeCapsuleOpeningDateLabel(String date) {
+    return 'Data d\'obertura: $date';
+  }
+
+  @override
+  String get timeCapsuleRereadBtn => 'Rellegir';
+
+  @override
+  String get timeCapsuleOpenBtn => 'Obrir';
+
+  @override
+  String get souvenirLabel => 'Record';
+
+  @override
+  String get qolStatusExcellent => 'Excel·lent';
+
+  @override
+  String get qolStatusGood => 'Bona';
+
+  @override
+  String get qolStatusNormal => 'Normal';
+
+  @override
+  String get qolStatusDifficult => 'Difícil';
+
+  @override
+  String get qolStatusVeryDifficult => 'Molt difícil';
+
+  @override
+  String get enter6DigitEmailCode =>
+      'Introdueix el codi de 6 dígits rebut per correu.';
+
+  @override
+  String get pleaseEnterEmailCode => 'Introdueix el codi rebut per correu.';
+
+  @override
+  String get phoneUpdatedWelcome =>
+      'Número actualitzat correctament! Benvingut.';
+
+  @override
+  String get accountSecurityTitle => 'Seguretat del compte';
+
+  @override
+  String get writeToSupportBtn => 'Escriure al suport';
+
+  @override
+  String get enterEmailForLoginCode =>
+      'Introdueix el correu associat al teu compte per rebre un codi d\'accés.';
+
+  @override
+  String get emailAddressLabel => 'Correu electrònic';
+
+  @override
+  String get codeReceivedByEmailTitle => 'Codi rebut per correu';
+
+  @override
+  String enter6DigitCodeSentTo(String email) {
+    return 'Introdueix el codi de 6 dígits enviat a $email';
+  }
+
+  @override
+  String get identityVerificationTitle => 'Verificació d\'identitat';
+
+  @override
+  String confirmSignupInfoToTransfer(String phone) {
+    return 'Per transferir el compte al nou número ($phone), confirma les teves dades de registre.';
+  }
+
+  @override
+  String get fullNameLabel => 'Nom i Cognoms';
+
+  @override
+  String get pleaseEnterFullName => 'Introdueix el teu nom i cognoms';
+
+  @override
+  String get usernamePseudoLabel => 'Nom d\'usuari';
+
+  @override
+  String get pleaseEnterUsername => 'Introdueix el teu nom d\'usuari';
+
+  @override
+  String get birthDateLabel => 'Data de naixement';
+
+  @override
+  String get pleaseChooseBirthDate => 'Tria la teva data de naixement';
+
+  @override
+  String codeSentToEmail(String email) {
+    return 'Codi enviat a $email';
+  }
+
+  @override
+  String get sixDigitCodeHint => 'Codi de 6 dígits';
+
+  @override
+  String get sixDigitCodeRequired => 'Codi de 6 dígits obligatori';
+
+  @override
+  String get deviceFingerprintCheckInProgress =>
+      'Verificació de seguretat per empremta del dispositiu en curs.';
+
+  @override
+  String get validatePhoneChangeBtn => 'Confirmar canvi de número';
+
+  @override
+  String get unlimitedAnalysis => 'Anàlisi il·limitada';
+
+  @override
+  String republishedFrom(String name) {
+    return 'Republicat de $name';
+  }
+
+  @override
+  String get elementsExtraction => 'Extracció d\'elements';
+
+  @override
+  String get republishSouvenirTitle => 'Republicar un record';
+
+  @override
+  String get writeSouvenirTitle => 'Escriure un record';
+
+  @override
+  String get editSouvenirTitle => 'Editar record';
+
+  @override
+  String get pleaseDescribeSouvenir => 'Descriu el teu record.';
+
+  @override
+  String get noPhotosAdded => 'Cap foto afegida.';
+
+  @override
+  String get journeeLabel => 'Dia';
+
+  @override
+  String get emotionRelaxed => 'Relaxat';
+
+  @override
+  String get emotionTired => 'Cansat';
+
+  @override
+  String get emotionAngry => 'Enfadat';
+
+  @override
+  String get emotionHappy => 'Content';
+
+  @override
+  String get emotionJoyful => 'Feliç';
+
+  @override
+  String get emotionNeutral => 'Neutre';
+
+  @override
+  String get emotionCool => 'Genial';
+
+  @override
+  String get emotionSad => 'Trist';
+
+  @override
+  String get emotionSurprised => 'Sorprès';
+
+  @override
+  String get emotionWow => 'Uau';
+
+  @override
+  String get emotionFestive => 'Festiu';
+
+  @override
+  String get emotionMeh => 'Indiferent';
+
+  @override
+  String get unlimitedAutobiography => 'Autobiografia il·limitada';
+
+  @override
+  String get fromMyPostsOption =>
+      'Des de les meves publicacions (records/dies)';
+
+  @override
+  String subthemesCount(String count) {
+    return '$count subtema(es)';
+  }
+
+  @override
+  String chapterSavedSuccess(String num) {
+    return 'Capítol $num desat!';
+  }
+
+  @override
+  String get generatingInProgress => 'Generant…';
+
+  @override
+  String get completingInProgress => 'Completant…';
+
+  @override
+  String get rewritingInProgress => 'Reescrivint…';
+
+  @override
+  String get chapterNotGeneratedYet =>
+      'Aquest capítol encara no s\'ha generat.';
+
+  @override
+  String selectionPrefix(String text) {
+    return 'Selecció: \"$text\"';
+  }
+
+  @override
+  String get manageAiBtn => 'Gestionar / IA';
+
+  @override
+  String get editYourChapterHint => 'Edita el teu capítol…';
+
+  @override
+  String get customInstructionOptional =>
+      'Instrucció personalitzada (opcional)';
+
+  @override
+  String get addContentBeforeGenerating =>
+      'Afegeix primer dies o records (o una instrucció) abans de generar aquest capítol.';
+
+  @override
+  String get aiEmptyResponse => 'La resposta generada per la IA és buida.';
+
+  @override
+  String vipFeatureRequiredDesc(String feature) {
+    return 'La funció \'$feature\' està reservada per a membres VIP. Passa a premium per gaudir-ne!';
+  }
+
+  @override
+  String get myJourneesTitle => 'Els Meus Dies';
+
+  @override
+  String get postTodayToAppearGlobal =>
+      'Publica el teu dia d\'avui perquè aparegui al feed mundial.';
+
+  @override
+  String get confirmDayForSimilar =>
+      'Confirma primer el teu dia per activar la cerca de similars.';
+
+  @override
+  String get userNotFound => 'Usuari no trobat.';
+
+  @override
+  String get userProfileNotFound => 'Perfil d\'usuari no trobat.';
+
+  @override
+  String get unableToGenerateFullAnalysis =>
+      'No s\'ha pogut generar una anàlisi completa.';
+
+  @override
+  String aiConnectionError(String error) {
+    return 'Error de connexió amb la IA: $error';
+  }
+
+  @override
+  String get tapOutsideOrCancel =>
+      'Toca fora o fes clic a Cancel·lar per sortir.';
+
+  @override
+  String failurePrefix(String error) {
+    return 'Error: $error';
+  }
+
+  @override
+  String get journeeNotFound => 'Dia no trobat (potser eliminat).';
+
+  @override
+  String get souvenirNotFound => 'Record no trobat (potser eliminat).';
+
+  @override
+  String get viewDetail => 'Veure detall';
+
+  @override
+  String get replacePin => 'Substituir pin';
+
+  @override
+  String get unpin => 'Desfixar';
+
+  @override
+  String get shapeSquare => 'Quadrat';
+
+  @override
+  String get shapeStar => 'Estrella';
+
+  @override
+  String get customizePin => 'Personalitzar pin';
+
+  @override
+  String get purchasesRestoredSuccess => 'Compres restaurades correctament! ✨';
+
+  @override
+  String get noActiveSubscriptionToRestore =>
+      'No s\'ha trobat cap subscripció activa per restaurar.';
+
+  @override
+  String get welcomeVipMember => 'Felicitats! Ara ets membre VIP ✨';
+
+  @override
+  String purchaseCancelledOrError(String error) {
+    return 'Compra cancel·lada o error: $error';
+  }
+
+  @override
+  String get aiBasedOnFeeling => 'IA basada en els meus sentiments';
+
+  @override
+  String get aiBasedOnDayQuality => 'IA basada en la qualitat del meu dia';
+
+  @override
+  String get aiPreferenceUpdated => 'Preferència d\'IA actualitzada!';
+
+  @override
+  String get animBouncyDefault => 'Rebot (Per defecte)';
+
+  @override
+  String get shapeSquareDefault => 'Quadrat (Per defecte)';
+
+  @override
+  String get shapeStarVip => 'Estrella (VIP)';
+
+  @override
+  String get sizeNormalDefault => 'Normal (Per defecte)';
+
+  @override
+  String get sizeVerySmallVip => 'Molt petit (VIP)';
+
+  @override
+  String get sizeNormalShortDefault => 'Normal (Per defecte)';
+
+  @override
+  String get journeesLabel => 'Dies';
+
+  @override
+  String get forJournees => 'Pels Dies';
+
+  @override
+  String get ignoreLocalJourneeColors =>
+      'Ignora els colors locals definits als dies';
+
+  @override
+  String get ignoreLocalSouvenirColors =>
+      'Ignora els colors locals definits als records';
+
+  @override
+  String get notifFriendsAccepted => 'Amics que m\'han acceptat';
+
+  @override
+  String get notifReactionsOnPosts => 'Reaccions a les meves publicacions';
+
+  @override
+  String get notifMemoriesThisDay => 'Records (En aquest dia)';
+
+  @override
+  String get prefsAndThemeApplied =>
+      'Preferències i tema aplicats a l\'instant!';
+
+  @override
+  String saveFailedPrefix(String error) {
+    return 'Error en desar: $error';
+  }
+
+  @override
+  String logoutFailedPrefix(String error) {
+    return 'Error en tancar sessió: $error';
+  }
+
+  @override
+  String get reauthBeforeDeleteAccount =>
+      'Per seguretat, torna a iniciar sessió abans d\'eliminar el compte.';
+
+  @override
+  String get usernameMinLength =>
+      'El nom d\'usuari ha de tenir almenys 3 caràcters.';
+
+  @override
+  String get usernameUpdatedSuccess => 'Nom d\'usuari actualitzat!';
+
+  @override
+  String get passwordMinLength => 'Calen almenys 6 caràcters.';
+
+  @override
+  String get passwordUpdatedSuccess => 'Contrasenya actualitzada!';
+
+  @override
+  String get verificationCodeWillBeSent =>
+      'S\'enviarà un codi de verificació per correu per validar aquesta adreça.';
+
+  @override
+  String enter6DigitCodeSentToEmail(String email) {
+    return 'Introdueix el codi de 6 dígits enviat a $email';
+  }
+
+  @override
+  String get verificationCodeLabel => 'Codi de verificació';
+
+  @override
+  String get emailVerifiedAndLinked => 'Correu verificat i associat!';
+
+  @override
+  String get settingsTitle => 'Configuració';
+
+  @override
+  String dataLoadingError(String error) {
+    return 'Error en carregar les dades: $error';
+  }
+
+  @override
+  String get noAssociatedEmail => 'Cap correu associat';
+
+  @override
+  String get annualBillingCancelAnytime =>
+      'Facturació anual, cancel·lable en qualsevol moment';
+
+  @override
+  String get noCommitmentCancelAnytime =>
+      'Sense compromís, cancel·lable en qualsevol moment';
+
+  @override
+  String get vipBenefitBestAi =>
+      'Accés al millor model d\'IA per a la teva autobiografia.';
+
+  @override
+  String get vipBenefitUnlimitedQol =>
+      'Anàlisi d\'IA il·limitada de la teva qualitat de vida.';
+
+  @override
+  String get vipBenefitInstantAutobio =>
+      'Generació d\'autobiografia sense temps d\'espera.';
+
+  @override
+  String get vipBenefitCustomAdvice =>
+      'Consells personalitzats d\'IA per a cada dia.';
+
+  @override
+  String get vipBenefitVoiceStructuring =>
+      'Dictat per veu intel·ligent amb estructuració d\'IA.';
+
+  @override
+  String get vipBenefitAutoSouvenir =>
+      'Desament automàtic dels teus dies com a records.';
+
+  @override
+  String get vipBenefitUnlimitedSouvenirAnalysis =>
+      'Extracció i anàlisi il·limitada dels teus records.';
+
+  @override
+  String get vipBenefitSimilarDays => 'Cerca de dies similars.';
+
+  @override
+  String get vipBenefitExclusiveThemes =>
+      'Temes, colors, targetes i emojis exclusius.';
+
+  @override
+  String get privacyLabel => 'Privacitat';
+
+  @override
+  String get subscriptionAutoRenewNote =>
+      'La subscripció es renova automàticament segons les condicions de la botiga. Cancel·lable en qualsevol moment.';
+
+  @override
+  String get manageSubscription => 'Gestionar la meva subscripció';
+
+  @override
+  String get shapeRound => 'Rodó';
+
+  @override
+  String get shapeRectangle => 'Rectangle';
+
+  @override
+  String get shapeHeart => 'Cor';
+
+  @override
+  String get animRotation => 'Rotació';
+
+  @override
+  String get animFade => 'Esvaïment';
+
+  @override
+  String get animFloatingVip => 'Flotant (VIP)';
+
+  @override
+  String get animPulseVip => 'Pulsació (VIP)';
+
+  @override
+  String get speedSlow => 'Lenta';
+
+  @override
+  String get speedFast => 'Ràpida';
+
+  @override
+  String get sizeSmallVip => 'Petit (VIP)';
+
+  @override
+  String get sizeLargeVip => 'Gran (VIP)';
+
+  @override
+  String get forSouvenirs => 'Pels Records';
+
+  @override
+  String get notifPopularPosts => 'Publicacions populars d\'amics';
+
+  @override
+  String get notifFriendRecommendations => 'Recomanacions d\'amics';
+
+  @override
+  String get customizeAppearance => 'Personalitzar aparença';
+
+  @override
+  String get annualSubscription => 'Subscripció Anual';
+
+  @override
+  String get monthlySubscription => 'Subscripció Mensual';
+
+  @override
+  String get restorePurchases => 'Restaurar compres';
 }

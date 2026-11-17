@@ -1270,7 +1270,11 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          memory['type'] == 'journee' ? 'Journée' : 'Souvenir',
+                          memory['type'] == 'journee'
+                              ? (AppLocalizations.of(context)?.journeeLabel ??
+                                  'Journée')
+                              : (AppLocalizations.of(context)?.souvenirLabel ??
+                                  'Souvenir'),
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -1367,7 +1371,15 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
                             ),
                             const SizedBox(width: 5),
                             Text(
-                              memory['estPublic'] ? 'Public' : 'Privé',
+                              memory['estPublic']
+                                  ? (AppLocalizations.of(
+                                        context,
+                                      )?.publicLabel ??
+                                      'Public')
+                                  : (AppLocalizations.of(
+                                        context,
+                                      )?.privateLabel ??
+                                      'Privé'),
                               style: TextStyle(
                                 color:
                                     memory['estPublic']
@@ -1557,7 +1569,10 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
                                       if (context.mounted) {
                                         showVipPromotionPopup(
                                           context,
-                                          "Journées Similaires",
+                                          AppLocalizations.of(
+                                                context,
+                                              )?.similarJourneesTitle ??
+                                              "Journées Similaires",
                                         );
                                       }
                                       return;
@@ -2067,19 +2082,20 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
 
   Widget _getQualiteChip(String qualite) {
     Color chipColor;
+    final l10n = AppLocalizations.of(context);
     String qualiteLabel;
     switch (qualite) {
       case 'nostalgie':
         chipColor = Colors.purple;
-        qualiteLabel = 'Nostalgie';
+        qualiteLabel = l10n?.qualiteNostalgie ?? 'Nostalgie';
         break;
       case 'jamaisOublie':
         chipColor = Colors.blue;
-        qualiteLabel = 'Jamais Oublié';
+        qualiteLabel = l10n?.qualiteJamaisOublie ?? 'Jamais Oublié';
         break;
       case 'bonheur':
         chipColor = Colors.green;
-        qualiteLabel = 'Bonheur';
+        qualiteLabel = l10n?.qualiteBonheur ?? 'Bonheur';
         break;
       default:
         chipColor = Colors.grey;

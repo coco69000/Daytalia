@@ -220,7 +220,10 @@ class _SouvenirPageState extends State<SouvenirPage> {
                 ),
                 ElevatedButton(
                   onPressed: () {
-                    showVipPromotionPopup(context, "Analyse illimitée");
+                    showVipPromotionPopup(
+                      context,
+                      AppLocalizations.of(context)?.unlimitedAnalysis ?? "Analyse illimitée",
+                    );
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.amber.shade700,
@@ -534,8 +537,11 @@ class _SouvenirPageState extends State<SouvenirPage> {
                 SnackBar(
                   content: Text(AppLocalizations.of(context)?.dailyLimitExtractionVipPrompt ?? 'Limite quotidienne atteinte pour l\'extraction d\'éléments. Devenez VIP pour un accès illimité !'),
                   action: SnackBarAction(
-                    label: 'Devenir VIP',
-                    onPressed: () => showVipPromotionPopup(context, "Extraction d'éléments"),
+                    label: AppLocalizations.of(context)?.becomeVipBtn ?? 'Devenir VIP',
+                    onPressed: () => showVipPromotionPopup(
+                      context,
+                      AppLocalizations.of(context)?.elementsExtraction ?? "Extraction d'éléments",
+                    ),
                   ),
                 ),
               );
@@ -901,8 +907,10 @@ Texte à analyser : $texte''',
             appBar: AppBar(
               title: Text(
                 _isRepublishing
-                    ? 'Republier un Souvenir'
-                    : (widget.souvenirToEdit == null ? 'Écrire un Souvenir' : 'Modifier le Souvenir'),
+                    ? (AppLocalizations.of(context)?.republishSouvenirTitle ?? 'Republier un Souvenir')
+                    : (widget.souvenirToEdit == null
+                        ? (AppLocalizations.of(context)?.writeSouvenirTitle ?? 'Écrire un Souvenir')
+                        : (AppLocalizations.of(context)?.editSouvenirTitle ?? 'Modifier le Souvenir')),
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               elevation: 1,
@@ -927,7 +935,7 @@ Texte à analyser : $texte''',
                           key: _textFieldKey,
                           controller: _souvenirController,
                           decoration: InputDecoration(
-                            labelText: "Que s'est-il passé ?",
+                            labelText: AppLocalizations.of(context)?.whatHappenedLabel ?? "Que s'est-il passé ?",
                             labelStyle: TextStyle(color: isDarkMode ? Colors.white70 : Colors.grey.shade600),
                             hintText: AppLocalizations.of(context)?.describePreciousMomentHint ?? "Décrivez ce moment précieux (tapez @ pour mentionner)...",
                             hintStyle: TextStyle(color: isDarkMode ? Colors.white38 : Colors.grey.shade400),
@@ -937,7 +945,7 @@ Texte à analyser : $texte''',
                           maxLines: 6,
                           validator: (value) {
                             if (value == null || value.trim().isEmpty) {
-                              return 'Veuillez décrire votre souvenir.';
+                              return AppLocalizations.of(context)?.pleaseDescribeSouvenir ?? 'Veuillez décrire votre souvenir.';
                             }
                             return null;
                           },
@@ -1092,7 +1100,9 @@ Texte à analyser : $texte''',
             ),
             const Spacer(),
             Text(
-              _isPublic ? 'Public' : 'Privé',
+              _isPublic
+                  ? (AppLocalizations.of(context)?.publicLabel ?? 'Public')
+                  : (AppLocalizations.of(context)?.privateLabel ?? 'Privé'),
               style: TextStyle(color: isDarkMode ? Colors.white : Colors.black),
             ),
             Switch(
@@ -1116,15 +1126,15 @@ Texte à analyser : $texte''',
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              "Photos du souvenir",
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            Text(
+              AppLocalizations.of(context)?.souvenirPhotosLabel ?? "Photos du souvenir",
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
             if (_displayImages.isEmpty)
               Center(
                 child: Text(
-                  "Aucune photo ajoutée.",
+                  AppLocalizations.of(context)?.noPhotosAdded ?? "Aucune photo ajoutée.",
                   style: TextStyle(color: isDarkMode ? Colors.white70 : Colors.grey.shade600),
                 ),
               )

@@ -1501,38 +1501,37 @@ class AppLocalizationsLv extends AppLocalizations {
   String get checkValidation => 'Pārbaudīt apstiprinājumu';
 
   @override
-  String get changePassword => 'Changer de mot de passe';
+  String get changePassword => 'Mainīt paroli';
 
   @override
-  String get newPassword => 'Nouveau mot de passe';
+  String get newPassword => 'Jaunā parole';
 
   @override
-  String get changeUsername =>
-      'Changer de nom d\'utilisateur (1 fois par mois)';
+  String get changeUsername => 'Mainīt lietotājvārdu (reizi mēnesī)';
 
   @override
-  String get newUsername => 'Nouveau pseudo';
+  String get newUsername => 'Jaunais lietotājvārds';
 
   @override
-  String get associatedEmail => 'Adresse e-mail associée';
+  String get associatedEmail => 'Saistītā e-pasta adrese';
 
   @override
-  String get emailVerified => 'Vérifiée';
+  String get emailVerified => 'Apstiprināts';
 
   @override
-  String get emailNotVerified => 'Non vérifiée';
+  String get emailNotVerified => 'Nav apstiprināts';
 
   @override
-  String get sendCode => 'Envoyer le code';
+  String get sendCode => 'Nosūtīt kodu';
 
   @override
-  String get loginWithEmail => 'Se connecter par e-mail';
+  String get loginWithEmail => 'Pieslēgties ar e-pastu';
 
   @override
-  String get loginWithPhone => 'Se connecter avec un numéro';
+  String get loginWithPhone => 'Pieslēgties ar tālruņa numuru';
 
   @override
-  String get enterVerificationCode => 'Entrez le code de vérification';
+  String get enterVerificationCode => 'Ievadiet apstiprinājuma kodu';
 
   @override
   String get rateAppTitle => 'Vai jums patīk Daytalia?';
@@ -1546,4 +1545,603 @@ class AppLocalizationsLv extends AppLocalizations {
 
   @override
   String get rateAppNever => 'Vairs nerādīt';
+
+  @override
+  String get updateAvailableTitle => 'Pieejams atjauninājums';
+
+  @override
+  String updateAvailableMessage(String version) {
+    return 'Ir pieejama jauna Daytalia versija ($version) ar jaunumiem un labojumiem!';
+  }
+
+  @override
+  String get laterBtn => 'Vēlāk';
+
+  @override
+  String get updateBtn => 'Atjaunināt';
+
+  @override
+  String get maintenanceDefaultMessage =>
+      'Daytalia pašlaik tiek veikta apkope, lai uzlabotu jūsu pieredzi. Lūdzu, uzgaidiet.';
+
+  @override
+  String get forceUpdateDefaultMessage =>
+      'Ir pieejama jauna Daytalia versija! Lai turpinātu, lietotne ir jāatjaunina.';
+
+  @override
+  String get latestVersionLabel => 'Jaunākā versija';
+
+  @override
+  String get maintenanceInProgressTitle => 'Notiek apkope';
+
+  @override
+  String get updateRequiredTitle => 'Nepieciešams atjauninājums';
+
+  @override
+  String minVersionRequired(String version) {
+    return 'Minimālā nepieciešamā versija: $version';
+  }
+
+  @override
+  String get updateNowBtn => 'Atjaunināt tagad';
+
+  @override
+  String get startupErrorTitle => 'Daytalia nevarēja palaist';
+
+  @override
+  String get startupErrorMessage =>
+      'Inicializācijas laikā radās kļūda. Pārbaudiet projekta konfigurāciju un atļaujas.';
+
+  @override
+  String get profileLoadError =>
+      'Neizdevās ielādēt profilu. Pārbaudiet savienojumu.';
+
+  @override
+  String timeCapsuleSealedUntil(String date) {
+    return 'Kapsula aizzīmogota līdz $date!';
+  }
+
+  @override
+  String get timeCapsuleMessageFromPast => 'Ziņa no pagātnes';
+
+  @override
+  String timeCapsuleWrittenAndUnlock(String createdDate, String unlockDate) {
+    return 'Uzrakstīts $createdDate • Plānots $unlockDate';
+  }
+
+  @override
+  String get timeCapsuleDeleteTitle => 'Dzēst kapsulu?';
+
+  @override
+  String get timeCapsuleDeleteConfirm => 'Šī darbība ir neatgriezeniska.';
+
+  @override
+  String get timeCapsuleEmptyTitle => 'Nav laika kapsulu';
+
+  @override
+  String get timeCapsuleEmptyDesc =>
+      'Uzrakstiet slepenu ziņu savam nākotnes es. Tā paliks bloķēta līdz izvēlētajam datumam!';
+
+  @override
+  String get timeCapsuleSealFirstBtn => 'Aizzīmogot manu pirmo kapsulu';
+
+  @override
+  String get timeCapsuleOpened => 'Kapsula atvērta';
+
+  @override
+  String get timeCapsuleReadyToOpen => 'Gatava atvēršanai!';
+
+  @override
+  String timeCapsuleOpensInDays(String days) {
+    return 'Atvērsies pēc $days dienas(-ām)';
+  }
+
+  @override
+  String timeCapsuleOpeningDateLabel(String date) {
+    return 'Atvēršanas datums: $date';
+  }
+
+  @override
+  String get timeCapsuleRereadBtn => 'Pārlasīt';
+
+  @override
+  String get timeCapsuleOpenBtn => 'Atvērt';
+
+  @override
+  String get souvenirLabel => 'Atmiņa';
+
+  @override
+  String get qolStatusExcellent => 'Lieliski';
+
+  @override
+  String get qolStatusGood => 'Labi';
+
+  @override
+  String get qolStatusNormal => 'Normāli';
+
+  @override
+  String get qolStatusDifficult => 'Grūti';
+
+  @override
+  String get qolStatusVeryDifficult => 'Ļoti grūti';
+
+  @override
+  String get enter6DigitEmailCode =>
+      'Ievadiet 6 ciparu kodu, kas saņemts e-pastā.';
+
+  @override
+  String get pleaseEnterEmailCode => 'Lūdzu, ievadiet e-pastā saņemto kodu.';
+
+  @override
+  String get phoneUpdatedWelcome =>
+      'Numurs veiksmīgi atjaunināts! Laipni lūdzam.';
+
+  @override
+  String get accountSecurityTitle => 'Konta drošība';
+
+  @override
+  String get writeToSupportBtn => 'Rakstīt atbalstam';
+
+  @override
+  String get enterEmailForLoginCode =>
+      'Ievadiet ar kontu saistīto e-pasta adresi, lai saņemtu pieteikšanās kodu.';
+
+  @override
+  String get emailAddressLabel => 'E-pasta adrese';
+
+  @override
+  String get codeReceivedByEmailTitle => 'E-pastā saņemtais kods';
+
+  @override
+  String enter6DigitCodeSentTo(String email) {
+    return 'Ievadiet 6 ciparu kodu, kas nosūtīts uz $email';
+  }
+
+  @override
+  String get identityVerificationTitle => 'Identitātes pārbaude';
+
+  @override
+  String confirmSignupInfoToTransfer(String phone) {
+    return 'Lai pārsūtītu kontu uz jauno numuru ($phone), apstipriniet reģistrācijas datus.';
+  }
+
+  @override
+  String get fullNameLabel => 'Vārds un uzvārds';
+
+  @override
+  String get pleaseEnterFullName => 'Ievadiet savu vārdu un uzvārdu';
+
+  @override
+  String get usernamePseudoLabel => 'Lietotājvārds';
+
+  @override
+  String get pleaseEnterUsername => 'Ievadiet savu lietotājvārdu';
+
+  @override
+  String get birthDateLabel => 'Dzimšanas datums';
+
+  @override
+  String get pleaseChooseBirthDate => 'Izvēlieties dzimšanas datumu';
+
+  @override
+  String codeSentToEmail(String email) {
+    return 'Kods nosūtīts uz $email';
+  }
+
+  @override
+  String get sixDigitCodeHint => '6 ciparu kods';
+
+  @override
+  String get sixDigitCodeRequired => 'Nepieciešams 6 ciparu kods';
+
+  @override
+  String get deviceFingerprintCheckInProgress =>
+      'Notiek ierīces pirkstu nospieduma drošības pārbaude.';
+
+  @override
+  String get validatePhoneChangeBtn => 'Apstiprināt numura maiņu';
+
+  @override
+  String get unlimitedAnalysis => 'Neierobežota analīze';
+
+  @override
+  String republishedFrom(String name) {
+    return 'Atkārtoti publicēts no $name';
+  }
+
+  @override
+  String get elementsExtraction => 'Elementu izvilkšana';
+
+  @override
+  String get republishSouvenirTitle => 'Atkārtoti publicēt atmiņu';
+
+  @override
+  String get writeSouvenirTitle => 'Uzrakstīt atmiņu';
+
+  @override
+  String get editSouvenirTitle => 'Rediģēt atmiņu';
+
+  @override
+  String get pleaseDescribeSouvenir => 'Lūdzu, aprakstiet savu atmiņu.';
+
+  @override
+  String get noPhotosAdded => 'Nav pievienotu fotoattēlu.';
+
+  @override
+  String get journeeLabel => 'Diena';
+
+  @override
+  String get emotionRelaxed => 'Atslābinājies';
+
+  @override
+  String get emotionTired => 'Noguris';
+
+  @override
+  String get emotionAngry => 'Dusmīgs';
+
+  @override
+  String get emotionHappy => 'Apmierināts';
+
+  @override
+  String get emotionJoyful => 'Laimīgs';
+
+  @override
+  String get emotionNeutral => 'Neitrāls';
+
+  @override
+  String get emotionCool => 'Forši';
+
+  @override
+  String get emotionSad => 'Skumjš';
+
+  @override
+  String get emotionSurprised => 'Pārsteigts';
+
+  @override
+  String get emotionWow => 'Vau';
+
+  @override
+  String get emotionFestive => 'Svētku';
+
+  @override
+  String get emotionMeh => 'Tā nekas';
+
+  @override
+  String get unlimitedAutobiography => 'Neierobežota autobiogrāfija';
+
+  @override
+  String get fromMyPostsOption => 'No maniem ierakstiem (atmiņas/dienas)';
+
+  @override
+  String subthemesCount(String count) {
+    return '$count apakštēma(-as)';
+  }
+
+  @override
+  String chapterSavedSuccess(String num) {
+    return 'Nodaļa $num saglabāta!';
+  }
+
+  @override
+  String get generatingInProgress => 'Ģenerē…';
+
+  @override
+  String get completingInProgress => 'Papildina…';
+
+  @override
+  String get rewritingInProgress => 'Pārraksta…';
+
+  @override
+  String get chapterNotGeneratedYet => 'Šī nodaļa vēl nav izveidota.';
+
+  @override
+  String selectionPrefix(String text) {
+    return 'Atlase: \"$text\"';
+  }
+
+  @override
+  String get manageAiBtn => 'Pārvaldīt / AI';
+
+  @override
+  String get editYourChapterHint => 'Rediģējiet savu nodaļu…';
+
+  @override
+  String get customInstructionOptional => 'Pielāgota instrukcija (neobligāti)';
+
+  @override
+  String get addContentBeforeGenerating =>
+      'Vispirms pievienojiet dienas vai atmiņas (vai instrukciju), pirms ģenerējat šo nodaļu.';
+
+  @override
+  String get aiEmptyResponse => 'AI atbilde ir tukša.';
+
+  @override
+  String vipFeatureRequiredDesc(String feature) {
+    return 'Funkcija \'$feature\' ir paredzēta VIP dalībniekiem. Pārejiet uz premium!';
+  }
+
+  @override
+  String get myJourneesTitle => 'Manas Dienas';
+
+  @override
+  String get postTodayToAppearGlobal =>
+      'Publicējiet šodienu, lai tā parādītos globālajā plūsmā.';
+
+  @override
+  String get confirmDayForSimilar =>
+      'Vispirms apstipriniet savu dienu, lai meklētu līdzīgas dienas.';
+
+  @override
+  String get userNotFound => 'Lietotājs nav atrasts.';
+
+  @override
+  String get userProfileNotFound => 'Lietotāja profils nav atrasts.';
+
+  @override
+  String get unableToGenerateFullAnalysis => 'Nevarēja izveidot pilnu analīzi.';
+
+  @override
+  String aiConnectionError(String error) {
+    return 'AI savienojuma kļūda: $error';
+  }
+
+  @override
+  String get tapOutsideOrCancel =>
+      'Pieskarieties ārpusē vai noklikšķiniet Atcelt, lai aizvērtu.';
+
+  @override
+  String failurePrefix(String error) {
+    return 'Kļūda: $error';
+  }
+
+  @override
+  String get journeeNotFound => 'Diena nav atrasta (varbūt dzēsta).';
+
+  @override
+  String get souvenirNotFound => 'Atmiņa nav atrasta (varbūt dzēsta).';
+
+  @override
+  String get viewDetail => 'Skatīt detaļas';
+
+  @override
+  String get replacePin => 'Aizstāt piespraudi';
+
+  @override
+  String get unpin => 'Atspraust';
+
+  @override
+  String get shapeSquare => 'Kvadrāts';
+
+  @override
+  String get shapeStar => 'Zvaigzne';
+
+  @override
+  String get customizePin => 'Pielāgot piespraudi';
+
+  @override
+  String get purchasesRestoredSuccess => 'Pirkumi veiksmīgi atjaunoti! ✨';
+
+  @override
+  String get noActiveSubscriptionToRestore =>
+      'Nav atrasts aktīvs abonements atjaunošanai.';
+
+  @override
+  String get welcomeVipMember => 'Apsveicam! Tagad esat VIP dalībnieks ✨';
+
+  @override
+  String purchaseCancelledOrError(String error) {
+    return 'Pirkums atcelts vai kļūda: $error';
+  }
+
+  @override
+  String get aiBasedOnFeeling => 'AI pēc manām sajūtām';
+
+  @override
+  String get aiBasedOnDayQuality => 'AI pēc manas dienas kvalitātes';
+
+  @override
+  String get aiPreferenceUpdated => 'AI iestatījums atjaunināts!';
+
+  @override
+  String get animBouncyDefault => 'Lēkājošs (Noklusējums)';
+
+  @override
+  String get shapeSquareDefault => 'Kvadrāts (Noklusējums)';
+
+  @override
+  String get shapeStarVip => 'Zvaigzne (VIP)';
+
+  @override
+  String get sizeNormalDefault => 'Normāls (Noklusējums)';
+
+  @override
+  String get sizeVerySmallVip => 'Ļoti mazs (VIP)';
+
+  @override
+  String get sizeNormalShortDefault => 'Normāls (Noklusējums)';
+
+  @override
+  String get journeesLabel => 'Dienas';
+
+  @override
+  String get forJournees => 'Dienām';
+
+  @override
+  String get ignoreLocalJourneeColors =>
+      'Ignorē dienās iestatītās vietējās krāsas';
+
+  @override
+  String get ignoreLocalSouvenirColors =>
+      'Ignorē atmiņās iestatītās vietējās krāsas';
+
+  @override
+  String get notifFriendsAccepted => 'Draugi, kuri mani pieņēma';
+
+  @override
+  String get notifReactionsOnPosts => 'Reakcijas uz maniem ierakstiem';
+
+  @override
+  String get notifMemoriesThisDay => 'Atmiņas (Šajā dienā)';
+
+  @override
+  String get prefsAndThemeApplied => 'Iestatījumi un motīvs piemēroti uzreiz!';
+
+  @override
+  String saveFailedPrefix(String error) {
+    return 'Saglabāšana neizdevās: $error';
+  }
+
+  @override
+  String logoutFailedPrefix(String error) {
+    return 'Izrakstīšanās neizdevās: $error';
+  }
+
+  @override
+  String get reauthBeforeDeleteAccount =>
+      'Drošības apsvērumu dēļ pirms konta dzēšanas piesakieties vēlreiz.';
+
+  @override
+  String get usernameMinLength => 'Lietotājvārdam jābūt vismaz 3 rakstzīmēm.';
+
+  @override
+  String get usernameUpdatedSuccess => 'Lietotājvārds atjaunināts!';
+
+  @override
+  String get passwordMinLength => 'Nepieciešamas vismaz 6 rakstzīmes.';
+
+  @override
+  String get passwordUpdatedSuccess => 'Parole atjaunināta!';
+
+  @override
+  String get verificationCodeWillBeSent =>
+      'Lai apstiprinātu šo adresi, e-pastā tiks nosūtīts verifikācijas kods.';
+
+  @override
+  String enter6DigitCodeSentToEmail(String email) {
+    return 'Ievadiet 6 ciparu kodu, kas nosūtīts uz $email';
+  }
+
+  @override
+  String get verificationCodeLabel => 'Verifikācijas kods';
+
+  @override
+  String get emailVerifiedAndLinked =>
+      'E-pasta adrese apstiprināta un piesaistīta!';
+
+  @override
+  String get settingsTitle => 'Iestatījumi';
+
+  @override
+  String dataLoadingError(String error) {
+    return 'Datu ielādes kļūda: $error';
+  }
+
+  @override
+  String get noAssociatedEmail => 'Nav piesaistīta e-pasta';
+
+  @override
+  String get annualBillingCancelAnytime =>
+      'Ikgadējs rēķins, atcelšana jebkurā laikā';
+
+  @override
+  String get noCommitmentCancelAnytime =>
+      'Bez saistībām, atcelšana jebkurā laikā';
+
+  @override
+  String get vipBenefitBestAi =>
+      'Piekļuve labākajam AI modelim jūsu autobiogrāfijai.';
+
+  @override
+  String get vipBenefitUnlimitedQol =>
+      'Neierobežota dzīves kvalitātes AI analīze.';
+
+  @override
+  String get vipBenefitInstantAutobio =>
+      'Autobiogrāfijas izveide bez gaidīšanas.';
+
+  @override
+  String get vipBenefitCustomAdvice => 'Personalizēti AI padomi katrai dienai.';
+
+  @override
+  String get vipBenefitVoiceStructuring =>
+      'Vieda balss diktēšana ar AI strukturēšanu.';
+
+  @override
+  String get vipBenefitAutoSouvenir =>
+      'Automātiska dienu saglabāšana kā atmiņas.';
+
+  @override
+  String get vipBenefitUnlimitedSouvenirAnalysis =>
+      'Neierobežota atmiņu izvilkšana un analīze.';
+
+  @override
+  String get vipBenefitSimilarDays => 'Līdzīgu dienu meklēšana.';
+
+  @override
+  String get vipBenefitExclusiveThemes =>
+      'Ekskluzīvi motīvi, krāsas, kartītes un emocijzīmes.';
+
+  @override
+  String get privacyLabel => 'Privātums';
+
+  @override
+  String get subscriptionAutoRenewNote =>
+      'Abonements tiek automātiski atjaunots saskaņā ar veikala noteikumiem. Atcelšana jebkurā laikā.';
+
+  @override
+  String get manageSubscription => 'Pārvaldīt manu abonementu';
+
+  @override
+  String get shapeRound => 'Apaļš';
+
+  @override
+  String get shapeRectangle => 'Taisnstūris';
+
+  @override
+  String get shapeHeart => 'Sirds';
+
+  @override
+  String get animRotation => 'Rotācija';
+
+  @override
+  String get animFade => 'Izbalēšana';
+
+  @override
+  String get animFloatingVip => 'Peldošs (VIP)';
+
+  @override
+  String get animPulseVip => 'Pulsējošs (VIP)';
+
+  @override
+  String get speedSlow => 'Lēns';
+
+  @override
+  String get speedFast => 'Ātrs';
+
+  @override
+  String get sizeSmallVip => 'Mazs (VIP)';
+
+  @override
+  String get sizeLargeVip => 'Liels (VIP)';
+
+  @override
+  String get forSouvenirs => 'Atmiņām';
+
+  @override
+  String get notifPopularPosts => 'Draugu populārie ieraksti';
+
+  @override
+  String get notifFriendRecommendations => 'Draugu ieteikumi';
+
+  @override
+  String get customizeAppearance => 'Pielāgot izskatu';
+
+  @override
+  String get annualSubscription => 'Gada abonements';
+
+  @override
+  String get monthlySubscription => 'Mēneša abonements';
+
+  @override
+  String get restorePurchases => 'Atjaunot pirkumus';
 }

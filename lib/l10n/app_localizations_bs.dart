@@ -1502,38 +1502,37 @@ class AppLocalizationsBs extends AppLocalizations {
   String get checkValidation => 'Provjeri potvrdu';
 
   @override
-  String get changePassword => 'Changer de mot de passe';
+  String get changePassword => 'Promijeni lozinku';
 
   @override
-  String get newPassword => 'Nouveau mot de passe';
+  String get newPassword => 'Nova lozinka';
 
   @override
-  String get changeUsername =>
-      'Changer de nom d\'utilisateur (1 fois par mois)';
+  String get changeUsername => 'Promijeni korisničko ime (jednom mjesečno)';
 
   @override
-  String get newUsername => 'Nouveau pseudo';
+  String get newUsername => 'Novo korisničko ime';
 
   @override
-  String get associatedEmail => 'Adresse e-mail associée';
+  String get associatedEmail => 'Povezana e-mail adresa';
 
   @override
-  String get emailVerified => 'Vérifiée';
+  String get emailVerified => 'Potvrđeno';
 
   @override
-  String get emailNotVerified => 'Non vérifiée';
+  String get emailNotVerified => 'Nije potvrđeno';
 
   @override
-  String get sendCode => 'Envoyer le code';
+  String get sendCode => 'Pošalji kod';
 
   @override
-  String get loginWithEmail => 'Se connecter par e-mail';
+  String get loginWithEmail => 'Prijava putem e-maila';
 
   @override
-  String get loginWithPhone => 'Se connecter avec un numéro';
+  String get loginWithPhone => 'Prijava putem broja telefona';
 
   @override
-  String get enterVerificationCode => 'Entrez le code de vérification';
+  String get enterVerificationCode => 'Unesite verifikacijski kod';
 
   @override
   String get rateAppTitle => 'Sviđa li vam se Daytalia?';
@@ -1547,4 +1546,601 @@ class AppLocalizationsBs extends AppLocalizations {
 
   @override
   String get rateAppNever => 'Ne prikazuj ponovo';
+
+  @override
+  String get updateAvailableTitle => 'Dostupno ažuriranje';
+
+  @override
+  String updateAvailableMessage(String version) {
+    return 'Nova verzija ($version) Daytalia je dostupna sa novostima i ispravkama!';
+  }
+
+  @override
+  String get laterBtn => 'Kasnije';
+
+  @override
+  String get updateBtn => 'Ažuriraj';
+
+  @override
+  String get maintenanceDefaultMessage =>
+      'Daytalia je trenutno na održavanju radi poboljšanja vašeg iskustva. Molimo sačekajte.';
+
+  @override
+  String get forceUpdateDefaultMessage =>
+      'Dostupna je nova verzija Daytalia! Morate ažurirati aplikaciju da biste nastavili.';
+
+  @override
+  String get latestVersionLabel => 'Najnovija verzija';
+
+  @override
+  String get maintenanceInProgressTitle => 'Održavanje u toku';
+
+  @override
+  String get updateRequiredTitle => 'Potrebno ažuriranje';
+
+  @override
+  String minVersionRequired(String version) {
+    return 'Minimalna potrebna verzija: $version';
+  }
+
+  @override
+  String get updateNowBtn => 'Ažuriraj sada';
+
+  @override
+  String get startupErrorTitle => 'Daytalia se nije mogao pokrenuti';
+
+  @override
+  String get startupErrorMessage =>
+      'Došlo je do greške prilikom inicijalizacije. Provjerite konfiguraciju i dozvole projekta.';
+
+  @override
+  String get profileLoadError =>
+      'Nije moguće učitati vaš profil. Provjerite vezu.';
+
+  @override
+  String timeCapsuleSealedUntil(String date) {
+    return 'Kapsula zapečaćena do $date!';
+  }
+
+  @override
+  String get timeCapsuleMessageFromPast => 'Poruka iz prošlosti';
+
+  @override
+  String timeCapsuleWrittenAndUnlock(String createdDate, String unlockDate) {
+    return 'Napisano $createdDate • Zakazano za $unlockDate';
+  }
+
+  @override
+  String get timeCapsuleDeleteTitle => 'Izbrisati kapsulu?';
+
+  @override
+  String get timeCapsuleDeleteConfirm => 'Ova radnja je nepovratna.';
+
+  @override
+  String get timeCapsuleEmptyTitle => 'Nema vremenskih kapsula';
+
+  @override
+  String get timeCapsuleEmptyDesc =>
+      'Napišite tajnu poruku svom budućem ja. Ostat će zaključana do odabranog datuma!';
+
+  @override
+  String get timeCapsuleSealFirstBtn => 'Zapečati prvu kapsulu';
+
+  @override
+  String get timeCapsuleOpened => 'Kapsula otvorena';
+
+  @override
+  String get timeCapsuleReadyToOpen => 'Spremna za otvaranje!';
+
+  @override
+  String timeCapsuleOpensInDays(String days) {
+    return 'Otvara se za $days dan(a)';
+  }
+
+  @override
+  String timeCapsuleOpeningDateLabel(String date) {
+    return 'Datum otvaranja: $date';
+  }
+
+  @override
+  String get timeCapsuleRereadBtn => 'Pročitaj ponovo';
+
+  @override
+  String get timeCapsuleOpenBtn => 'Otvori';
+
+  @override
+  String get souvenirLabel => 'Uspomena';
+
+  @override
+  String get qolStatusExcellent => 'Odlična';
+
+  @override
+  String get qolStatusGood => 'Dobra';
+
+  @override
+  String get qolStatusNormal => 'Normalna';
+
+  @override
+  String get qolStatusDifficult => 'Teška';
+
+  @override
+  String get qolStatusVeryDifficult => 'Veoma teška';
+
+  @override
+  String get enter6DigitEmailCode => 'Unesite 6-cifreni kod primljen e-mailom.';
+
+  @override
+  String get pleaseEnterEmailCode => 'Unesite kod primljen e-mailom.';
+
+  @override
+  String get phoneUpdatedWelcome => 'Broj uspješno ažuriran! Dobrodošli.';
+
+  @override
+  String get accountSecurityTitle => 'Sigurnost računa';
+
+  @override
+  String get writeToSupportBtn => 'Piši podršci';
+
+  @override
+  String get enterEmailForLoginCode =>
+      'Unesite e-mail adresu povezanu sa vašim računom da biste dobili kod za prijavu.';
+
+  @override
+  String get emailAddressLabel => 'E-mail adresa';
+
+  @override
+  String get codeReceivedByEmailTitle => 'Kod primljen e-mailom';
+
+  @override
+  String enter6DigitCodeSentTo(String email) {
+    return 'Unesite 6-cifreni kod poslan na $email';
+  }
+
+  @override
+  String get identityVerificationTitle => 'Provjera identiteta';
+
+  @override
+  String confirmSignupInfoToTransfer(String phone) {
+    return 'Da biste prenijeli račun na novi broj ($phone), potvrdite podatke registracije.';
+  }
+
+  @override
+  String get fullNameLabel => 'Ime i prezime';
+
+  @override
+  String get pleaseEnterFullName => 'Unesite vaše ime i prezime';
+
+  @override
+  String get usernamePseudoLabel => 'Korisničko ime';
+
+  @override
+  String get pleaseEnterUsername => 'Unesite vaše korisničko ime';
+
+  @override
+  String get birthDateLabel => 'Datum rođenja';
+
+  @override
+  String get pleaseChooseBirthDate => 'Odaberite datum rođenja';
+
+  @override
+  String codeSentToEmail(String email) {
+    return 'Kod poslan na $email';
+  }
+
+  @override
+  String get sixDigitCodeHint => '6-cifreni kod';
+
+  @override
+  String get sixDigitCodeRequired => 'Potreban je 6-cifreni kod';
+
+  @override
+  String get deviceFingerprintCheckInProgress =>
+      'Sigurnosna provjera otiska uređaja u toku.';
+
+  @override
+  String get validatePhoneChangeBtn => 'Potvrdi promjenu broja';
+
+  @override
+  String get unlimitedAnalysis => 'Neograničena analiza';
+
+  @override
+  String republishedFrom(String name) {
+    return 'Ponovo objavljeno od $name';
+  }
+
+  @override
+  String get elementsExtraction => 'Izdvajanje elemenata';
+
+  @override
+  String get republishSouvenirTitle => 'Ponovo objavi uspomenu';
+
+  @override
+  String get writeSouvenirTitle => 'Napiši uspomenu';
+
+  @override
+  String get editSouvenirTitle => 'Uredi uspomenu';
+
+  @override
+  String get pleaseDescribeSouvenir => 'Opišite vašu uspomenu.';
+
+  @override
+  String get noPhotosAdded => 'Nema dodanih fotografija.';
+
+  @override
+  String get journeeLabel => 'Dan';
+
+  @override
+  String get emotionRelaxed => 'Opušten';
+
+  @override
+  String get emotionTired => 'Umoran';
+
+  @override
+  String get emotionAngry => 'Ljut';
+
+  @override
+  String get emotionHappy => 'Zadovoljan';
+
+  @override
+  String get emotionJoyful => 'Sretan';
+
+  @override
+  String get emotionNeutral => 'Neutralan';
+
+  @override
+  String get emotionCool => 'Super';
+
+  @override
+  String get emotionSad => 'Tužan';
+
+  @override
+  String get emotionSurprised => 'Iznenađen';
+
+  @override
+  String get emotionWow => 'Vau';
+
+  @override
+  String get emotionFestive => 'Svečan';
+
+  @override
+  String get emotionMeh => 'Onako';
+
+  @override
+  String get unlimitedAutobiography => 'Neograničena autobiografija';
+
+  @override
+  String get fromMyPostsOption => 'Iz mojih objava (uspomene/dani)';
+
+  @override
+  String subthemesCount(String count) {
+    return '$count podtema(e)';
+  }
+
+  @override
+  String chapterSavedSuccess(String num) {
+    return 'Poglavlje $num sačuvano!';
+  }
+
+  @override
+  String get generatingInProgress => 'Generisanje…';
+
+  @override
+  String get completingInProgress => 'Dopunjavanje…';
+
+  @override
+  String get rewritingInProgress => 'Prepisivanje…';
+
+  @override
+  String get chapterNotGeneratedYet => 'Ovo poglavlje još nije generisano.';
+
+  @override
+  String selectionPrefix(String text) {
+    return 'Odabir: \"$text\"';
+  }
+
+  @override
+  String get manageAiBtn => 'Upravljaj / AI';
+
+  @override
+  String get editYourChapterHint => 'Uredite vaše poglavlje…';
+
+  @override
+  String get customInstructionOptional => 'Prilagođena uputa (opcionalno)';
+
+  @override
+  String get addContentBeforeGenerating =>
+      'Prvo dodajte dane ili uspomene (ili uputu) prije generisanja ovog poglavlja.';
+
+  @override
+  String get aiEmptyResponse => 'Odgovor AI-a je prazan.';
+
+  @override
+  String vipFeatureRequiredDesc(String feature) {
+    return 'Funkcija \'$feature\' je rezervisana za VIP članove. Pređite na premium!';
+  }
+
+  @override
+  String get myJourneesTitle => 'Moji Dani';
+
+  @override
+  String get postTodayToAppearGlobal =>
+      'Objavite današnji dan da bi se pojavio u globalnom feedu.';
+
+  @override
+  String get confirmDayForSimilar =>
+      'Prvo potvrdite svoj dan za pretragu sličnih dana.';
+
+  @override
+  String get userNotFound => 'Korisnik nije pronađen.';
+
+  @override
+  String get userProfileNotFound => 'Profil korisnika nije pronađen.';
+
+  @override
+  String get unableToGenerateFullAnalysis =>
+      'Nije moguće generisati potpunu analizu.';
+
+  @override
+  String aiConnectionError(String error) {
+    return 'Greška veze sa AI: $error';
+  }
+
+  @override
+  String get tapOutsideOrCancel =>
+      'Dodirnite van ili kliknite Otkaži za izlaz.';
+
+  @override
+  String failurePrefix(String error) {
+    return 'Neuspjeh: $error';
+  }
+
+  @override
+  String get journeeNotFound => 'Dan nije pronađen (možda izbrisan).';
+
+  @override
+  String get souvenirNotFound => 'Uspomena nije pronađena (možda izbrisana).';
+
+  @override
+  String get viewDetail => 'Vidi detalje';
+
+  @override
+  String get replacePin => 'Zamijeni prikvačku';
+
+  @override
+  String get unpin => 'Otkvači';
+
+  @override
+  String get shapeSquare => 'Kvadrat';
+
+  @override
+  String get shapeStar => 'Zvijezda';
+
+  @override
+  String get customizePin => 'Prilagodi prikvačku';
+
+  @override
+  String get purchasesRestoredSuccess => 'Kupovine uspješno vraćene! ✨';
+
+  @override
+  String get noActiveSubscriptionToRestore =>
+      'Nije pronađena aktivna pretplata za vraćanje.';
+
+  @override
+  String get welcomeVipMember => 'Čestitamo! Sada ste VIP član ✨';
+
+  @override
+  String purchaseCancelledOrError(String error) {
+    return 'Kupovina otkazana ili greška: $error';
+  }
+
+  @override
+  String get aiBasedOnFeeling => 'AI na osnovu mojih osjećanja';
+
+  @override
+  String get aiBasedOnDayQuality => 'AI na osnovu kvaliteta mog dana';
+
+  @override
+  String get aiPreferenceUpdated => 'AI postavka ažurirana!';
+
+  @override
+  String get animBouncyDefault => 'Poskakujući (Zadano)';
+
+  @override
+  String get shapeSquareDefault => 'Kvadrat (Zadano)';
+
+  @override
+  String get shapeStarVip => 'Zvijezda (VIP)';
+
+  @override
+  String get sizeNormalDefault => 'Normalna (Zadano)';
+
+  @override
+  String get sizeVerySmallVip => 'Veoma mala (VIP)';
+
+  @override
+  String get sizeNormalShortDefault => 'Normalno (Zadano)';
+
+  @override
+  String get journeesLabel => 'Dani';
+
+  @override
+  String get forJournees => 'Za Dane';
+
+  @override
+  String get ignoreLocalJourneeColors =>
+      'Ignoriše lokalne boje postavljene u danima';
+
+  @override
+  String get ignoreLocalSouvenirColors =>
+      'Ignoriše lokalne boje postavljene u uspomenama';
+
+  @override
+  String get notifFriendsAccepted => 'Prijatelji koji su me prihvatili';
+
+  @override
+  String get notifReactionsOnPosts => 'Reakcije na moje objave';
+
+  @override
+  String get notifMemoriesThisDay => 'Uspomene (Na ovaj dan)';
+
+  @override
+  String get prefsAndThemeApplied => 'Postavke i tema primijenjeni odmah!';
+
+  @override
+  String saveFailedPrefix(String error) {
+    return 'Čuvanje nije uspjelo: $error';
+  }
+
+  @override
+  String logoutFailedPrefix(String error) {
+    return 'Odjava nije uspjela: $error';
+  }
+
+  @override
+  String get reauthBeforeDeleteAccount =>
+      'Iz sigurnosnih razloga ponovo se prijavite prije brisanja računa.';
+
+  @override
+  String get usernameMinLength => 'Korisničko ime mora imati najmanje 3 znaka.';
+
+  @override
+  String get usernameUpdatedSuccess => 'Korisničko ime ažurirano!';
+
+  @override
+  String get passwordMinLength => 'Potrebno je najmanje 6 znakova.';
+
+  @override
+  String get passwordUpdatedSuccess => 'Lozinka ažurirana!';
+
+  @override
+  String get verificationCodeWillBeSent =>
+      'Kod za potvrdu bit će poslan e-mailom radi provjere ove adrese.';
+
+  @override
+  String enter6DigitCodeSentToEmail(String email) {
+    return 'Unesite 6-cifreni kod poslan na $email';
+  }
+
+  @override
+  String get verificationCodeLabel => 'Kod za potvrdu';
+
+  @override
+  String get emailVerifiedAndLinked => 'E-mail adresa potvrđena i povezana!';
+
+  @override
+  String get settingsTitle => 'Postavke';
+
+  @override
+  String dataLoadingError(String error) {
+    return 'Greška učitavanja podataka: $error';
+  }
+
+  @override
+  String get noAssociatedEmail => 'Nema povezanog e-maila';
+
+  @override
+  String get annualBillingCancelAnytime =>
+      'Godišnja naplata, otkazivanje u bilo kojem trenutku';
+
+  @override
+  String get noCommitmentCancelAnytime =>
+      'Bez obaveze, otkazivanje u bilo kojem trenutku';
+
+  @override
+  String get vipBenefitBestAi =>
+      'Pristup najboljem AI modelu za vašu autobiografiju.';
+
+  @override
+  String get vipBenefitUnlimitedQol =>
+      'Neograničena AI analiza kvaliteta života.';
+
+  @override
+  String get vipBenefitInstantAutobio =>
+      'Generisanje autobiografije bez čekanja.';
+
+  @override
+  String get vipBenefitCustomAdvice =>
+      'Personalizirani AI savjeti za svaki dan.';
+
+  @override
+  String get vipBenefitVoiceStructuring =>
+      'Pametno glasovno diktiranje sa AI strukturiranjem.';
+
+  @override
+  String get vipBenefitAutoSouvenir => 'Automatsko čuvanje dana kao uspomena.';
+
+  @override
+  String get vipBenefitUnlimitedSouvenirAnalysis =>
+      'Neograničeno izdvajanje i analiza uspomena.';
+
+  @override
+  String get vipBenefitSimilarDays => 'Pretraga sličnih dana.';
+
+  @override
+  String get vipBenefitExclusiveThemes =>
+      'Ekskluzivne teme, boje, kartice i emojiji.';
+
+  @override
+  String get privacyLabel => 'Privatnost';
+
+  @override
+  String get subscriptionAutoRenewNote =>
+      'Pretplata se automatski obnavlja prema uslovima prodavnice. Otkazivanje u bilo kojem trenutku.';
+
+  @override
+  String get manageSubscription => 'Upravljaj pretplatom';
+
+  @override
+  String get shapeRound => 'Krug';
+
+  @override
+  String get shapeRectangle => 'Pravougaonik';
+
+  @override
+  String get shapeHeart => 'Srce';
+
+  @override
+  String get animRotation => 'Rotacija';
+
+  @override
+  String get animFade => 'Blijeđenje';
+
+  @override
+  String get animFloatingVip => 'Lebdeći (VIP)';
+
+  @override
+  String get animPulseVip => 'Pulsiranje (VIP)';
+
+  @override
+  String get speedSlow => 'Spora';
+
+  @override
+  String get speedFast => 'Brza';
+
+  @override
+  String get sizeSmallVip => 'Mala (VIP)';
+
+  @override
+  String get sizeLargeVip => 'Velika (VIP)';
+
+  @override
+  String get forSouvenirs => 'Za Uspomene';
+
+  @override
+  String get notifPopularPosts => 'Popularne objave prijatelja';
+
+  @override
+  String get notifFriendRecommendations => 'Preporuke prijatelja';
+
+  @override
+  String get customizeAppearance => 'Prilagodi izgled';
+
+  @override
+  String get annualSubscription => 'Godišnja pretplata';
+
+  @override
+  String get monthlySubscription => 'Mjesečna pretplata';
+
+  @override
+  String get restorePurchases => 'Vrati kupovine';
 }

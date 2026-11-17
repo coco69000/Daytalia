@@ -2745,21 +2745,21 @@ Réponds simplement avec les conseils, un par ligne.
                     ],
                   ),
                   const Divider(height: 20),
-                  const Text(
-                    'Type & Émotion',
-                    style: TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.bold),
+                  Text(
+                    AppLocalizations.of(context)?.typeAndEmotion ?? 'Type & Émotion',
+                    style: const TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,
                     children: [
-                      _buildChipFilter(filterNotifier, 'tout', 'Tous'),
-                      _buildChipFilter(filterNotifier, 'public', 'Public'),
-                      _buildChipFilter(filterNotifier, 'prive', 'Privé'),
-                      _buildChipFilter(filterNotifier, 'nostalgie', 'Nostalgie'),
-                      _buildChipFilter(filterNotifier, 'bonheur', 'Bonheur'),
-                      _buildChipFilter(filterNotifier, 'jamais_oublie', 'Jamais oublié'),
+                      _buildChipFilter(filterNotifier, 'tout', AppLocalizations.of(context)?.filterAll ?? 'Tous'),
+                      _buildChipFilter(filterNotifier, 'public', AppLocalizations.of(context)?.publicLabel ?? 'Public'),
+                      _buildChipFilter(filterNotifier, 'prive', AppLocalizations.of(context)?.privateLabel ?? 'Privé'),
+                      _buildChipFilter(filterNotifier, 'nostalgie', AppLocalizations.of(context)?.qualiteNostalgie ?? 'Nostalgie'),
+                      _buildChipFilter(filterNotifier, 'bonheur', AppLocalizations.of(context)?.qualiteBonheur ?? 'Bonheur'),
+                      _buildChipFilter(filterNotifier, 'jamais_oublie', AppLocalizations.of(context)?.qualiteJamaisOublie ?? 'Jamais oublié'),
                     ],
                   ),
                 ],
@@ -2933,10 +2933,11 @@ Réponds simplement avec les conseils, un par ligne.
       }
 
       Future<Map<String, dynamic>> analyseEmotionsEtSouvenirsParIA() async {
+        final l10n = mounted ? AppLocalizations.of(context) : null;
         if (currentUser == null)
           return {
             'qualiteDeVie': 50,
-            'analyse': 'Utilisateur non trouvé.',
+            'analyse': l10n?.userNotFound ?? 'Utilisateur non trouvé.',
             'recommandations': [],
           };
 
@@ -2945,7 +2946,7 @@ Réponds simplement avec les conseils, un par ligne.
         if (!userDoc.exists) {
           return {
             'qualiteDeVie': 50,
-            'analyse': 'Profil utilisateur non trouvé.',
+            'analyse': l10n?.userProfileNotFound ?? 'Profil utilisateur non trouvé.',
             'recommandations': [],
           };
         }
@@ -2989,7 +2990,7 @@ Réponds simplement avec les conseils, un par ligne.
         if (newLifeEvents.isEmpty) {
           return {
             'qualiteDeVie': userData['iaQualiteDeVie'] ?? 50,
-            'analyse':
+            'analyse': l10n?.allElementsAnalyzed ??
                 "Tous les éléments ont déjà été analysés. Votre note de vie reste inchangée.",
             'recommandations': userData['iaRecommendations'] ?? [],
           };
@@ -3080,11 +3081,11 @@ Réponds simplement avec les conseils, un par ligne.
           }
           return {
             'qualiteDeVie': previousQualityOfLife,
-            'analyse': 'Impossible de générer une analyse complète.',
+            'analyse': l10n?.unableToGenerateFullAnalysis ?? 'Impossible de générer une analyse complète.',
             'recommandations': [],
           };
         } catch (e) {
-          throw Exception('Erreur de connexion à l\'IA : $e');
+          throw Exception(l10n?.aiConnectionError(e.toString()) ?? 'Erreur de connexion à l\'IA : $e');
         }
       }
 
@@ -3771,7 +3772,9 @@ Réponds simplement avec les conseils, un par ligne.
                             if (isMyJournees)
                               Chip(
                                 label: Text(
-                                  journee.estPublic ? 'Public' : 'Privé',
+                                  journee.estPublic
+                                      ? (AppLocalizations.of(context)?.publicLabel ?? 'Public')
+                                      : (AppLocalizations.of(context)?.privateLabel ?? 'Privé'),
                                   style: TextStyle(
                                     color:
                                         journee.estPublic
@@ -4128,7 +4131,7 @@ Réponds simplement avec les conseils, un par ligne.
                                   child: Text(
                                      wordCount >= 4
                                          ? (AppLocalizations.of(context)?.confirmMyJournee ?? 'Confirmer ma journée')
-                                         : 'Écrivez pour confirmer',
+                                         : (AppLocalizations.of(context)?.writeToConfirm ?? 'Écrivez pour confirmer'),
                                     style: const TextStyle(
                                       fontWeight: FontWeight.bold,
                                     ),
@@ -5899,7 +5902,9 @@ Réponds simplement avec les conseils, un par ligne.
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
-                                  souvenir.estPublic ? 'Public' : 'Privé',
+                                  souvenir.estPublic
+                                      ? (AppLocalizations.of(context)?.publicLabel ?? 'Public')
+                                      : (AppLocalizations.of(context)?.privateLabel ?? 'Privé'),
                                   style: TextStyle(
                                     color:
                                         souvenir.estPublic
@@ -5924,13 +5929,14 @@ Réponds simplement avec les conseils, un par ligne.
   }
 
   String _getQualiteLabel(SouvenirQualite qualite) {
+    final l10n = AppLocalizations.of(context);
     switch (qualite) {
       case SouvenirQualite.nostalgie:
-        return "Nostalgie";
+        return l10n?.qualiteNostalgie ?? "Nostalgie";
       case SouvenirQualite.jamaisOublie:
-        return "Jamais Oublié";
+        return l10n?.qualiteJamaisOublie ?? "Jamais Oublié";
       case SouvenirQualite.bonheur:
-        return "Bonheur";
+        return l10n?.qualiteBonheur ?? "Bonheur";
     }
   }
 
@@ -6230,9 +6236,10 @@ Réponds STRICTEMENT avec du JSON valide sous ce format :
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  "Touchez l'extérieur ou cliquez sur Annuler pour quitter.",
-                  style: TextStyle(fontSize: 11, color: Colors.grey),
+                Text(
+                  AppLocalizations.of(context)?.tapOutsideOrCancel ??
+                      "Touchez l'extérieur ou cliquez sur Annuler pour quitter.",
+                  style: const TextStyle(fontSize: 11, color: Colors.grey),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -6560,8 +6567,8 @@ Réponds STRICTEMENT avec du JSON valide sous ce format :
                       _buildChipFilter(filterNotifier, 'avec_emoji', 'Avec emoji'),
                       _buildChipFilter(filterNotifier, 'sans_emoji', 'Sans emoji'),
                       _buildChipFilter(filterNotifier, 'avec_commentaire', 'Avec comm.'),
-                      _buildChipFilter(filterNotifier, 'public', 'Public'),
-                      _buildChipFilter(filterNotifier, 'prive', 'Privé'),
+                      _buildChipFilter(filterNotifier, 'public', AppLocalizations.of(context)?.publicLabel ?? 'Public'),
+                      _buildChipFilter(filterNotifier, 'prive', AppLocalizations.of(context)?.privateLabel ?? 'Privé'),
                     ],
                   ),
                 ],
@@ -7262,7 +7269,7 @@ Réponds STRICTEMENT avec du JSON valide sous ce format :
                                                 ),
                                                 label: Text(
                                                   hasResultsInCache
-                                                      ? 'Mettre à jour'
+                                                      ? (AppLocalizations.of(context)?.updateSimilarJourneesBtn ?? 'Mettre à jour')
                                                        : (AppLocalizations.of(context)?.searchSimilarJournees ?? 'Rechercher des journées similaires'),
                                                   style: const TextStyle(
                                                     color: Colors.white,

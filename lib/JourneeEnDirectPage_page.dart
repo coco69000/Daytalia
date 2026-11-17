@@ -434,10 +434,10 @@ Future<void> _processVipTextWithAI(String rawText) async {
       );
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Texte amélioré par l'IA ✨"),
+        SnackBar(
+          content: Text(AppLocalizations.of(context)?.textEnhancedByAI ?? "Texte amélioré par l'IA ✨"),
           backgroundColor: Colors.green,
-          duration: Duration(seconds: 2),
+          duration: const Duration(seconds: 2),
         ),
       );
     }

@@ -169,37 +169,46 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
       final data = userDataDoc.data() as Map<String, dynamic>;
 
       // CHARGEMENT RÉEL DES AMIS DEPUIS LA COLLECTION 'friends'
-      final profileFriendsSnap = await _firestore
-          .collection('friends')
-          .where('users', arrayContains: widget.userId)
-          .get();
+      final profileFriendsSnap =
+          await _firestore
+              .collection('friends')
+              .where('users', arrayContains: widget.userId)
+              .get();
 
       final Set<String> profileUserFriends = {};
       for (var doc in profileFriendsSnap.docs) {
         final users = List<String>.from(doc.data()['users'] ?? []);
-        final friendId = users.firstWhere((id) => id != widget.userId, orElse: () => '');
+        final friendId = users.firstWhere(
+          (id) => id != widget.userId,
+          orElse: () => '',
+        );
         if (friendId.isNotEmpty) profileUserFriends.add(friendId);
       }
 
       // Amis de l'utilisateur connecté pour calculer les amis communs
       if (currentUser != null && currentUser!.uid != widget.userId) {
-        final currentFriendsSnap = await _firestore
-            .collection('friends')
-            .where('users', arrayContains: currentUser!.uid)
-            .get();
+        final currentFriendsSnap =
+            await _firestore
+                .collection('friends')
+                .where('users', arrayContains: currentUser!.uid)
+                .get();
 
         final Set<String> myFriends = {};
         for (var doc in currentFriendsSnap.docs) {
           final users = List<String>.from(doc.data()['users'] ?? []);
-          final friendId = users.firstWhere((id) => id != currentUser!.uid, orElse: () => '');
+          final friendId = users.firstWhere(
+            (id) => id != currentUser!.uid,
+            orElse: () => '',
+          );
           if (friendId.isNotEmpty) myFriends.add(friendId);
         }
         _currentUserFriends = myFriends.toList();
       }
 
-      final mutualFriends = profileUserFriends
-          .where((friendId) => _currentUserFriends.contains(friendId))
-          .toSet();
+      final mutualFriends =
+          profileUserFriends
+              .where((friendId) => _currentUserFriends.contains(friendId))
+              .toSet();
 
       final now = DateTime.now();
       final startOfToday = DateTime(now.year, now.month, now.day);
@@ -240,7 +249,11 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
             final item = Map<String, dynamic>.from(pinnedJourneesRaw[i]);
             if (isVisitingOther && item['id'] != null) {
               try {
-                final jDoc = await _firestore.collection('journees').doc(item['id'].toString()).get();
+                final jDoc =
+                    await _firestore
+                        .collection('journees')
+                        .doc(item['id'].toString())
+                        .get();
                 if (!jDoc.exists || (jDoc.data()?['estPublic'] != true)) {
                   sanitizedPinnedJournees.add({});
                   continue;
@@ -270,7 +283,11 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
             final item = Map<String, dynamic>.from(pinnedSouvenirsRaw[i]);
             if (isVisitingOther && item['id'] != null) {
               try {
-                final sDoc = await _firestore.collection('souvenirs').doc(item['id'].toString()).get();
+                final sDoc =
+                    await _firestore
+                        .collection('souvenirs')
+                        .doc(item['id'].toString())
+                        .get();
                 if (!sDoc.exists || (sDoc.data()?['estPublic'] != true)) {
                   sanitizedPinnedSouvenirs.add({});
                   continue;
@@ -328,7 +345,10 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
   }
 
   Future<void> _giveLike() async {
-    if (_likesBlocked || widget.userId == currentUser?.uid || currentUser == null) return;
+    if (_likesBlocked ||
+        widget.userId == currentUser?.uid ||
+        currentUser == null)
+      return;
 
     final profileRef = _firestore.collection('users').doc(widget.userId);
     final likeRef = profileRef.collection('likes').doc(currentUser!.uid);
@@ -336,7 +356,8 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     try {
       String myUsername = currentUser!.displayName ?? '';
       if (myUsername.isEmpty) {
-        final myDoc = await _firestore.collection('users').doc(currentUser!.uid).get();
+        final myDoc =
+            await _firestore.collection('users').doc(currentUser!.uid).get();
         myUsername = (myDoc.data()?['username'] as String?) ?? 'Utilisateur';
       }
 
@@ -345,8 +366,10 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
         final now = DateTime.now();
 
         if (likeSnap.exists) {
-          final lastLiked = (likeSnap.data()?['lastLiked'] as Timestamp?)?.toDate();
-          final countToday = (likeSnap.data()?['dailyCount'] as num?)?.toInt() ?? 0;
+          final lastLiked =
+              (likeSnap.data()?['lastLiked'] as Timestamp?)?.toDate();
+          final countToday =
+              (likeSnap.data()?['dailyCount'] as num?)?.toInt() ?? 0;
 
           // Limite à 5 likes par jour par profil
           if (lastLiked != null &&
@@ -359,7 +382,13 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
 
           transaction.set(likeRef, {
             'count': FieldValue.increment(1),
-            'dailyCount': (lastLiked != null && lastLiked.day == now.day && lastLiked.month == now.month && lastLiked.year == now.year) ? countToday + 1 : 1,
+            'dailyCount':
+                (lastLiked != null &&
+                        lastLiked.day == now.day &&
+                        lastLiked.month == now.month &&
+                        lastLiked.year == now.year)
+                    ? countToday + 1
+                    : 1,
             'username': myUsername,
             'lastLiked': FieldValue.serverTimestamp(),
           }, SetOptions(merge: true));
@@ -372,9 +401,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
           });
         }
 
-        transaction.update(profileRef, {
-          'likeCount': FieldValue.increment(1),
-        });
+        transaction.update(profileRef, {'likeCount': FieldValue.increment(1)});
       });
 
       if (mounted) {
@@ -429,14 +456,19 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(AppLocalizations.of(context)?.likesBlockedSpam ?? 'Likes bloqués en raison du spam.'),
+          content: Text(
+            AppLocalizations.of(context)?.likesBlockedSpam ??
+                'Likes bloqués en raison du spam.',
+          ),
           backgroundColor: Colors.red,
         ),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${AppLocalizations.of(context)?.spamWarningMessage ?? 'Avertissement de spam.'} ($_spamWarningCount/3)'),
+          content: Text(
+            '${AppLocalizations.of(context)?.spamWarningMessage ?? 'Avertissement de spam.'} ($_spamWarningCount/3)',
+          ),
           backgroundColor: Colors.orange,
         ),
       );
@@ -484,13 +516,19 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
           final isDarkMode = Theme.of(context).brightness == Brightness.dark;
           return AlertDialog(
             backgroundColor: isDarkMode ? Colors.grey[850] : Colors.white,
-            title: Text(AppLocalizations.of(context)?.peopleWhoLikedProfile ?? 'Personnes qui ont aimé ce profil'),
+            title: Text(
+              AppLocalizations.of(context)?.peopleWhoLikedProfile ??
+                  'Personnes qui ont aimé ce profil',
+            ),
             content: SizedBox(
               width: double.maxFinite,
               child:
                   likers.isEmpty
                       ? Center(
-                        child: Text(AppLocalizations.of(context)?.noOneLikedYet ?? "Personne n'a encore aimé ce profil."),
+                        child: Text(
+                          AppLocalizations.of(context)?.noOneLikedYet ??
+                              "Personne n'a encore aimé ce profil.",
+                        ),
                       )
                       : ListView.builder(
                         shrinkWrap: true,
@@ -602,7 +640,11 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Erreur lors de la mise à jour: $e")),
+          SnackBar(
+            content: Text(
+              '${AppLocalizations.of(context)?.errorPrefix ?? "Erreur : "}$e',
+            ),
+          ),
         );
       }
     }
@@ -626,11 +668,13 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
   }
 
   String _getQualiteLabel(String qualiteStr) {
+    final l10n = AppLocalizations.of(context);
     String q = qualiteStr.toLowerCase();
-    if (q.contains('nostalgie')) return 'Nostalgie';
-    if (q.contains('jamais') || q.contains('oublie')) return 'Jamais Oublié';
-    if (q.contains('bonheur')) return 'Bonheur';
-    return 'Souvenir';
+    if (q.contains('nostalgie')) return l10n?.qualiteNostalgie ?? 'Nostalgie';
+    if (q.contains('jamais') || q.contains('oublie'))
+      return l10n?.qualiteJamaisOublie ?? 'Jamais Oublié';
+    if (q.contains('bonheur')) return l10n?.qualiteBonheur ?? 'Bonheur';
+    return l10n?.souvenirLabel ?? 'Souvenir';
   }
 
   IconData _getQualiteIcon(String qualiteStr) {
@@ -707,14 +751,20 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
                                     style: TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.bold,
-                                      color: isDark ? Colors.white : Colors.black87,
+                                      color:
+                                          isDark
+                                              ? Colors.white
+                                              : Colors.black87,
                                     ),
                                   ),
                                 ),
                                 IconButton(
                                   icon: Icon(
                                     Icons.close,
-                                    color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                                    color:
+                                        isDark
+                                            ? Colors.grey.shade400
+                                            : Colors.grey.shade600,
                                   ),
                                   onPressed: () => Navigator.of(ctx).pop(),
                                 ),
@@ -724,7 +774,12 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
                           // ── Content ──
                           Flexible(
                             child: SingleChildScrollView(
-                              padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+                              padding: const EdgeInsets.fromLTRB(
+                                20,
+                                10,
+                                20,
+                                20,
+                              ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -738,9 +793,14 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
                                   Text(
                                     journee.texte1 ?? '',
                                     style: TextStyle(
-                                      fontSize: _calculateFontSize(journee.texte1 ?? ''),
+                                      fontSize: _calculateFontSize(
+                                        journee.texte1 ?? '',
+                                      ),
                                       height: 1.65,
-                                      color: isDark ? Colors.grey.shade100 : Colors.black87,
+                                      color:
+                                          isDark
+                                              ? Colors.grey.shade100
+                                              : Colors.black87,
                                     ),
                                   ),
                                   if (journee.note != null) ...[
@@ -770,18 +830,22 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
                                       child: ListView.builder(
                                         scrollDirection: Axis.horizontal,
                                         itemCount: journee.photoUrls.length,
-                                        itemBuilder: (_, i) => Padding(
-                                          padding: const EdgeInsets.only(right: 8),
-                                          child: ClipRRect(
-                                            borderRadius: BorderRadius.circular(12),
-                                            child: Image.network(
-                                              journee.photoUrls[i],
-                                              width: 120,
-                                              height: 120,
-                                              fit: BoxFit.cover,
+                                        itemBuilder:
+                                            (_, i) => Padding(
+                                              padding: const EdgeInsets.only(
+                                                right: 8,
+                                              ),
+                                              child: ClipRRect(
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                                child: Image.network(
+                                                  journee.photoUrls[i],
+                                                  width: 120,
+                                                  height: 120,
+                                                  fit: BoxFit.cover,
+                                                ),
+                                              ),
                                             ),
-                                          ),
-                                        ),
                                       ),
                                     ),
                                   ],
@@ -790,18 +854,22 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
                                     Wrap(
                                       spacing: 6,
                                       runSpacing: 4,
-                                      children: (journee.motsCles ?? [])
-                                          .map(
-                                            (k) => Chip(
-                                              label: Text(
-                                                k,
-                                                style: const TextStyle(fontSize: 11),
-                                              ),
-                                              visualDensity: VisualDensity.compact,
-                                              padding: EdgeInsets.zero,
-                                            ),
-                                          )
-                                          .toList(),
+                                      children:
+                                          (journee.motsCles ?? [])
+                                              .map(
+                                                (k) => Chip(
+                                                  label: Text(
+                                                    k,
+                                                    style: const TextStyle(
+                                                      fontSize: 11,
+                                                    ),
+                                                  ),
+                                                  visualDensity:
+                                                      VisualDensity.compact,
+                                                  padding: EdgeInsets.zero,
+                                                ),
+                                              )
+                                              .toList(),
                                     ),
                                   ],
                                 ],
@@ -892,14 +960,20 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
                                     style: TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.bold,
-                                      color: isDark ? Colors.white : Colors.black87,
+                                      color:
+                                          isDark
+                                              ? Colors.white
+                                              : Colors.black87,
                                     ),
                                   ),
                                 ),
                                 IconButton(
                                   icon: Icon(
                                     Icons.close,
-                                    color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                                    color:
+                                        isDark
+                                            ? Colors.grey.shade400
+                                            : Colors.grey.shade600,
                                   ),
                                   onPressed: () => Navigator.of(ctx).pop(),
                                 ),
@@ -909,7 +983,12 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
                           // ── Content ──
                           Flexible(
                             child: SingleChildScrollView(
-                              padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+                              padding: const EdgeInsets.fromLTRB(
+                                20,
+                                10,
+                                20,
+                                20,
+                              ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -935,9 +1014,14 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
                                   Text(
                                     souvenir.texte,
                                     style: TextStyle(
-                                      fontSize: _calculateFontSize(souvenir.texte),
+                                      fontSize: _calculateFontSize(
+                                        souvenir.texte,
+                                      ),
                                       height: 1.65,
-                                      color: isDark ? Colors.grey.shade100 : Colors.black87,
+                                      color:
+                                          isDark
+                                              ? Colors.grey.shade100
+                                              : Colors.black87,
                                     ),
                                   ),
                                   if (souvenir.photoUrls.isNotEmpty) ...[
@@ -947,18 +1031,22 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
                                       child: ListView.builder(
                                         scrollDirection: Axis.horizontal,
                                         itemCount: souvenir.photoUrls.length,
-                                        itemBuilder: (_, i) => Padding(
-                                          padding: const EdgeInsets.only(right: 8),
-                                          child: ClipRRect(
-                                            borderRadius: BorderRadius.circular(12),
-                                            child: Image.network(
-                                              souvenir.photoUrls[i],
-                                              width: 120,
-                                              height: 120,
-                                              fit: BoxFit.cover,
+                                        itemBuilder:
+                                            (_, i) => Padding(
+                                              padding: const EdgeInsets.only(
+                                                right: 8,
+                                              ),
+                                              child: ClipRRect(
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                                child: Image.network(
+                                                  souvenir.photoUrls[i],
+                                                  width: 120,
+                                                  height: 120,
+                                                  fit: BoxFit.cover,
+                                                ),
+                                              ),
                                             ),
-                                          ),
-                                        ),
                                       ),
                                     ),
                                   ],
@@ -994,10 +1082,11 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     );
 
     try {
-      final DocumentSnapshot doc = await (itemType == 'souvenir'
-          ? _firestore.collection('souvenirs').doc(docId).get()
-          : _firestore.collection('journees').doc(docId).get());
-      
+      final DocumentSnapshot doc =
+          await (itemType == 'souvenir'
+              ? _firestore.collection('souvenirs').doc(docId).get()
+              : _firestore.collection('journees').doc(docId).get());
+
       if (!mounted) return;
       Navigator.of(currentContext).pop();
 
@@ -1013,11 +1102,13 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     } catch (e) {
       if (mounted) {
         if (Navigator.canPop(currentContext)) {
-           Navigator.of(currentContext).pop();
+          Navigator.of(currentContext).pop();
         }
         ScaffoldMessenger.of(currentContext).showSnackBar(
           SnackBar(
-            content: Text("Erreur: Impossible de charger les détails ($e)."),
+            content: Text(
+              '${AppLocalizations.of(currentContext)?.loadingError ?? "Erreur de chargement."} ($e)',
+            ),
           ),
         );
       }
@@ -1057,132 +1148,130 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
               snapshot.data!['todaysJournee'];
 
           return Scaffold(
-              extendBodyBehindAppBar: true,
-              backgroundColor: Colors.transparent,
-              appBar: AppBar(
-                title: Text(
-                  userData['username'] ?? 'Profil',
-                  style: TextStyle(color: textColor),
-                ),
-                backgroundColor: backgroundColor.withOpacity(0.5),
-                elevation: 0,
-                iconTheme: IconThemeData(color: textColor),
-                flexibleSpace: ClipRect(
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                    child: Container(color: Colors.transparent),
-                  ),
-                ),
-                actions: [_buildAppBarMenu(userData)],
+            extendBodyBehindAppBar: true,
+            backgroundColor: Colors.transparent,
+            appBar: AppBar(
+              title: Text(
+                userData['username'] ?? 'Profil',
+                style: TextStyle(color: textColor),
               ),
-              body: Stack(
-                children: [
-                  ..._getSortedSouvenirs().map((souvenir) {
-                    return FloatingSouvenirCard(
-                      key: ValueKey(souvenir.id),
-                      souvenir: souvenir,
-                      blurBackground: _profileCardBlurEnabled,
-                      onNeedsReplacement:
-                          () => _handleSouvenirReplacement(souvenir),
-                      onSendToBack: () => _sendSouvenirToBack(souvenir),
-                    );
-                  }),
-                  RefreshIndicator(
-                    onRefresh: () async {
-                      setState(() {
-                        _profileDataFuture = _loadProfileData();
-                      });
-                    },
-                    child: ListView(
-                      padding: EdgeInsets.fromLTRB(
-                        16,
-                        MediaQuery.of(context).padding.top +
-                            kToolbarHeight +
-                            16,
-                        16,
-                        16,
-                      ),
-                      children: [
-                        _buildHeader(userData, theme, textColor, hintColor),
-                        const SizedBox(height: 24),
-                        _buildAutobiographieContainer(
-                          userData,
-                          theme,
-                          cardColor,
-                          textColor,
-                          hintColor,
-                        ),
-                        _buildPinnedSection(
-                          title: AppLocalizations.of(context)?.pinnedDaysTitle ??
-                              'Journées Épinglées',
-                          pinnedItemsState: _pinnedJourneesState,
-                          itemType: 'journee',
-                          theme: theme,
-                          textColor: textColor,
-                        ),
-                        _buildPinnedSection(
-                          title: AppLocalizations.of(context)?.pinnedMemoriesTitle ??
-                              'Souvenirs Épinglés',
-                          pinnedItemsState: _pinnedSouvenirsState,
-                          itemType: 'souvenir',
-                          theme: theme,
-                          textColor: textColor,
-                        ),
-                        _buildTodayJourneeSection(
-                          todaysJournee,
-                          theme,
-                          textColor,
-                          cardColor,
-                          hintColor,
-                        ),
-                      ],
+              backgroundColor: backgroundColor.withOpacity(0.5),
+              elevation: 0,
+              iconTheme: IconThemeData(color: textColor),
+              flexibleSpace: ClipRect(
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                  child: Container(color: Colors.transparent),
+                ),
+              ),
+              actions: [_buildAppBarMenu(userData)],
+            ),
+            body: Stack(
+              children: [
+                ..._getSortedSouvenirs().map((souvenir) {
+                  return FloatingSouvenirCard(
+                    key: ValueKey(souvenir.id),
+                    souvenir: souvenir,
+                    blurBackground: _profileCardBlurEnabled,
+                    onNeedsReplacement:
+                        () => _handleSouvenirReplacement(souvenir),
+                    onSendToBack: () => _sendSouvenirToBack(souvenir),
+                  );
+                }),
+                RefreshIndicator(
+                  onRefresh: () async {
+                    setState(() {
+                      _profileDataFuture = _loadProfileData();
+                    });
+                  },
+                  child: ListView(
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      MediaQuery.of(context).padding.top + kToolbarHeight + 16,
+                      16,
+                      16,
                     ),
+                    children: [
+                      _buildHeader(userData, theme, textColor, hintColor),
+                      const SizedBox(height: 24),
+                      _buildAutobiographieContainer(
+                        userData,
+                        theme,
+                        cardColor,
+                        textColor,
+                        hintColor,
+                      ),
+                      _buildPinnedSection(
+                        title:
+                            AppLocalizations.of(context)?.pinnedDaysTitle ??
+                            'Journées Épinglées',
+                        pinnedItemsState: _pinnedJourneesState,
+                        itemType: 'journee',
+                        theme: theme,
+                        textColor: textColor,
+                      ),
+                      _buildPinnedSection(
+                        title:
+                            AppLocalizations.of(context)?.pinnedMemoriesTitle ??
+                            'Souvenirs Épinglés',
+                        pinnedItemsState: _pinnedSouvenirsState,
+                        itemType: 'souvenir',
+                        theme: theme,
+                        textColor: textColor,
+                      ),
+                      _buildTodayJourneeSection(
+                        todaysJournee,
+                        theme,
+                        textColor,
+                        cardColor,
+                        hintColor,
+                      ),
+                    ],
                   ),
-                  ..._pinnedJourneesState.where((item) => item.isFloating).map((
-                    itemState,
-                  ) {
-                    return FloatingPinnedItemCard(
-                      key: ValueKey('journee-float-${itemState.originalIndex}'),
-                      itemData: itemState.data,
-                    );
-                  }),
-                  ..._pinnedSouvenirsState.where((item) => item.isFloating).map(
-                    (itemState) {
-                      return FloatingPinnedItemCard(
-                        key: ValueKey(
-                          'souvenir-float-${itemState.originalIndex}',
-                        ),
-                        itemData: itemState.data,
-                      );
-                    },
-                  ),
+                ),
+                ..._pinnedJourneesState.where((item) => item.isFloating).map((
+                  itemState,
+                ) {
+                  return FloatingPinnedItemCard(
+                    key: ValueKey('journee-float-${itemState.originalIndex}'),
+                    itemData: itemState.data,
+                  );
+                }),
+                ..._pinnedSouvenirsState.where((item) => item.isFloating).map((
+                  itemState,
+                ) {
+                  return FloatingPinnedItemCard(
+                    key: ValueKey('souvenir-float-${itemState.originalIndex}'),
+                    itemData: itemState.data,
+                  );
+                }),
 
-                  if (!_likesBlocked && widget.userId != currentUser?.uid)
-                    Positioned(
-                      left: _heartPosition.dx,
-                      top: _heartPosition.dy,
-                      child: GestureDetector(
-                        onTap: _giveLike,
-                        child: Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withOpacity(0.05),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.favorite,
-                            color: _heartColor,
-                            size: _heartSize,
-                            shadows: const [
-                              Shadow(color: Colors.black54, blurRadius: 15.0),
-                            ],
-                          ),
+                if (!_likesBlocked && widget.userId != currentUser?.uid)
+                  Positioned(
+                    left: _heartPosition.dx,
+                    top: _heartPosition.dy,
+                    child: GestureDetector(
+                      onTap: _giveLike,
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.05),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.favorite,
+                          color: _heartColor,
+                          size: _heartSize,
+                          shadows: const [
+                            Shadow(color: Colors.black54, blurRadius: 15.0),
+                          ],
                         ),
                       ),
                     ),
-                ],
-              ),
-            );
+                  ),
+              ],
+            ),
+          );
         },
       ),
     );
@@ -1246,17 +1335,20 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     } else if (rawName != null && rawName.isNotEmpty) {
       final parts = rawName.split(' ');
       firstName = parts.first;
-      lastName = parts.length > 1 ? parts.sublist(1).join(' ') : (rawLastName ?? '');
+      lastName =
+          parts.length > 1 ? parts.sublist(1).join(' ') : (rawLastName ?? '');
     } else {
       firstName = '';
       lastName = rawLastName ?? '';
     }
-    final displayName = '$firstName $lastName'.trim().isEmpty
-        ? username
-        : '$firstName $lastName'.trim();
+    final displayName =
+        '$firstName $lastName'.trim().isEmpty
+            ? username
+            : '$firstName $lastName'.trim();
 
     final profilePicUrl = userData['profileImageUrl'] ?? '';
-    final qualiteDeVie = userData['qualiteDeVieActuelle'] ?? userData['qualityOfLife'] ?? 50;
+    final qualiteDeVie =
+        userData['qualiteDeVieActuelle'] ?? userData['qualityOfLife'] ?? 50;
     final (color: qolColor, message: qolMessage) = _getQualiteDeVieInfo(
       qualiteDeVie,
     );
@@ -1348,7 +1440,8 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
           Column(
             children: [
               Text(
-                AppLocalizations.of(context)?.qualityOfLifeLabel ?? 'Niveau de Vie',
+                AppLocalizations.of(context)?.qualityOfLifeLabel ??
+                    'Niveau de Vie',
                 style: theme.textTheme.titleMedium?.copyWith(
                   color: qolColor,
                   fontWeight: FontWeight.bold,
@@ -1376,7 +1469,8 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  AppLocalizations.of(context)?.loyaltyModeLabel ?? 'Mode Fidélité',
+                  AppLocalizations.of(context)?.loyaltyModeLabel ??
+                      'Mode Fidélité',
                   style: theme.textTheme.titleMedium?.copyWith(
                     color:
                         _isFideliteActive
@@ -1521,7 +1615,8 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
             const SizedBox(width: 8),
             Flexible(
               child: Text(
-                AppLocalizations.of(context)?.autobiographyIsPrivate ?? "L'autobiographie de cet utilisateur est privée.",
+                AppLocalizations.of(context)?.autobiographyIsPrivate ??
+                    "L'autobiographie de cet utilisateur est privée.",
                 style: TextStyle(color: hintColor),
               ),
             ),
@@ -1537,7 +1632,11 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
             _isAutobiographieVisible ? Icons.visibility_off : Icons.visibility,
           ),
           label: Text(
-            _isAutobiographieVisible ? (AppLocalizations.of(context)?.hideAutobiographyBtn ?? "Masquer l'Autobiographie") : (AppLocalizations.of(context)?.viewAutobiographyBtn ?? "Voir l'Autobiographie"),
+            _isAutobiographieVisible
+                ? (AppLocalizations.of(context)?.hideAutobiographyBtn ??
+                    "Masquer l'Autobiographie")
+                : (AppLocalizations.of(context)?.viewAutobiographyBtn ??
+                    "Voir l'Autobiographie"),
           ),
           onPressed: () {
             setState(() {
@@ -1582,7 +1681,8 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
             cardColor: cardColor,
             child: Center(
               child: Text(
-                AppLocalizations.of(context)?.autobiographyNoChapters ?? "Cette autobiographie n'a pas encore de chapitres.",
+                AppLocalizations.of(context)?.autobiographyNoChapters ??
+                    "Cette autobiographie n'a pas encore de chapitres.",
                 style: TextStyle(color: theme.hintColor),
               ),
             ),
@@ -1719,7 +1819,8 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            AppLocalizations.of(context)?.todayJourneeTitle ?? "Journée d'aujourd'hui",
+            AppLocalizations.of(context)?.todayJourneeTitle ??
+                "Journée d'aujourd'hui",
             style: theme.textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.bold,
               color: textColor,
@@ -1733,7 +1834,8 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
                 journeeDoc == null
                     ? Center(
                       child: Text(
-                        AppLocalizations.of(context)?.noJourneePublishedToday ?? 'Aucune journée publiée aujourd\'hui.',
+                        AppLocalizations.of(context)?.noJourneePublishedToday ??
+                            'Aucune journée publiée aujourd\'hui.',
                         style: TextStyle(color: hintColor),
                       ),
                     )
@@ -1808,13 +1910,17 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
             PopupMenuItem<String>(
               value: 'remove_friend',
               child: Text(
-                AppLocalizations.of(context)?.removeFriendMenu ?? "Supprimer l'ami",
+                AppLocalizations.of(context)?.removeFriendMenu ??
+                    "Supprimer l'ami",
                 style: const TextStyle(color: Colors.orange),
               ),
             ),
             PopupMenuItem<String>(
               value: 'block_user',
-              child: Text(AppLocalizations.of(context)?.blockUserMenu ?? 'Bloquer', style: const TextStyle(color: Colors.redAccent)),
+              child: Text(
+                AppLocalizations.of(context)?.blockUserMenu ?? 'Bloquer',
+                style: const TextStyle(color: Colors.redAccent),
+              ),
             ),
           ],
     );
@@ -1827,25 +1933,36 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     final controller = TextEditingController();
     final motif = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('${AppLocalizations.of(context)?.reportUserDialogTitle ?? 'Signaler'} @$username'),
-        content: TextField(
-          controller: controller,
-          decoration: InputDecoration(
-            hintText: AppLocalizations.of(context)?.reportReasonHint ?? 'Précisez la raison (faux profil, harcèlement...)',
-            border: const OutlineInputBorder(),
+      builder:
+          (ctx) => AlertDialog(
+            title: Text(
+              '${AppLocalizations.of(context)?.reportUserDialogTitle ?? 'Signaler'} @$username',
+            ),
+            content: TextField(
+              controller: controller,
+              decoration: InputDecoration(
+                hintText:
+                    AppLocalizations.of(context)?.reportReasonHint ??
+                    'Précisez la raison (faux profil, harcèlement...)',
+                border: const OutlineInputBorder(),
+              ),
+              maxLines: 3,
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(AppLocalizations.of(context)?.cancel ?? 'Annuler'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+                child: Text(AppLocalizations.of(context)?.report ?? 'Signaler'),
+              ),
+            ],
           ),
-          maxLines: 3,
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocalizations.of(context)?.cancel ?? 'Annuler')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
-            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-            child: Text(AppLocalizations.of(context)?.report ?? 'Signaler'),
-          ),
-        ],
-      ),
     );
 
     if (motif == null || motif.isEmpty) return;
@@ -1863,7 +1980,13 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context)?.reportedToModeration ?? 'Profil signalé à la modération.'), backgroundColor: Colors.green),
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context)?.reportedToModeration ??
+                  'Profil signalé à la modération.',
+            ),
+            backgroundColor: Colors.green,
+          ),
         );
       }
     } catch (e) {
@@ -1878,18 +2001,32 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
   Future<void> _handleBlockUser(String username) async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('${AppLocalizations.of(context)?.blockUserDialogTitle ?? 'Bloquer'} @$username ?'),
-        content: Text(AppLocalizations.of(context)?.blockUserDialogContent ?? 'Vous ne verrez plus les publications de cet utilisateur, et il ne pourra plus interagir avec votre profil.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppLocalizations.of(context)?.cancel ?? 'Annuler')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(AppLocalizations.of(context)?.blockUserMenu ?? 'Bloquer'),
+      builder:
+          (ctx) => AlertDialog(
+            title: Text(
+              '${AppLocalizations.of(context)?.blockUserDialogTitle ?? 'Bloquer'} @$username ?',
+            ),
+            content: Text(
+              AppLocalizations.of(context)?.blockUserDialogContent ??
+                  'Vous ne verrez plus les publications de cet utilisateur, et il ne pourra plus interagir avec votre profil.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(AppLocalizations.of(context)?.cancel ?? 'Annuler'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(
+                  AppLocalizations.of(context)?.blockUserMenu ?? 'Bloquer',
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
     );
 
     if (confirm != true || currentUser == null) return;
@@ -1901,14 +2038,22 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('@$username ${AppLocalizations.of(context)?.userBlockedMessage ?? 'a été bloqué(e).'}'), backgroundColor: Colors.orange),
+          SnackBar(
+            content: Text(
+              '@$username ${AppLocalizations.of(context)?.userBlockedMessage ?? 'a été bloqué(e).'}',
+            ),
+            backgroundColor: Colors.orange,
+          ),
         );
         Navigator.of(context).pop(); // Quitter la page de profil
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erreur lors du blocage : $e'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text('Erreur lors du blocage : $e'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     }
@@ -1917,27 +2062,42 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
   Future<void> _handleRemoveFriend(String username) async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('${AppLocalizations.of(context)?.removeFriendDialogTitle ?? 'Supprimer'} @$username ?'),
-        content: Text(AppLocalizations.of(context)?.removeFriendDialogContent ?? 'Cet utilisateur ne fera plus partie de votre liste d\'amis.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppLocalizations.of(context)?.cancel ?? 'Annuler')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.orange, foregroundColor: Colors.white),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(AppLocalizations.of(context)?.delete ?? 'Supprimer'),
+      builder:
+          (ctx) => AlertDialog(
+            title: Text(
+              '${AppLocalizations.of(context)?.removeFriendDialogTitle ?? 'Supprimer'} @$username ?',
+            ),
+            content: Text(
+              AppLocalizations.of(context)?.removeFriendDialogContent ??
+                  'Cet utilisateur ne fera plus partie de votre liste d\'amis.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(AppLocalizations.of(context)?.cancel ?? 'Annuler'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.orange,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(
+                  AppLocalizations.of(context)?.delete ?? 'Supprimer',
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
     );
 
     if (confirm != true || currentUser == null) return;
 
     try {
-      final friendSnap = await _firestore
-          .collection('friends')
-          .where('users', arrayContains: currentUser!.uid)
-          .get();
+      final friendSnap =
+          await _firestore
+              .collection('friends')
+              .where('users', arrayContains: currentUser!.uid)
+              .get();
 
       final batch = _firestore.batch();
       for (final doc in friendSnap.docs) {
@@ -1950,7 +2110,12 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('@$username ${AppLocalizations.of(context)?.friendRemovedMessage ?? 'a été retiré(e) de vos amis.'}'), backgroundColor: Colors.orange),
+          SnackBar(
+            content: Text(
+              '@$username ${AppLocalizations.of(context)?.friendRemovedMessage ?? 'a été retiré(e) de vos amis.'}',
+            ),
+            backgroundColor: Colors.orange,
+          ),
         );
       }
     } catch (e) {
@@ -1963,11 +2128,28 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
   }
 
   ({Color color, String message}) _getQualiteDeVieInfo(int qualite) {
-    if (qualite >= 85) return (color: Colors.green, message: "Excellente");
-    if (qualite >= 65) return (color: Colors.lightGreen, message: "Bonne");
-    if (qualite >= 45) return (color: Colors.blue, message: "Normale");
-    if (qualite >= 25) return (color: Colors.orange, message: "Difficile");
-    return (color: Colors.red, message: "Très difficile");
+    final l10n = AppLocalizations.of(context);
+    if (qualite >= 85)
+      return (
+        color: Colors.green,
+        message: l10n?.qolStatusExcellent ?? "Excellente",
+      );
+    if (qualite >= 65)
+      return (
+        color: Colors.lightGreen,
+        message: l10n?.qolStatusGood ?? "Bonne",
+      );
+    if (qualite >= 45)
+      return (color: Colors.blue, message: l10n?.qolStatusNormal ?? "Normale");
+    if (qualite >= 25)
+      return (
+        color: Colors.orange,
+        message: l10n?.qolStatusDifficult ?? "Difficile",
+      );
+    return (
+      color: Colors.red,
+      message: l10n?.qolStatusVeryDifficult ?? "Très difficile",
+    );
   }
 }
 
@@ -2180,7 +2362,7 @@ class _FloatingPinnedItemCardState extends State<FloatingPinnedItemCard>
       vsync: this,
       duration: const Duration(milliseconds: 16),
     )..addListener(_updatePosition);
-    
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _initializePositionAndVelocity(context);
@@ -2200,19 +2382,23 @@ class _FloatingPinnedItemCardState extends State<FloatingPinnedItemCard>
     final String shape = widget.itemData['pin_shape'] ?? 'carrer';
     final String color = widget.itemData['pin_color'] ?? 'bleu';
     final assetPath = 'assets/${shape}_${color}.png';
-    
+
     final imageProvider = AssetImage(assetPath);
     final config = createLocalImageConfiguration(context);
-    
-    imageProvider.resolve(config).addListener(ImageStreamListener((ImageInfo info, bool _) {
-      if (mounted) {
-        final double aspect = info.image.width / info.image.height;
-        setState(() {
-          // Ajuste la hauteur de la boîte de collision exactement sur le PNG
-          _cardActualSize = Size(150.0, 150.0 / aspect);
-        });
-      }
-    }));
+
+    imageProvider
+        .resolve(config)
+        .addListener(
+          ImageStreamListener((ImageInfo info, bool _) {
+            if (mounted) {
+              final double aspect = info.image.width / info.image.height;
+              setState(() {
+                // Ajuste la hauteur de la boîte de collision exactement sur le PNG
+                _cardActualSize = Size(150.0, 150.0 / aspect);
+              });
+            }
+          }),
+        );
   }
 
   void _initializePositionAndVelocity(BuildContext context) {
@@ -2232,10 +2418,12 @@ class _FloatingPinnedItemCardState extends State<FloatingPinnedItemCard>
       _x += _vx;
       _y += _vy;
       // On utilise _cardActualSize pour des collisions pixel perfect
-      if ((_x <= 0 && _vx < 0) || (_x >= size.width - _cardActualSize.width && _vx > 0)) {
+      if ((_x <= 0 && _vx < 0) ||
+          (_x >= size.width - _cardActualSize.width && _vx > 0)) {
         _vx *= -1;
       }
-      if ((_y <= 0 && _vy < 0) || (_y >= size.height - _cardActualSize.height && _vy > 0)) {
+      if ((_y <= 0 && _vy < 0) ||
+          (_y >= size.height - _cardActualSize.height && _vy > 0)) {
         _vy *= -1;
       }
     });

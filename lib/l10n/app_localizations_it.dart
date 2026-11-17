@@ -1515,38 +1515,37 @@ class AppLocalizationsIt extends AppLocalizations {
   String get checkValidation => 'Verifica convalida';
 
   @override
-  String get changePassword => 'Changer de mot de passe';
+  String get changePassword => 'Cambia password';
 
   @override
-  String get newPassword => 'Nouveau mot de passe';
+  String get newPassword => 'Nuova password';
 
   @override
-  String get changeUsername =>
-      'Changer de nom d\'utilisateur (1 fois par mois)';
+  String get changeUsername => 'Cambia nome utente (una volta al mese)';
 
   @override
-  String get newUsername => 'Nouveau pseudo';
+  String get newUsername => 'Nuovo nome utente';
 
   @override
-  String get associatedEmail => 'Adresse e-mail associée';
+  String get associatedEmail => 'Indirizzo e-mail associato';
 
   @override
-  String get emailVerified => 'Vérifiée';
+  String get emailVerified => 'Verificata';
 
   @override
-  String get emailNotVerified => 'Non vérifiée';
+  String get emailNotVerified => 'Non verificata';
 
   @override
-  String get sendCode => 'Envoyer le code';
+  String get sendCode => 'Invia codice';
 
   @override
-  String get loginWithEmail => 'Se connecter par e-mail';
+  String get loginWithEmail => 'Accedi con e-mail';
 
   @override
-  String get loginWithPhone => 'Se connecter avec un numéro';
+  String get loginWithPhone => 'Accedi con numero di telefono';
 
   @override
-  String get enterVerificationCode => 'Entrez le code de vérification';
+  String get enterVerificationCode => 'Inserisci il codice di verifica';
 
   @override
   String get rateAppTitle => 'Ti piace Daytalia?';
@@ -1560,4 +1559,610 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get rateAppNever => 'Non mostrare più';
+
+  @override
+  String get updateAvailableTitle => 'Aggiornamento disponibile';
+
+  @override
+  String updateAvailableMessage(String version) {
+    return 'È disponibile una nuova versione ($version) di Daytalia con novità e correzioni!';
+  }
+
+  @override
+  String get laterBtn => 'Più tardi';
+
+  @override
+  String get updateBtn => 'Aggiorna';
+
+  @override
+  String get maintenanceDefaultMessage =>
+      'Daytalia è attualmente in manutenzione per migliorare la tua esperienza. Attendi.';
+
+  @override
+  String get forceUpdateDefaultMessage =>
+      'È disponibile una nuova versione di Daytalia! Devi aggiornare l\'app per continuare.';
+
+  @override
+  String get latestVersionLabel => 'Ultima versione';
+
+  @override
+  String get maintenanceInProgressTitle => 'Manutenzione in corso';
+
+  @override
+  String get updateRequiredTitle => 'Aggiornamento richiesto';
+
+  @override
+  String minVersionRequired(String version) {
+    return 'Versione minima richiesta: $version';
+  }
+
+  @override
+  String get updateNowBtn => 'Aggiorna ora';
+
+  @override
+  String get startupErrorTitle => 'Impossibile avviare Daytalia';
+
+  @override
+  String get startupErrorMessage =>
+      'Si è verificato un errore durante l\'inizializzazione. Controlla la configurazione e i permessi del progetto.';
+
+  @override
+  String get profileLoadError =>
+      'Impossibile caricare il tuo profilo. Controlla la connessione.';
+
+  @override
+  String timeCapsuleSealedUntil(String date) {
+    return 'Capsula sigillata fino al $date!';
+  }
+
+  @override
+  String get timeCapsuleMessageFromPast => 'Messaggio dal passato';
+
+  @override
+  String timeCapsuleWrittenAndUnlock(String createdDate, String unlockDate) {
+    return 'Scritto il $createdDate • Previsto per il $unlockDate';
+  }
+
+  @override
+  String get timeCapsuleDeleteTitle => 'Eliminare la capsula?';
+
+  @override
+  String get timeCapsuleDeleteConfirm => 'Questa azione è irreversibile.';
+
+  @override
+  String get timeCapsuleEmptyTitle => 'Nessuna capsula del tempo';
+
+  @override
+  String get timeCapsuleEmptyDesc =>
+      'Scrivi un messaggio segreto per il tuo te futuro. Rimarrà bloccato fino alla data scelta!';
+
+  @override
+  String get timeCapsuleSealFirstBtn => 'Sigilla la mia prima capsula';
+
+  @override
+  String get timeCapsuleOpened => 'Capsula aperta';
+
+  @override
+  String get timeCapsuleReadyToOpen => 'Pronta per essere aperta!';
+
+  @override
+  String timeCapsuleOpensInDays(String days) {
+    return 'Si apre tra $days giorno/i';
+  }
+
+  @override
+  String timeCapsuleOpeningDateLabel(String date) {
+    return 'Data di apertura: $date';
+  }
+
+  @override
+  String get timeCapsuleRereadBtn => 'Rileggi';
+
+  @override
+  String get timeCapsuleOpenBtn => 'Apri';
+
+  @override
+  String get souvenirLabel => 'Ricordo';
+
+  @override
+  String get qolStatusExcellent => 'Eccellente';
+
+  @override
+  String get qolStatusGood => 'Buona';
+
+  @override
+  String get qolStatusNormal => 'Normale';
+
+  @override
+  String get qolStatusDifficult => 'Difficile';
+
+  @override
+  String get qolStatusVeryDifficult => 'Molto difficile';
+
+  @override
+  String get enter6DigitEmailCode =>
+      'Inserisci il codice a 6 cifre ricevuto via e-mail.';
+
+  @override
+  String get pleaseEnterEmailCode => 'Inserisci il codice ricevuto via e-mail.';
+
+  @override
+  String get phoneUpdatedWelcome =>
+      'Numero aggiornato con successo! Benvenuto.';
+
+  @override
+  String get accountSecurityTitle => 'Sicurezza dell\'account';
+
+  @override
+  String get writeToSupportBtn => 'Scrivi al supporto';
+
+  @override
+  String get enterEmailForLoginCode =>
+      'Inserisci l\'indirizzo e-mail associato al tuo account per ricevere un codice di accesso.';
+
+  @override
+  String get emailAddressLabel => 'Indirizzo e-mail';
+
+  @override
+  String get codeReceivedByEmailTitle => 'Codice ricevuto via e-mail';
+
+  @override
+  String enter6DigitCodeSentTo(String email) {
+    return 'Inserisci il codice a 6 cifre inviato a $email';
+  }
+
+  @override
+  String get identityVerificationTitle => 'Verifica dell\'identità';
+
+  @override
+  String confirmSignupInfoToTransfer(String phone) {
+    return 'Per trasferire il tuo account al nuovo numero ($phone), conferma i tuoi dati di registrazione.';
+  }
+
+  @override
+  String get fullNameLabel => 'Nome e Cognome';
+
+  @override
+  String get pleaseEnterFullName => 'Inserisci il tuo nome e cognome';
+
+  @override
+  String get usernamePseudoLabel => 'Nome utente';
+
+  @override
+  String get pleaseEnterUsername => 'Inserisci il tuo nome utente';
+
+  @override
+  String get birthDateLabel => 'Data di nascita';
+
+  @override
+  String get pleaseChooseBirthDate => 'Scegli la tua data di nascita';
+
+  @override
+  String codeSentToEmail(String email) {
+    return 'Codice inviato a $email';
+  }
+
+  @override
+  String get sixDigitCodeHint => 'Codice a 6 cifre';
+
+  @override
+  String get sixDigitCodeRequired => 'Codice a 6 cifre obbligatorio';
+
+  @override
+  String get deviceFingerprintCheckInProgress =>
+      'Verifica di sicurezza tramite impronta del dispositivo in corso.';
+
+  @override
+  String get validatePhoneChangeBtn => 'Conferma cambio numero';
+
+  @override
+  String get unlimitedAnalysis => 'Analisi illimitata';
+
+  @override
+  String republishedFrom(String name) {
+    return 'Ripubblicato da $name';
+  }
+
+  @override
+  String get elementsExtraction => 'Estrazione elementi';
+
+  @override
+  String get republishSouvenirTitle => 'Ripubblica un ricordo';
+
+  @override
+  String get writeSouvenirTitle => 'Scrivi un ricordo';
+
+  @override
+  String get editSouvenirTitle => 'Modifica ricordo';
+
+  @override
+  String get pleaseDescribeSouvenir => 'Descrivi il tuo ricordo.';
+
+  @override
+  String get noPhotosAdded => 'Nessuna foto aggiunta.';
+
+  @override
+  String get journeeLabel => 'Giornata';
+
+  @override
+  String get emotionRelaxed => 'Rilassato';
+
+  @override
+  String get emotionTired => 'Stanco';
+
+  @override
+  String get emotionAngry => 'Arrabbiato';
+
+  @override
+  String get emotionHappy => 'Contento';
+
+  @override
+  String get emotionJoyful => 'Felice';
+
+  @override
+  String get emotionNeutral => 'Neutro';
+
+  @override
+  String get emotionCool => 'Fantastico';
+
+  @override
+  String get emotionSad => 'Triste';
+
+  @override
+  String get emotionSurprised => 'Sorpreso';
+
+  @override
+  String get emotionWow => 'Wow';
+
+  @override
+  String get emotionFestive => 'Festoso';
+
+  @override
+  String get emotionMeh => 'Così così';
+
+  @override
+  String get unlimitedAutobiography => 'Autobiografia illimitata';
+
+  @override
+  String get fromMyPostsOption => 'Dai miei post (ricordi/giornate)';
+
+  @override
+  String subthemesCount(String count) {
+    return '$count sottotema/i';
+  }
+
+  @override
+  String chapterSavedSuccess(String num) {
+    return 'Capitolo $num salvato!';
+  }
+
+  @override
+  String get generatingInProgress => 'Generazione in corso…';
+
+  @override
+  String get completingInProgress => 'Completamento in corso…';
+
+  @override
+  String get rewritingInProgress => 'Riscrittura in corso…';
+
+  @override
+  String get chapterNotGeneratedYet =>
+      'Questo capitolo non è ancora stato generato.';
+
+  @override
+  String selectionPrefix(String text) {
+    return 'Selezione: \"$text\"';
+  }
+
+  @override
+  String get manageAiBtn => 'Gestisci / IA';
+
+  @override
+  String get editYourChapterHint => 'Modifica il tuo capitolo…';
+
+  @override
+  String get customInstructionOptional =>
+      'Istruzione personalizzata (opzionale)';
+
+  @override
+  String get addContentBeforeGenerating =>
+      'Aggiungi prima giornate o ricordi (o un\'istruzione) prima di generare questo capitolo.';
+
+  @override
+  String get aiEmptyResponse => 'La risposta generata dall\'IA è vuota.';
+
+  @override
+  String vipFeatureRequiredDesc(String feature) {
+    return 'La funzione \'$feature\' è riservata ai membri VIP. Passa a premium per utilizzarla!';
+  }
+
+  @override
+  String get myJourneesTitle => 'Le mie giornate';
+
+  @override
+  String get postTodayToAppearGlobal =>
+      'Pubblica la tua giornata di oggi per apparire nel feed globale.';
+
+  @override
+  String get confirmDayForSimilar =>
+      'Conferma prima la tua giornata per attivare la ricerca di giornate simili.';
+
+  @override
+  String get userNotFound => 'Utente non trovato.';
+
+  @override
+  String get userProfileNotFound => 'Profilo utente non trovato.';
+
+  @override
+  String get unableToGenerateFullAnalysis =>
+      'Impossibile generare un\'analisi completa.';
+
+  @override
+  String aiConnectionError(String error) {
+    return 'Errore di connessione all\'IA: $error';
+  }
+
+  @override
+  String get tapOutsideOrCancel => 'Tocca fuori o clicca Annulla per uscire.';
+
+  @override
+  String failurePrefix(String error) {
+    return 'Errore: $error';
+  }
+
+  @override
+  String get journeeNotFound => 'Giornata non trovata (forse eliminata).';
+
+  @override
+  String get souvenirNotFound => 'Ricordo non trovato (forse eliminato).';
+
+  @override
+  String get viewDetail => 'Vedi dettaglio';
+
+  @override
+  String get replacePin => 'Sostituisci pin';
+
+  @override
+  String get unpin => 'Rimuovi pin';
+
+  @override
+  String get shapeSquare => 'Quadrato';
+
+  @override
+  String get shapeStar => 'Stella';
+
+  @override
+  String get customizePin => 'Personalizza pin';
+
+  @override
+  String get purchasesRestoredSuccess =>
+      'Acquisti ripristinati con successo! ✨';
+
+  @override
+  String get noActiveSubscriptionToRestore =>
+      'Nessun abbonamento attivo trovato da ripristinare.';
+
+  @override
+  String get welcomeVipMember => 'Congratulazioni! Ora sei un membro VIP ✨';
+
+  @override
+  String purchaseCancelledOrError(String error) {
+    return 'Acquisto annullato o errore: $error';
+  }
+
+  @override
+  String get aiBasedOnFeeling => 'IA basata sulle mie emozioni';
+
+  @override
+  String get aiBasedOnDayQuality =>
+      'IA basata sulla qualità della mia giornata';
+
+  @override
+  String get aiPreferenceUpdated => 'Preferenza IA aggiornata!';
+
+  @override
+  String get animBouncyDefault => 'Rimbalzante (Predefinito)';
+
+  @override
+  String get shapeSquareDefault => 'Quadrato (Predefinito)';
+
+  @override
+  String get shapeStarVip => 'Stella (VIP)';
+
+  @override
+  String get sizeNormalDefault => 'Normale (Predefinito)';
+
+  @override
+  String get sizeVerySmallVip => 'Molto piccolo (VIP)';
+
+  @override
+  String get sizeNormalShortDefault => 'Normale (Predefinito)';
+
+  @override
+  String get journeesLabel => 'Giornate';
+
+  @override
+  String get forJournees => 'Per le Giornate';
+
+  @override
+  String get ignoreLocalJourneeColors =>
+      'Ignora i colori locali definiti nelle giornate';
+
+  @override
+  String get ignoreLocalSouvenirColors =>
+      'Ignora i colori locali definiti nei ricordi';
+
+  @override
+  String get notifFriendsAccepted => 'Amici che mi hanno accettato';
+
+  @override
+  String get notifReactionsOnPosts => 'Reazioni ai miei post';
+
+  @override
+  String get notifMemoriesThisDay => 'Ricordi (In questo giorno)';
+
+  @override
+  String get prefsAndThemeApplied =>
+      'Preferenze e tema applicati istantaneamente!';
+
+  @override
+  String saveFailedPrefix(String error) {
+    return 'Salvataggio non riuscito: $error';
+  }
+
+  @override
+  String logoutFailedPrefix(String error) {
+    return 'Disconnessione non riuscita: $error';
+  }
+
+  @override
+  String get reauthBeforeDeleteAccount =>
+      'Per motivi di sicurezza, accedi di nuovo prima di eliminare il tuo account.';
+
+  @override
+  String get usernameMinLength =>
+      'Il nome utente deve contenere almeno 3 caratteri.';
+
+  @override
+  String get usernameUpdatedSuccess => 'Nome utente aggiornato!';
+
+  @override
+  String get passwordMinLength => 'Richiesti almeno 6 caratteri.';
+
+  @override
+  String get passwordUpdatedSuccess => 'Password aggiornata!';
+
+  @override
+  String get verificationCodeWillBeSent =>
+      'Verrà inviato un codice di verifica via e-mail per convalidare questo indirizzo.';
+
+  @override
+  String enter6DigitCodeSentToEmail(String email) {
+    return 'Inserisci il codice a 6 cifre inviato a $email';
+  }
+
+  @override
+  String get verificationCodeLabel => 'Codice di verifica';
+
+  @override
+  String get emailVerifiedAndLinked =>
+      'Indirizzo e-mail verificato e associato!';
+
+  @override
+  String get settingsTitle => 'Impostazioni';
+
+  @override
+  String dataLoadingError(String error) {
+    return 'Errore di caricamento dati: $error';
+  }
+
+  @override
+  String get noAssociatedEmail => 'Nessuna e-mail associata';
+
+  @override
+  String get annualBillingCancelAnytime =>
+      'Fatturazione annuale, annullabile in qualsiasi momento';
+
+  @override
+  String get noCommitmentCancelAnytime =>
+      'Senza impegno, annullabile in qualsiasi momento';
+
+  @override
+  String get vipBenefitBestAi =>
+      'Accesso al miglior modello IA per la tua autobiografia.';
+
+  @override
+  String get vipBenefitUnlimitedQol =>
+      'Analisi IA illimitata della tua qualità della vita.';
+
+  @override
+  String get vipBenefitInstantAutobio =>
+      'Generazione dell\'autobiografia senza tempi di attesa.';
+
+  @override
+  String get vipBenefitCustomAdvice =>
+      'Consigli IA personalizzati per ogni giornata.';
+
+  @override
+  String get vipBenefitVoiceStructuring =>
+      'Dettatura vocale intelligente con strutturazione IA.';
+
+  @override
+  String get vipBenefitAutoSouvenir =>
+      'Salvataggio automatico delle tue giornate come ricordi.';
+
+  @override
+  String get vipBenefitUnlimitedSouvenirAnalysis =>
+      'Estrazione e analisi illimitata dei tuoi ricordi.';
+
+  @override
+  String get vipBenefitSimilarDays => 'Ricerca di giornate simili.';
+
+  @override
+  String get vipBenefitExclusiveThemes =>
+      'Temi, colori, schede ed emoji esclusivi.';
+
+  @override
+  String get privacyLabel => 'Privacy';
+
+  @override
+  String get subscriptionAutoRenewNote =>
+      'L\'abbonamento si rinnova automaticamente secondo i termini dello store. Annullabile in qualsiasi momento.';
+
+  @override
+  String get manageSubscription => 'Gestisci il mio abbonamento';
+
+  @override
+  String get shapeRound => 'Rotondo';
+
+  @override
+  String get shapeRectangle => 'Rettangolo';
+
+  @override
+  String get shapeHeart => 'Cuore';
+
+  @override
+  String get animRotation => 'Rotazione';
+
+  @override
+  String get animFade => 'Dissolvenza';
+
+  @override
+  String get animFloatingVip => 'Fluttuante (VIP)';
+
+  @override
+  String get animPulseVip => 'Pulsazione (VIP)';
+
+  @override
+  String get speedSlow => 'Lenta';
+
+  @override
+  String get speedFast => 'Veloce';
+
+  @override
+  String get sizeSmallVip => 'Piccolo (VIP)';
+
+  @override
+  String get sizeLargeVip => 'Grande (VIP)';
+
+  @override
+  String get forSouvenirs => 'Per i Ricordi';
+
+  @override
+  String get notifPopularPosts => 'Post popolari degli amici';
+
+  @override
+  String get notifFriendRecommendations => 'Suggerimenti di amici';
+
+  @override
+  String get customizeAppearance => 'Personalizza aspetto';
+
+  @override
+  String get annualSubscription => 'Abbonamento Annuale';
+
+  @override
+  String get monthlySubscription => 'Abbonamento Mensile';
+
+  @override
+  String get restorePurchases => 'Ripristina acquisti';
 }

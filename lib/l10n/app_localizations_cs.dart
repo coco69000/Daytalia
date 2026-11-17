@@ -1500,38 +1500,37 @@ class AppLocalizationsCs extends AppLocalizations {
   String get checkValidation => 'Zkontrolovat ověření';
 
   @override
-  String get changePassword => 'Changer de mot de passe';
+  String get changePassword => 'Změnit heslo';
 
   @override
-  String get newPassword => 'Nouveau mot de passe';
+  String get newPassword => 'Nové heslo';
 
   @override
-  String get changeUsername =>
-      'Changer de nom d\'utilisateur (1 fois par mois)';
+  String get changeUsername => 'Změnit uživatelské jméno (jednou měsíčně)';
 
   @override
-  String get newUsername => 'Nouveau pseudo';
+  String get newUsername => 'Nová přezdívka';
 
   @override
-  String get associatedEmail => 'Adresse e-mail associée';
+  String get associatedEmail => 'Přidružená e-mailová adresa';
 
   @override
-  String get emailVerified => 'Vérifiée';
+  String get emailVerified => 'Ověřeno';
 
   @override
-  String get emailNotVerified => 'Non vérifiée';
+  String get emailNotVerified => 'Neověřeno';
 
   @override
-  String get sendCode => 'Envoyer le code';
+  String get sendCode => 'Odeslat kód';
 
   @override
-  String get loginWithEmail => 'Se connecter par e-mail';
+  String get loginWithEmail => 'Přihlásit se e-mailem';
 
   @override
-  String get loginWithPhone => 'Se connecter avec un numéro';
+  String get loginWithPhone => 'Přihlásit se telefonním číslem';
 
   @override
-  String get enterVerificationCode => 'Entrez le code de vérification';
+  String get enterVerificationCode => 'Zadejte ověřovací kód';
 
   @override
   String get rateAppTitle => 'Líbí se vám Daytalia?';
@@ -1545,4 +1544,600 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get rateAppNever => 'Příště nezobrazovat';
+
+  @override
+  String get updateAvailableTitle => 'Dostupná aktualizace';
+
+  @override
+  String updateAvailableMessage(String version) {
+    return 'Je k dispozici nová verze ($version) Daytalia s novinkami a opravami!';
+  }
+
+  @override
+  String get laterBtn => 'Později';
+
+  @override
+  String get updateBtn => 'Aktualizovat';
+
+  @override
+  String get maintenanceDefaultMessage =>
+      'V aplikaci Daytalia právě probíhá údržba. Prosíme o strpení.';
+
+  @override
+  String get forceUpdateDefaultMessage =>
+      'Je k dispozici nová verze Daytalia! Pro pokračování musíte aplikaci aktualizovat.';
+
+  @override
+  String get latestVersionLabel => 'Nejnovější verze';
+
+  @override
+  String get maintenanceInProgressTitle => 'Probíhá údržba';
+
+  @override
+  String get updateRequiredTitle => 'Vyžadována aktualizace';
+
+  @override
+  String minVersionRequired(String version) {
+    return 'Minimální požadovaná verze: $version';
+  }
+
+  @override
+  String get updateNowBtn => 'Aktualizovat nyní';
+
+  @override
+  String get startupErrorTitle => 'Daytalia se nepodařilo spustit';
+
+  @override
+  String get startupErrorMessage =>
+      'Při inicializaci došlo k chybě. Zkontrolujte konfiguraci a oprávnění projektu.';
+
+  @override
+  String get profileLoadError =>
+      'Nelze načíst váš profil. Zkontrolujte připojení.';
+
+  @override
+  String timeCapsuleSealedUntil(String date) {
+    return 'Kapsle zapečetěna do $date!';
+  }
+
+  @override
+  String get timeCapsuleMessageFromPast => 'Zpráva z minulosti';
+
+  @override
+  String timeCapsuleWrittenAndUnlock(String createdDate, String unlockDate) {
+    return 'Napsáno $createdDate • Naplánováno na $unlockDate';
+  }
+
+  @override
+  String get timeCapsuleDeleteTitle => 'Smazat kapsli?';
+
+  @override
+  String get timeCapsuleDeleteConfirm => 'Tato akce je nevratná.';
+
+  @override
+  String get timeCapsuleEmptyTitle => 'Žádné časové kapsle';
+
+  @override
+  String get timeCapsuleEmptyDesc =>
+      'Napište tajnou zprávu svému budoucímu já. Zůstane uzamčena až do zvoleného data!';
+
+  @override
+  String get timeCapsuleSealFirstBtn => 'Zapečetit první kapsli';
+
+  @override
+  String get timeCapsuleOpened => 'Kapsle otevřena';
+
+  @override
+  String get timeCapsuleReadyToOpen => 'Připraveno k otevření!';
+
+  @override
+  String timeCapsuleOpensInDays(String days) {
+    return 'Otevře se za $days dní';
+  }
+
+  @override
+  String timeCapsuleOpeningDateLabel(String date) {
+    return 'Datum otevření: $date';
+  }
+
+  @override
+  String get timeCapsuleRereadBtn => 'Přečíst znovu';
+
+  @override
+  String get timeCapsuleOpenBtn => 'Otevřít';
+
+  @override
+  String get souvenirLabel => 'Vzpomínka';
+
+  @override
+  String get qolStatusExcellent => 'Vynikající';
+
+  @override
+  String get qolStatusGood => 'Dobrá';
+
+  @override
+  String get qolStatusNormal => 'Normální';
+
+  @override
+  String get qolStatusDifficult => 'Obtížná';
+
+  @override
+  String get qolStatusVeryDifficult => 'Velmi obtížná';
+
+  @override
+  String get enter6DigitEmailCode => 'Zadejte 6místný kód z e-mailu.';
+
+  @override
+  String get pleaseEnterEmailCode => 'Zadejte prosím kód z e-mailu.';
+
+  @override
+  String get phoneUpdatedWelcome => 'Číslo úspěšně aktualizováno! Vítejte.';
+
+  @override
+  String get accountSecurityTitle => 'Zabezpečení účtu';
+
+  @override
+  String get writeToSupportBtn => 'Napsat podpoře';
+
+  @override
+  String get enterEmailForLoginCode =>
+      'Zadejte e-mail přidružený k účtu pro získání přihlašovacího kódu.';
+
+  @override
+  String get emailAddressLabel => 'E-mailová adresa';
+
+  @override
+  String get codeReceivedByEmailTitle => 'Kód z e-mailu';
+
+  @override
+  String enter6DigitCodeSentTo(String email) {
+    return 'Zadejte 6místný kód odeslaný na $email';
+  }
+
+  @override
+  String get identityVerificationTitle => 'Ověření identity';
+
+  @override
+  String confirmSignupInfoToTransfer(String phone) {
+    return 'Pro převod účtu na nové číslo ($phone) potvrďte registrační údaje.';
+  }
+
+  @override
+  String get fullNameLabel => 'Jméno a příjmení';
+
+  @override
+  String get pleaseEnterFullName => 'Zadejte své jméno a příjmení';
+
+  @override
+  String get usernamePseudoLabel => 'Uživatelské jméno';
+
+  @override
+  String get pleaseEnterUsername => 'Zadejte své uživatelské jméno';
+
+  @override
+  String get birthDateLabel => 'Datum narození';
+
+  @override
+  String get pleaseChooseBirthDate => 'Vyberte datum narození';
+
+  @override
+  String codeSentToEmail(String email) {
+    return 'Kód odeslán na $email';
+  }
+
+  @override
+  String get sixDigitCodeHint => '6místný kód';
+
+  @override
+  String get sixDigitCodeRequired => 'Vyžadován 6místný kód';
+
+  @override
+  String get deviceFingerprintCheckInProgress =>
+      'Probíhá bezpečnostní kontrola otisku zařízení.';
+
+  @override
+  String get validatePhoneChangeBtn => 'Potvrdit změnu čísla';
+
+  @override
+  String get unlimitedAnalysis => 'Neomezená analýza';
+
+  @override
+  String republishedFrom(String name) {
+    return 'Znovu sdíleno od $name';
+  }
+
+  @override
+  String get elementsExtraction => 'Extrakce prvků';
+
+  @override
+  String get republishSouvenirTitle => 'Znovu sdílet vzpomínku';
+
+  @override
+  String get writeSouvenirTitle => 'Napsat vzpomínku';
+
+  @override
+  String get editSouvenirTitle => 'Upravit vzpomínku';
+
+  @override
+  String get pleaseDescribeSouvenir => 'Popište svou vzpomínku.';
+
+  @override
+  String get noPhotosAdded => 'Nepřidány žádné fotky.';
+
+  @override
+  String get journeeLabel => 'Den';
+
+  @override
+  String get emotionRelaxed => 'Uvolněný';
+
+  @override
+  String get emotionTired => 'Unavený';
+
+  @override
+  String get emotionAngry => 'Naštvaný';
+
+  @override
+  String get emotionHappy => 'Spokojený';
+
+  @override
+  String get emotionJoyful => 'Šťastný';
+
+  @override
+  String get emotionNeutral => 'Neutrální';
+
+  @override
+  String get emotionCool => 'Super';
+
+  @override
+  String get emotionSad => 'Smutný';
+
+  @override
+  String get emotionSurprised => 'Překvapený';
+
+  @override
+  String get emotionWow => 'Páni';
+
+  @override
+  String get emotionFestive => 'Slavnostní';
+
+  @override
+  String get emotionMeh => 'Nic moc';
+
+  @override
+  String get unlimitedAutobiography => 'Neomezená autobiografie';
+
+  @override
+  String get fromMyPostsOption => 'Z mých příspěvků (vzpomínky/dny)';
+
+  @override
+  String subthemesCount(String count) {
+    return '$count podtéma(ta)';
+  }
+
+  @override
+  String chapterSavedSuccess(String num) {
+    return 'Kapitola $num uložena!';
+  }
+
+  @override
+  String get generatingInProgress => 'Generování…';
+
+  @override
+  String get completingInProgress => 'Doplňování…';
+
+  @override
+  String get rewritingInProgress => 'Přepisování…';
+
+  @override
+  String get chapterNotGeneratedYet =>
+      'Tato kapitola ještě nebyla vygenerována.';
+
+  @override
+  String selectionPrefix(String text) {
+    return 'Výběr: \"$text\"';
+  }
+
+  @override
+  String get manageAiBtn => 'Spravovat / AI';
+
+  @override
+  String get editYourChapterHint => 'Upravte svou kapitolu…';
+
+  @override
+  String get customInstructionOptional => 'Vlastní pokyn (volitelné)';
+
+  @override
+  String get addContentBeforeGenerating =>
+      'Před generováním kapitoly nejprve přidejte dny nebo vzpomínky (nebo pokyn).';
+
+  @override
+  String get aiEmptyResponse => 'Odpověď AI je prázdná.';
+
+  @override
+  String vipFeatureRequiredDesc(String feature) {
+    return 'Funkce \'$feature\' je vyhrazena pro VIP členy. Přejděte na premium!';
+  }
+
+  @override
+  String get myJourneesTitle => 'Moje dny';
+
+  @override
+  String get postTodayToAppearGlobal =>
+      'Zveřejněte dnešní den, aby se objevil v globálním kanálu.';
+
+  @override
+  String get confirmDayForSimilar =>
+      'Nejprve potvrďte svůj den pro vyhledání podobných dnů.';
+
+  @override
+  String get userNotFound => 'Uživatel nenalezen.';
+
+  @override
+  String get userProfileNotFound => 'Profil uživatele nenalezen.';
+
+  @override
+  String get unableToGenerateFullAnalysis =>
+      'Nelze vygenerovat úplnou analýzu.';
+
+  @override
+  String aiConnectionError(String error) {
+    return 'Chyba připojení k AI: $error';
+  }
+
+  @override
+  String get tapOutsideOrCancel =>
+      'Klepněte mimo nebo klikněte na Zrušit pro zavření.';
+
+  @override
+  String failurePrefix(String error) {
+    return 'Chyba: $error';
+  }
+
+  @override
+  String get journeeNotFound => 'Den nenalezen (možná smazán).';
+
+  @override
+  String get souvenirNotFound => 'Vzpomínka nenalezena (možná smazána).';
+
+  @override
+  String get viewDetail => 'Zobrazit detail';
+
+  @override
+  String get replacePin => 'Nahradit připnutí';
+
+  @override
+  String get unpin => 'Odepnout';
+
+  @override
+  String get shapeSquare => 'Čtverec';
+
+  @override
+  String get shapeStar => 'Hvězda';
+
+  @override
+  String get customizePin => 'Upravit připnutí';
+
+  @override
+  String get purchasesRestoredSuccess => 'Nákupy úspěšně obnoveny! ✨';
+
+  @override
+  String get noActiveSubscriptionToRestore =>
+      'Nebylo nalezeno žádné aktivní předplatné k obnovení.';
+
+  @override
+  String get welcomeVipMember => 'Gratulujeme! Nyní jste VIP členem ✨';
+
+  @override
+  String purchaseCancelledOrError(String error) {
+    return 'Nákup zrušen nebo chyba: $error';
+  }
+
+  @override
+  String get aiBasedOnFeeling => 'AI na základě mých pocitů';
+
+  @override
+  String get aiBasedOnDayQuality => 'AI na základě kvality mého dne';
+
+  @override
+  String get aiPreferenceUpdated => 'Předvolba AI aktualizována!';
+
+  @override
+  String get animBouncyDefault => 'Pružný (Výchozí)';
+
+  @override
+  String get shapeSquareDefault => 'Čtverec (Výchozí)';
+
+  @override
+  String get shapeStarVip => 'Hvězda (VIP)';
+
+  @override
+  String get sizeNormalDefault => 'Normální (Výchozí)';
+
+  @override
+  String get sizeVerySmallVip => 'Velmi malý (VIP)';
+
+  @override
+  String get sizeNormalShortDefault => 'Normální (Výchozí)';
+
+  @override
+  String get journeesLabel => 'Dny';
+
+  @override
+  String get forJournees => 'Pro dny';
+
+  @override
+  String get ignoreLocalJourneeColors =>
+      'Ignoruje místní barvy nastavené ve dnech';
+
+  @override
+  String get ignoreLocalSouvenirColors =>
+      'Ignoruje místní barvy nastavené ve vzpomínkách';
+
+  @override
+  String get notifFriendsAccepted => 'Přátelé, kteří mě přijali';
+
+  @override
+  String get notifReactionsOnPosts => 'Reakce na mé příspěvky';
+
+  @override
+  String get notifMemoriesThisDay => 'Vzpomínky (V tento den)';
+
+  @override
+  String get prefsAndThemeApplied => 'Předvolby a motiv okamžitě použity!';
+
+  @override
+  String saveFailedPrefix(String error) {
+    return 'Uložení se nezdařilo: $error';
+  }
+
+  @override
+  String logoutFailedPrefix(String error) {
+    return 'Odhlášení se nezdařilo: $error';
+  }
+
+  @override
+  String get reauthBeforeDeleteAccount =>
+      'Z bezpečnostních důvodů se před smazáním účtu znovu přihlaste.';
+
+  @override
+  String get usernameMinLength => 'Uživatelské jméno musí mít alespoň 3 znaky.';
+
+  @override
+  String get usernameUpdatedSuccess => 'Uživatelské jméno aktualizováno!';
+
+  @override
+  String get passwordMinLength => 'Vyžadováno alespoň 6 znaků.';
+
+  @override
+  String get passwordUpdatedSuccess => 'Heslo aktualizováno!';
+
+  @override
+  String get verificationCodeWillBeSent =>
+      'Pro ověření této adresy bude e-mailem odeslán ověřovací kód.';
+
+  @override
+  String enter6DigitCodeSentToEmail(String email) {
+    return 'Zadejte 6místný kód odeslaný na $email';
+  }
+
+  @override
+  String get verificationCodeLabel => 'Ověřovací kód';
+
+  @override
+  String get emailVerifiedAndLinked => 'E-mailová adresa ověřena a propojena!';
+
+  @override
+  String get settingsTitle => 'Nastavení';
+
+  @override
+  String dataLoadingError(String error) {
+    return 'Chyba načítání dat: $error';
+  }
+
+  @override
+  String get noAssociatedEmail => 'Žádný přidružený e-mail';
+
+  @override
+  String get annualBillingCancelAnytime =>
+      'Roční fakturace, kdykoli zrušitelné';
+
+  @override
+  String get noCommitmentCancelAnytime => 'Bez závazků, kdykoli zrušitelné';
+
+  @override
+  String get vipBenefitBestAi =>
+      'Přístup k nejlepšímu AI modelu pro vaši autobiografii.';
+
+  @override
+  String get vipBenefitUnlimitedQol =>
+      'Neomezená AI analýza kvality vašeho života.';
+
+  @override
+  String get vipBenefitInstantAutobio => 'Generování autobiografie bez čekání.';
+
+  @override
+  String get vipBenefitCustomAdvice => 'Personalizované AI rady pro každý den.';
+
+  @override
+  String get vipBenefitVoiceStructuring =>
+      'Chytré hlasové diktování se strukturováním AI.';
+
+  @override
+  String get vipBenefitAutoSouvenir =>
+      'Automatické ukládání dnů jako vzpomínek.';
+
+  @override
+  String get vipBenefitUnlimitedSouvenirAnalysis =>
+      'Neomezená extrakce a analýza vašich vzpomínek.';
+
+  @override
+  String get vipBenefitSimilarDays => 'Hledání podobných dnů.';
+
+  @override
+  String get vipBenefitExclusiveThemes =>
+      'Exkluzivní motivy, barvy, karty a emoji.';
+
+  @override
+  String get privacyLabel => 'Soukromí';
+
+  @override
+  String get subscriptionAutoRenewNote =>
+      'Předplatné se automaticky obnovuje dle podmínek obchodu. Zrušitelné kdykoli.';
+
+  @override
+  String get manageSubscription => 'Spravovat předplatné';
+
+  @override
+  String get shapeRound => 'Kruh';
+
+  @override
+  String get shapeRectangle => 'Obdélník';
+
+  @override
+  String get shapeHeart => 'Srdce';
+
+  @override
+  String get animRotation => 'Rotace';
+
+  @override
+  String get animFade => 'Prolnutí';
+
+  @override
+  String get animFloatingVip => 'Plovoucí (VIP)';
+
+  @override
+  String get animPulseVip => 'Pulzování (VIP)';
+
+  @override
+  String get speedSlow => 'Pomalá';
+
+  @override
+  String get speedFast => 'Rychlá';
+
+  @override
+  String get sizeSmallVip => 'Malý (VIP)';
+
+  @override
+  String get sizeLargeVip => 'Velký (VIP)';
+
+  @override
+  String get forSouvenirs => 'Pro vzpomínky';
+
+  @override
+  String get notifPopularPosts => 'Oblíbené příspěvky přátel';
+
+  @override
+  String get notifFriendRecommendations => 'Doporučení přátel';
+
+  @override
+  String get customizeAppearance => 'Přizpůsobit vzhled';
+
+  @override
+  String get annualSubscription => 'Roční předplatné';
+
+  @override
+  String get monthlySubscription => 'Měsíční předplatné';
+
+  @override
+  String get restorePurchases => 'Obnovit nákupy';
 }

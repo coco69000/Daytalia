@@ -3079,6 +3079,1062 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Ne plus voir'**
   String get rateAppNever;
+
+  /// No description provided for @updateAvailableTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mise à jour disponible'**
+  String get updateAvailableTitle;
+
+  /// No description provided for @updateAvailableMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une nouvelle version ({version}) de Daytalia est disponible avec des nouveautés et corrections !'**
+  String updateAvailableMessage(String version);
+
+  /// No description provided for @laterBtn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus tard'**
+  String get laterBtn;
+
+  /// No description provided for @updateBtn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mettre à jour'**
+  String get updateBtn;
+
+  /// No description provided for @maintenanceDefaultMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Daytalia est actuellement en maintenance pour améliorer votre expérience. Merci de patienter.'**
+  String get maintenanceDefaultMessage;
+
+  /// No description provided for @forceUpdateDefaultMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une nouvelle version de Daytalia est disponible ! Vous devez mettre à jour l\'application pour continuer.'**
+  String get forceUpdateDefaultMessage;
+
+  /// No description provided for @latestVersionLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dernière version'**
+  String get latestVersionLabel;
+
+  /// No description provided for @maintenanceInProgressTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Maintenance en cours'**
+  String get maintenanceInProgressTitle;
+
+  /// No description provided for @updateRequiredTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mise à jour requise'**
+  String get updateRequiredTitle;
+
+  /// No description provided for @minVersionRequired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Version minimale requise : {version}'**
+  String minVersionRequired(String version);
+
+  /// No description provided for @updateNowBtn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mettre à jour maintenant'**
+  String get updateNowBtn;
+
+  /// No description provided for @startupErrorTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Daytalia n’a pas pu démarrer'**
+  String get startupErrorTitle;
+
+  /// No description provided for @startupErrorMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une erreur est survenue pendant l’initialisation. Vérifiez la configuration et les permissions du projet.'**
+  String get startupErrorMessage;
+
+  /// No description provided for @profileLoadError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de charger votre profil. Vérifiez votre connexion.'**
+  String get profileLoadError;
+
+  /// No description provided for @timeCapsuleSealedUntil.
+  ///
+  /// In fr, this message translates to:
+  /// **'Capsule scellée jusqu\'au {date} !'**
+  String timeCapsuleSealedUntil(String date);
+
+  /// No description provided for @timeCapsuleMessageFromPast.
+  ///
+  /// In fr, this message translates to:
+  /// **'Message du passé'**
+  String get timeCapsuleMessageFromPast;
+
+  /// No description provided for @timeCapsuleWrittenAndUnlock.
+  ///
+  /// In fr, this message translates to:
+  /// **'Écrit le {createdDate} • Prévue pour le {unlockDate}'**
+  String timeCapsuleWrittenAndUnlock(String createdDate, String unlockDate);
+
+  /// No description provided for @timeCapsuleDeleteTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer la capsule ?'**
+  String get timeCapsuleDeleteTitle;
+
+  /// No description provided for @timeCapsuleDeleteConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette action est irréversible.'**
+  String get timeCapsuleDeleteConfirm;
+
+  /// No description provided for @timeCapsuleEmptyTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune capsule temporelle'**
+  String get timeCapsuleEmptyTitle;
+
+  /// No description provided for @timeCapsuleEmptyDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Écrivez un message secret pour votre futur vous. Il restera verrouillé jusqu\'à la date que vous aurez choisie !'**
+  String get timeCapsuleEmptyDesc;
+
+  /// No description provided for @timeCapsuleSealFirstBtn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sceller ma première capsule'**
+  String get timeCapsuleSealFirstBtn;
+
+  /// No description provided for @timeCapsuleOpened.
+  ///
+  /// In fr, this message translates to:
+  /// **'Capsule ouverte'**
+  String get timeCapsuleOpened;
+
+  /// No description provided for @timeCapsuleReadyToOpen.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prête à être ouverte !'**
+  String get timeCapsuleReadyToOpen;
+
+  /// No description provided for @timeCapsuleOpensInDays.
+  ///
+  /// In fr, this message translates to:
+  /// **'S\'ouvre dans {days} jour(s)'**
+  String timeCapsuleOpensInDays(String days);
+
+  /// No description provided for @timeCapsuleOpeningDateLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Date d\'ouverture : {date}'**
+  String timeCapsuleOpeningDateLabel(String date);
+
+  /// No description provided for @timeCapsuleRereadBtn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Relire'**
+  String get timeCapsuleRereadBtn;
+
+  /// No description provided for @timeCapsuleOpenBtn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir'**
+  String get timeCapsuleOpenBtn;
+
+  /// No description provided for @souvenirLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Souvenir'**
+  String get souvenirLabel;
+
+  /// No description provided for @qolStatusExcellent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Excellente'**
+  String get qolStatusExcellent;
+
+  /// No description provided for @qolStatusGood.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bonne'**
+  String get qolStatusGood;
+
+  /// No description provided for @qolStatusNormal.
+  ///
+  /// In fr, this message translates to:
+  /// **'Normale'**
+  String get qolStatusNormal;
+
+  /// No description provided for @qolStatusDifficult.
+  ///
+  /// In fr, this message translates to:
+  /// **'Difficile'**
+  String get qolStatusDifficult;
+
+  /// No description provided for @qolStatusVeryDifficult.
+  ///
+  /// In fr, this message translates to:
+  /// **'Très difficile'**
+  String get qolStatusVeryDifficult;
+
+  /// No description provided for @enter6DigitEmailCode.
+  ///
+  /// In fr, this message translates to:
+  /// **'Entrez le code à 6 chiffres reçu par mail.'**
+  String get enter6DigitEmailCode;
+
+  /// No description provided for @pleaseEnterEmailCode.
+  ///
+  /// In fr, this message translates to:
+  /// **'Veuillez entrer le code reçu par e-mail.'**
+  String get pleaseEnterEmailCode;
+
+  /// No description provided for @phoneUpdatedWelcome.
+  ///
+  /// In fr, this message translates to:
+  /// **'Numéro mis à jour avec succès ! Bienvenue.'**
+  String get phoneUpdatedWelcome;
+
+  /// No description provided for @accountSecurityTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sécurité du compte'**
+  String get accountSecurityTitle;
+
+  /// No description provided for @writeToSupportBtn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Écrire au support'**
+  String get writeToSupportBtn;
+
+  /// No description provided for @enterEmailForLoginCode.
+  ///
+  /// In fr, this message translates to:
+  /// **'Entrez l\'adresse e-mail associée à votre compte pour recevoir un code de connexion.'**
+  String get enterEmailForLoginCode;
+
+  /// No description provided for @emailAddressLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Adresse e-mail'**
+  String get emailAddressLabel;
+
+  /// No description provided for @codeReceivedByEmailTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code reçu par e-mail'**
+  String get codeReceivedByEmailTitle;
+
+  /// No description provided for @enter6DigitCodeSentTo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Veuillez saisir le code à 6 chiffres envoyé à {email}'**
+  String enter6DigitCodeSentTo(String email);
+
+  /// No description provided for @identityVerificationTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérification d\'identité'**
+  String get identityVerificationTitle;
+
+  /// No description provided for @confirmSignupInfoToTransfer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour transférer votre compte vers votre nouveau numéro ({phone}), confirmez vos informations d\'inscription.'**
+  String confirmSignupInfoToTransfer(String phone);
+
+  /// No description provided for @fullNameLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom et Prénom'**
+  String get fullNameLabel;
+
+  /// No description provided for @pleaseEnterFullName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Veuillez entrer votre nom et prénom'**
+  String get pleaseEnterFullName;
+
+  /// No description provided for @usernamePseudoLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom d\'utilisateur (Pseudo)'**
+  String get usernamePseudoLabel;
+
+  /// No description provided for @pleaseEnterUsername.
+  ///
+  /// In fr, this message translates to:
+  /// **'Veuillez entrer votre pseudo'**
+  String get pleaseEnterUsername;
+
+  /// No description provided for @birthDateLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Date de naissance'**
+  String get birthDateLabel;
+
+  /// No description provided for @pleaseChooseBirthDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Veuillez choisir votre date de naissance'**
+  String get pleaseChooseBirthDate;
+
+  /// No description provided for @codeSentToEmail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code envoyé à {email}'**
+  String codeSentToEmail(String email);
+
+  /// No description provided for @sixDigitCodeHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code à 6 chiffres'**
+  String get sixDigitCodeHint;
+
+  /// No description provided for @sixDigitCodeRequired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code à 6 chiffres requis'**
+  String get sixDigitCodeRequired;
+
+  /// No description provided for @deviceFingerprintCheckInProgress.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérification de sécurité par empreinte d\'appareil en cours.'**
+  String get deviceFingerprintCheckInProgress;
+
+  /// No description provided for @validatePhoneChangeBtn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Valider le changement de numéro'**
+  String get validatePhoneChangeBtn;
+
+  /// No description provided for @unlimitedAnalysis.
+  ///
+  /// In fr, this message translates to:
+  /// **'Analyse illimitée'**
+  String get unlimitedAnalysis;
+
+  /// No description provided for @republishedFrom.
+  ///
+  /// In fr, this message translates to:
+  /// **'Republié de {name}'**
+  String republishedFrom(String name);
+
+  /// No description provided for @elementsExtraction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Extraction d\'éléments'**
+  String get elementsExtraction;
+
+  /// No description provided for @republishSouvenirTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Republier un Souvenir'**
+  String get republishSouvenirTitle;
+
+  /// No description provided for @writeSouvenirTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Écrire un Souvenir'**
+  String get writeSouvenirTitle;
+
+  /// No description provided for @editSouvenirTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier le Souvenir'**
+  String get editSouvenirTitle;
+
+  /// No description provided for @pleaseDescribeSouvenir.
+  ///
+  /// In fr, this message translates to:
+  /// **'Veuillez décrire votre souvenir.'**
+  String get pleaseDescribeSouvenir;
+
+  /// No description provided for @noPhotosAdded.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune photo ajoutée.'**
+  String get noPhotosAdded;
+
+  /// No description provided for @journeeLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Journée'**
+  String get journeeLabel;
+
+  /// No description provided for @emotionRelaxed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Détendu'**
+  String get emotionRelaxed;
+
+  /// No description provided for @emotionTired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fatigué'**
+  String get emotionTired;
+
+  /// No description provided for @emotionAngry.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fâché'**
+  String get emotionAngry;
+
+  /// No description provided for @emotionHappy.
+  ///
+  /// In fr, this message translates to:
+  /// **'Content'**
+  String get emotionHappy;
+
+  /// No description provided for @emotionJoyful.
+  ///
+  /// In fr, this message translates to:
+  /// **'Heureux'**
+  String get emotionJoyful;
+
+  /// No description provided for @emotionNeutral.
+  ///
+  /// In fr, this message translates to:
+  /// **'Neutre'**
+  String get emotionNeutral;
+
+  /// No description provided for @emotionCool.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cool'**
+  String get emotionCool;
+
+  /// No description provided for @emotionSad.
+  ///
+  /// In fr, this message translates to:
+  /// **'Triste'**
+  String get emotionSad;
+
+  /// No description provided for @emotionSurprised.
+  ///
+  /// In fr, this message translates to:
+  /// **'Surpris'**
+  String get emotionSurprised;
+
+  /// No description provided for @emotionWow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Wow'**
+  String get emotionWow;
+
+  /// No description provided for @emotionFestive.
+  ///
+  /// In fr, this message translates to:
+  /// **'Festif'**
+  String get emotionFestive;
+
+  /// No description provided for @emotionMeh.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mou'**
+  String get emotionMeh;
+
+  /// No description provided for @unlimitedAutobiography.
+  ///
+  /// In fr, this message translates to:
+  /// **'Autobiographie illimitée'**
+  String get unlimitedAutobiography;
+
+  /// No description provided for @fromMyPostsOption.
+  ///
+  /// In fr, this message translates to:
+  /// **'Depuis mes publications (souvenirs/journées)'**
+  String get fromMyPostsOption;
+
+  /// No description provided for @subthemesCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} sous-thème(s)'**
+  String subthemesCount(String count);
+
+  /// No description provided for @chapterSavedSuccess.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chapitre {num} sauvegardé !'**
+  String chapterSavedSuccess(String num);
+
+  /// No description provided for @generatingInProgress.
+  ///
+  /// In fr, this message translates to:
+  /// **'Génération en cours…'**
+  String get generatingInProgress;
+
+  /// No description provided for @completingInProgress.
+  ///
+  /// In fr, this message translates to:
+  /// **'Complétion en cours…'**
+  String get completingInProgress;
+
+  /// No description provided for @rewritingInProgress.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réécriture en cours…'**
+  String get rewritingInProgress;
+
+  /// No description provided for @chapterNotGeneratedYet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce chapitre n\'a pas encore été généré.'**
+  String get chapterNotGeneratedYet;
+
+  /// No description provided for @selectionPrefix.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sélection : \"{text}\"'**
+  String selectionPrefix(String text);
+
+  /// No description provided for @manageAiBtn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Gérer / IA'**
+  String get manageAiBtn;
+
+  /// No description provided for @editYourChapterHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Éditez votre chapitre…'**
+  String get editYourChapterHint;
+
+  /// No description provided for @customInstructionOptional.
+  ///
+  /// In fr, this message translates to:
+  /// **'Instruction personnalisée (optionnel)'**
+  String get customInstructionOptional;
+
+  /// No description provided for @addContentBeforeGenerating.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajoutez d\'abord des journées ou souvenirs (ou une consigne) avant de générer ce chapitre.'**
+  String get addContentBeforeGenerating;
+
+  /// No description provided for @aiEmptyResponse.
+  ///
+  /// In fr, this message translates to:
+  /// **'La réponse générée par l\'IA est vide.'**
+  String get aiEmptyResponse;
+
+  /// No description provided for @vipFeatureRequiredDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'La fonctionnalité \'{feature}\' est réservée aux membres VIP. Passez à la version premium pour en profiter !'**
+  String vipFeatureRequiredDesc(String feature);
+
+  /// No description provided for @myJourneesTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mes Journées'**
+  String get myJourneesTitle;
+
+  /// No description provided for @postTodayToAppearGlobal.
+  ///
+  /// In fr, this message translates to:
+  /// **'Postez votre journée d\'aujourd\'hui pour qu\'elle apparaisse dans le fil mondial.'**
+  String get postTodayToAppearGlobal;
+
+  /// No description provided for @confirmDayForSimilar.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmez votre journée d\'abord pour activer la recherche de similaires.'**
+  String get confirmDayForSimilar;
+
+  /// No description provided for @userNotFound.
+  ///
+  /// In fr, this message translates to:
+  /// **'Utilisateur non trouvé.'**
+  String get userNotFound;
+
+  /// No description provided for @userProfileNotFound.
+  ///
+  /// In fr, this message translates to:
+  /// **'Profil utilisateur non trouvé.'**
+  String get userProfileNotFound;
+
+  /// No description provided for @unableToGenerateFullAnalysis.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de générer une analyse complète.'**
+  String get unableToGenerateFullAnalysis;
+
+  /// No description provided for @aiConnectionError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Erreur de connexion à l\'IA : {error}'**
+  String aiConnectionError(String error);
+
+  /// No description provided for @tapOutsideOrCancel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Touchez l\'extérieur ou cliquez sur Annuler pour quitter.'**
+  String get tapOutsideOrCancel;
+
+  /// No description provided for @failurePrefix.
+  ///
+  /// In fr, this message translates to:
+  /// **'Échec : {error}'**
+  String failurePrefix(String error);
+
+  /// No description provided for @journeeNotFound.
+  ///
+  /// In fr, this message translates to:
+  /// **'Journée introuvable (peut-être supprimée).'**
+  String get journeeNotFound;
+
+  /// No description provided for @souvenirNotFound.
+  ///
+  /// In fr, this message translates to:
+  /// **'Souvenir introuvable (peut-être supprimé).'**
+  String get souvenirNotFound;
+
+  /// No description provided for @viewDetail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir le détail'**
+  String get viewDetail;
+
+  /// No description provided for @replacePin.
+  ///
+  /// In fr, this message translates to:
+  /// **'Remplacer l\'épingle'**
+  String get replacePin;
+
+  /// No description provided for @unpin.
+  ///
+  /// In fr, this message translates to:
+  /// **'Désépingler'**
+  String get unpin;
+
+  /// No description provided for @shapeSquare.
+  ///
+  /// In fr, this message translates to:
+  /// **'Carré'**
+  String get shapeSquare;
+
+  /// No description provided for @shapeStar.
+  ///
+  /// In fr, this message translates to:
+  /// **'Étoile'**
+  String get shapeStar;
+
+  /// No description provided for @customizePin.
+  ///
+  /// In fr, this message translates to:
+  /// **'Personnaliser l\'épingle'**
+  String get customizePin;
+
+  /// No description provided for @purchasesRestoredSuccess.
+  ///
+  /// In fr, this message translates to:
+  /// **'Achats restaurés avec succès ! ✨'**
+  String get purchasesRestoredSuccess;
+
+  /// No description provided for @noActiveSubscriptionToRestore.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun abonnement actif trouvé à restaurer.'**
+  String get noActiveSubscriptionToRestore;
+
+  /// No description provided for @welcomeVipMember.
+  ///
+  /// In fr, this message translates to:
+  /// **'Félicitations ! Vous êtes maintenant membre VIP ✨'**
+  String get welcomeVipMember;
+
+  /// No description provided for @purchaseCancelledOrError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Achat annulé ou erreur : {error}'**
+  String purchaseCancelledOrError(String error);
+
+  /// No description provided for @aiBasedOnFeeling.
+  ///
+  /// In fr, this message translates to:
+  /// **'IA basée sur mon ressenti'**
+  String get aiBasedOnFeeling;
+
+  /// No description provided for @aiBasedOnDayQuality.
+  ///
+  /// In fr, this message translates to:
+  /// **'IA basée sur ma qualité de journée'**
+  String get aiBasedOnDayQuality;
+
+  /// No description provided for @aiPreferenceUpdated.
+  ///
+  /// In fr, this message translates to:
+  /// **'Préférence IA mise à jour !'**
+  String get aiPreferenceUpdated;
+
+  /// No description provided for @animBouncyDefault.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rebondissant (Défaut)'**
+  String get animBouncyDefault;
+
+  /// No description provided for @shapeSquareDefault.
+  ///
+  /// In fr, this message translates to:
+  /// **'Carré (Défaut)'**
+  String get shapeSquareDefault;
+
+  /// No description provided for @shapeStarVip.
+  ///
+  /// In fr, this message translates to:
+  /// **'Étoile (VIP)'**
+  String get shapeStarVip;
+
+  /// No description provided for @sizeNormalDefault.
+  ///
+  /// In fr, this message translates to:
+  /// **'Normale (Défaut)'**
+  String get sizeNormalDefault;
+
+  /// No description provided for @sizeVerySmallVip.
+  ///
+  /// In fr, this message translates to:
+  /// **'Très Petit (VIP)'**
+  String get sizeVerySmallVip;
+
+  /// No description provided for @sizeNormalShortDefault.
+  ///
+  /// In fr, this message translates to:
+  /// **'Normal (Défaut)'**
+  String get sizeNormalShortDefault;
+
+  /// No description provided for @journeesLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Journées'**
+  String get journeesLabel;
+
+  /// No description provided for @forJournees.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour les Journées'**
+  String get forJournees;
+
+  /// No description provided for @ignoreLocalJourneeColors.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ignore les couleurs locales définies dans les journées'**
+  String get ignoreLocalJourneeColors;
+
+  /// No description provided for @ignoreLocalSouvenirColors.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ignore les couleurs locales définies dans les souvenirs'**
+  String get ignoreLocalSouvenirColors;
+
+  /// No description provided for @notifFriendsAccepted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Amis qui m\'ont accepté'**
+  String get notifFriendsAccepted;
+
+  /// No description provided for @notifReactionsOnPosts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réactions sur mes posts'**
+  String get notifReactionsOnPosts;
+
+  /// No description provided for @notifMemoriesThisDay.
+  ///
+  /// In fr, this message translates to:
+  /// **'Memories (Ce jour-là)'**
+  String get notifMemoriesThisDay;
+
+  /// No description provided for @prefsAndThemeApplied.
+  ///
+  /// In fr, this message translates to:
+  /// **'Préférences et thème appliqués instantanément !'**
+  String get prefsAndThemeApplied;
+
+  /// No description provided for @saveFailedPrefix.
+  ///
+  /// In fr, this message translates to:
+  /// **'Échec de l\'enregistrement : {error}'**
+  String saveFailedPrefix(String error);
+
+  /// No description provided for @logoutFailedPrefix.
+  ///
+  /// In fr, this message translates to:
+  /// **'Échec de la déconnexion : {error}'**
+  String logoutFailedPrefix(String error);
+
+  /// No description provided for @reauthBeforeDeleteAccount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour des raisons de sécurité, veuillez vous reconnecter avant de supprimer votre compte.'**
+  String get reauthBeforeDeleteAccount;
+
+  /// No description provided for @usernameMinLength.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le pseudo doit contenir au moins 3 caractères.'**
+  String get usernameMinLength;
+
+  /// No description provided for @usernameUpdatedSuccess.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom d\'utilisateur mis à jour !'**
+  String get usernameUpdatedSuccess;
+
+  /// No description provided for @passwordMinLength.
+  ///
+  /// In fr, this message translates to:
+  /// **'Au moins 6 caractères requis.'**
+  String get passwordMinLength;
+
+  /// No description provided for @passwordUpdatedSuccess.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe mis à jour !'**
+  String get passwordUpdatedSuccess;
+
+  /// No description provided for @verificationCodeWillBeSent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un code de vérification vous sera envoyé par mail pour valider cette adresse.'**
+  String get verificationCodeWillBeSent;
+
+  /// No description provided for @enter6DigitCodeSentToEmail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Entrez le code à 6 chiffres envoyé à {email}'**
+  String enter6DigitCodeSentToEmail(String email);
+
+  /// No description provided for @verificationCodeLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code de vérification'**
+  String get verificationCodeLabel;
+
+  /// No description provided for @emailVerifiedAndLinked.
+  ///
+  /// In fr, this message translates to:
+  /// **'Adresse e-mail vérifiée et associée !'**
+  String get emailVerifiedAndLinked;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Paramètres'**
+  String get settingsTitle;
+
+  /// No description provided for @dataLoadingError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Erreur de chargement des données : {error}'**
+  String dataLoadingError(String error);
+
+  /// No description provided for @noAssociatedEmail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune adresse associée'**
+  String get noAssociatedEmail;
+
+  /// No description provided for @annualBillingCancelAnytime.
+  ///
+  /// In fr, this message translates to:
+  /// **'Facturation annuelle, résiliable à tout moment'**
+  String get annualBillingCancelAnytime;
+
+  /// No description provided for @noCommitmentCancelAnytime.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sans engagement, résiliable à tout moment'**
+  String get noCommitmentCancelAnytime;
+
+  /// No description provided for @vipBenefitBestAi.
+  ///
+  /// In fr, this message translates to:
+  /// **'Accès au meilleur modèle IA pour votre autobiographie.'**
+  String get vipBenefitBestAi;
+
+  /// No description provided for @vipBenefitUnlimitedQol.
+  ///
+  /// In fr, this message translates to:
+  /// **'Analyse IA illimitée de votre niveau de vie.'**
+  String get vipBenefitUnlimitedQol;
+
+  /// No description provided for @vipBenefitInstantAutobio.
+  ///
+  /// In fr, this message translates to:
+  /// **'Génération d\'autobiographie sans délai d\'attente.'**
+  String get vipBenefitInstantAutobio;
+
+  /// No description provided for @vipBenefitCustomAdvice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Conseils personnalisés de l\'IA sur chaque journée.'**
+  String get vipBenefitCustomAdvice;
+
+  /// No description provided for @vipBenefitVoiceStructuring.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dictée vocale intelligente avec structuration IA.'**
+  String get vipBenefitVoiceStructuring;
+
+  /// No description provided for @vipBenefitAutoSouvenir.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegarde automatique de vos journées en souvenirs.'**
+  String get vipBenefitAutoSouvenir;
+
+  /// No description provided for @vipBenefitUnlimitedSouvenirAnalysis.
+  ///
+  /// In fr, this message translates to:
+  /// **'Extraction et analyse illimitée de vos souvenirs.'**
+  String get vipBenefitUnlimitedSouvenirAnalysis;
+
+  /// No description provided for @vipBenefitSimilarDays.
+  ///
+  /// In fr, this message translates to:
+  /// **'Recherche de journées similaires.'**
+  String get vipBenefitSimilarDays;
+
+  /// No description provided for @vipBenefitExclusiveThemes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Thèmes, couleurs, cartes et émojis exclusifs.'**
+  String get vipBenefitExclusiveThemes;
+
+  /// No description provided for @privacyLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confidentialité'**
+  String get privacyLabel;
+
+  /// No description provided for @subscriptionAutoRenewNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Abonnement renouvelé automatiquement selon les conditions du store. Résiliable à tout moment.'**
+  String get subscriptionAutoRenewNote;
+
+  /// No description provided for @manageSubscription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Gérer mon abonnement'**
+  String get manageSubscription;
+
+  /// No description provided for @shapeRound.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rond'**
+  String get shapeRound;
+
+  /// No description provided for @shapeRectangle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rectangle'**
+  String get shapeRectangle;
+
+  /// No description provided for @shapeHeart.
+  ///
+  /// In fr, this message translates to:
+  /// **'Coeur'**
+  String get shapeHeart;
+
+  /// No description provided for @animRotation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rotation'**
+  String get animRotation;
+
+  /// No description provided for @animFade.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fondu'**
+  String get animFade;
+
+  /// No description provided for @animFloatingVip.
+  ///
+  /// In fr, this message translates to:
+  /// **'Flottant (VIP)'**
+  String get animFloatingVip;
+
+  /// No description provided for @animPulseVip.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pulsation (VIP)'**
+  String get animPulseVip;
+
+  /// No description provided for @speedSlow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lente'**
+  String get speedSlow;
+
+  /// No description provided for @speedFast.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rapide'**
+  String get speedFast;
+
+  /// No description provided for @sizeSmallVip.
+  ///
+  /// In fr, this message translates to:
+  /// **'Petit (VIP)'**
+  String get sizeSmallVip;
+
+  /// No description provided for @sizeLargeVip.
+  ///
+  /// In fr, this message translates to:
+  /// **'Gros (VIP)'**
+  String get sizeLargeVip;
+
+  /// No description provided for @forSouvenirs.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour les Souvenirs'**
+  String get forSouvenirs;
+
+  /// No description provided for @notifPopularPosts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Posts populaires de mes amis'**
+  String get notifPopularPosts;
+
+  /// No description provided for @notifFriendRecommendations.
+  ///
+  /// In fr, this message translates to:
+  /// **'Recommandations d\'amis'**
+  String get notifFriendRecommendations;
+
+  /// No description provided for @customizeAppearance.
+  ///
+  /// In fr, this message translates to:
+  /// **'Personnaliser l\'apparence'**
+  String get customizeAppearance;
+
+  /// No description provided for @annualSubscription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Abonnement Annuel'**
+  String get annualSubscription;
+
+  /// No description provided for @monthlySubscription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Abonnement Mensuel'**
+  String get monthlySubscription;
+
+  /// No description provided for @restorePurchases.
+  ///
+  /// In fr, this message translates to:
+  /// **'Restaurer les achats'**
+  String get restorePurchases;
 }
 
 class _AppLocalizationsDelegate

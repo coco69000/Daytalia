@@ -1498,38 +1498,37 @@ class AppLocalizationsHu extends AppLocalizations {
   String get checkValidation => 'Jóváhagyás ellenőrzése';
 
   @override
-  String get changePassword => 'Changer de mot de passe';
+  String get changePassword => 'Jelszó módosítása';
 
   @override
-  String get newPassword => 'Nouveau mot de passe';
+  String get newPassword => 'Új jelszó';
 
   @override
-  String get changeUsername =>
-      'Changer de nom d\'utilisateur (1 fois par mois)';
+  String get changeUsername => 'Felhasználónév módosítása (havonta egyszer)';
 
   @override
-  String get newUsername => 'Nouveau pseudo';
+  String get newUsername => 'Új felhasználónév';
 
   @override
-  String get associatedEmail => 'Adresse e-mail associée';
+  String get associatedEmail => 'Társított e-mail-cím';
 
   @override
-  String get emailVerified => 'Vérifiée';
+  String get emailVerified => 'Megerősítve';
 
   @override
-  String get emailNotVerified => 'Non vérifiée';
+  String get emailNotVerified => 'Nincs megerősítve';
 
   @override
-  String get sendCode => 'Envoyer le code';
+  String get sendCode => 'Kód küldése';
 
   @override
-  String get loginWithEmail => 'Se connecter par e-mail';
+  String get loginWithEmail => 'Bejelentkezés e-maillel';
 
   @override
-  String get loginWithPhone => 'Se connecter avec un numéro';
+  String get loginWithPhone => 'Bejelentkezés telefonszámmal';
 
   @override
-  String get enterVerificationCode => 'Entrez le code de vérification';
+  String get enterVerificationCode => 'Add meg az ellenőrző kódot';
 
   @override
   String get rateAppTitle => 'Tetszik a Daytalia?';
@@ -1543,4 +1542,607 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get rateAppNever => 'Ne mutassa többé';
+
+  @override
+  String get updateAvailableTitle => 'Frissítés elérhető';
+
+  @override
+  String updateAvailableMessage(String version) {
+    return 'A Daytalia új verziója ($version) elérhető újdonságokkal és javításokkal!';
+  }
+
+  @override
+  String get laterBtn => 'Később';
+
+  @override
+  String get updateBtn => 'Frissítés';
+
+  @override
+  String get maintenanceDefaultMessage =>
+      'A Daytalia jelenleg karbantartás alatt áll. Kérjük, várj.';
+
+  @override
+  String get forceUpdateDefaultMessage =>
+      'Új Daytalia verzió érhető el! A folytatáshoz frissítened kell az alkalmazást.';
+
+  @override
+  String get latestVersionLabel => 'Legújabb verzió';
+
+  @override
+  String get maintenanceInProgressTitle => 'Karbantartás folyamatban';
+
+  @override
+  String get updateRequiredTitle => 'Frissítés szükséges';
+
+  @override
+  String minVersionRequired(String version) {
+    return 'Minimálisan szükséges verzió: $version';
+  }
+
+  @override
+  String get updateNowBtn => 'Frissítés most';
+
+  @override
+  String get startupErrorTitle => 'A Daytalia nem tudott elindulni';
+
+  @override
+  String get startupErrorMessage =>
+      'Hiba történt az inicializálás során. Ellenőrizd a projekt beállításait és jogosultságait.';
+
+  @override
+  String get profileLoadError =>
+      'Nem sikerült betölteni a profilodat. Ellenőrizd a kapcsolatot.';
+
+  @override
+  String timeCapsuleSealedUntil(String date) {
+    return 'Kapszula lezárva eddig: $date!';
+  }
+
+  @override
+  String get timeCapsuleMessageFromPast => 'Üzenet a múltból';
+
+  @override
+  String timeCapsuleWrittenAndUnlock(String createdDate, String unlockDate) {
+    return 'Írva: $createdDate • Nyitás: $unlockDate';
+  }
+
+  @override
+  String get timeCapsuleDeleteTitle => 'Törlöd a kapszulát?';
+
+  @override
+  String get timeCapsuleDeleteConfirm => 'Ez a művelet visszafordíthatatlan.';
+
+  @override
+  String get timeCapsuleEmptyTitle => 'Nincs időkapszula';
+
+  @override
+  String get timeCapsuleEmptyDesc =>
+      'Írj titkos üzenetet jövőbeli önmagadnak. A választott dátumig zárva marad!';
+
+  @override
+  String get timeCapsuleSealFirstBtn => 'Első kapszulám lezárása';
+
+  @override
+  String get timeCapsuleOpened => 'Kapszula kinyitva';
+
+  @override
+  String get timeCapsuleReadyToOpen => 'Készen áll a nyitásra!';
+
+  @override
+  String timeCapsuleOpensInDays(String days) {
+    return '$days nap múlva nyílik';
+  }
+
+  @override
+  String timeCapsuleOpeningDateLabel(String date) {
+    return 'Nyitás dátuma: $date';
+  }
+
+  @override
+  String get timeCapsuleRereadBtn => 'Újraolvasás';
+
+  @override
+  String get timeCapsuleOpenBtn => 'Megnyitás';
+
+  @override
+  String get souvenirLabel => 'Emlék';
+
+  @override
+  String get qolStatusExcellent => 'Kiváló';
+
+  @override
+  String get qolStatusGood => 'Jó';
+
+  @override
+  String get qolStatusNormal => 'Normál';
+
+  @override
+  String get qolStatusDifficult => 'Nehéz';
+
+  @override
+  String get qolStatusVeryDifficult => 'Nagyon nehéz';
+
+  @override
+  String get enter6DigitEmailCode =>
+      'Add meg az e-mailben kapott 6 számjegyű kódot.';
+
+  @override
+  String get pleaseEnterEmailCode =>
+      'Kérjük, add meg az e-mailben kapott kódot.';
+
+  @override
+  String get phoneUpdatedWelcome =>
+      'Telefonszám sikeresen frissítve! Üdvözlünk.';
+
+  @override
+  String get accountSecurityTitle => 'Fiókbiztonság';
+
+  @override
+  String get writeToSupportBtn => 'Írás a támogatásnak';
+
+  @override
+  String get enterEmailForLoginCode =>
+      'Add meg a fiókodhoz társított e-mail-címet a bejelentkezési kódhoz.';
+
+  @override
+  String get emailAddressLabel => 'E-mail-cím';
+
+  @override
+  String get codeReceivedByEmailTitle => 'E-mailben kapott kód';
+
+  @override
+  String enter6DigitCodeSentTo(String email) {
+    return 'Add meg a(z) $email címre küldött 6 számjegyű kódot';
+  }
+
+  @override
+  String get identityVerificationTitle => 'Személyazonosság ellenőrzése';
+
+  @override
+  String confirmSignupInfoToTransfer(String phone) {
+    return 'A fiókod új számra ($phone) való áthelyezéséhez erősítsd meg regisztrációs adataidat.';
+  }
+
+  @override
+  String get fullNameLabel => 'Teljes név';
+
+  @override
+  String get pleaseEnterFullName => 'Add meg a teljes neved';
+
+  @override
+  String get usernamePseudoLabel => 'Felhasználónév';
+
+  @override
+  String get pleaseEnterUsername => 'Add meg a felhasználóneved';
+
+  @override
+  String get birthDateLabel => 'Születési dátum';
+
+  @override
+  String get pleaseChooseBirthDate => 'Válaszd ki a születési dátumod';
+
+  @override
+  String codeSentToEmail(String email) {
+    return 'Kód elküldve ide: $email';
+  }
+
+  @override
+  String get sixDigitCodeHint => '6 számjegyű kód';
+
+  @override
+  String get sixDigitCodeRequired => '6 számjegyű kód kötelező';
+
+  @override
+  String get deviceFingerprintCheckInProgress =>
+      'Eszközujjlenyomat-alapú biztonsági ellenőrzés folyamatban.';
+
+  @override
+  String get validatePhoneChangeBtn => 'Számcsere megerősítése';
+
+  @override
+  String get unlimitedAnalysis => 'Korlátlan elemzés';
+
+  @override
+  String republishedFrom(String name) {
+    return 'Újramegosztva tőle: $name';
+  }
+
+  @override
+  String get elementsExtraction => 'Elemek kinyerése';
+
+  @override
+  String get republishSouvenirTitle => 'Emlék újramegosztása';
+
+  @override
+  String get writeSouvenirTitle => 'Emlék írása';
+
+  @override
+  String get editSouvenirTitle => 'Emlék szerkesztése';
+
+  @override
+  String get pleaseDescribeSouvenir => 'Kérjük, írd le az emléked.';
+
+  @override
+  String get noPhotosAdded => 'Nincs hozzáadott fotó.';
+
+  @override
+  String get journeeLabel => 'Nap';
+
+  @override
+  String get emotionRelaxed => 'Nyugodt';
+
+  @override
+  String get emotionTired => 'Fáradt';
+
+  @override
+  String get emotionAngry => 'Dühös';
+
+  @override
+  String get emotionHappy => 'Elégedett';
+
+  @override
+  String get emotionJoyful => 'Boldog';
+
+  @override
+  String get emotionNeutral => 'Semleges';
+
+  @override
+  String get emotionCool => 'Menő';
+
+  @override
+  String get emotionSad => 'Szomorú';
+
+  @override
+  String get emotionSurprised => 'Meglepett';
+
+  @override
+  String get emotionWow => 'Hűha';
+
+  @override
+  String get emotionFestive => 'Ünnepi';
+
+  @override
+  String get emotionMeh => 'Közömbös';
+
+  @override
+  String get unlimitedAutobiography => 'Korlátlan önéletrajz';
+
+  @override
+  String get fromMyPostsOption => 'Bejegyzéseimből (emlékek/napok)';
+
+  @override
+  String subthemesCount(String count) {
+    return '$count altéma';
+  }
+
+  @override
+  String chapterSavedSuccess(String num) {
+    return '$num. fejezet mentve!';
+  }
+
+  @override
+  String get generatingInProgress => 'Generálás…';
+
+  @override
+  String get completingInProgress => 'Kiegészítés…';
+
+  @override
+  String get rewritingInProgress => 'Átírás…';
+
+  @override
+  String get chapterNotGeneratedYet => 'Ez a fejezet még nem készült el.';
+
+  @override
+  String selectionPrefix(String text) {
+    return 'Kijelölés: \"$text\"';
+  }
+
+  @override
+  String get manageAiBtn => 'Kezelés / AI';
+
+  @override
+  String get editYourChapterHint => 'Szerkeszd a fejezetet…';
+
+  @override
+  String get customInstructionOptional => 'Egyéni utasítás (opcionális)';
+
+  @override
+  String get addContentBeforeGenerating =>
+      'Először adj hozzá napokat vagy emlékeket (vagy utasítást) a fejezet generálása előtt.';
+
+  @override
+  String get aiEmptyResponse => 'Az AI által adott válasz üres.';
+
+  @override
+  String vipFeatureRequiredDesc(String feature) {
+    return 'A(z) \'$feature\' funkció csak VIP tagoknak érhető el. Válts prémiumra!';
+  }
+
+  @override
+  String get myJourneesTitle => 'Napjaim';
+
+  @override
+  String get postTodayToAppearGlobal =>
+      'Tedd közzé a mai napod, hogy megjelenjen a globális hírfolyamban.';
+
+  @override
+  String get confirmDayForSimilar =>
+      'Először erősítsd meg a napod a hasonló napok kereséséhez.';
+
+  @override
+  String get userNotFound => 'Felhasználó nem található.';
+
+  @override
+  String get userProfileNotFound => 'Felhasználói profil nem található.';
+
+  @override
+  String get unableToGenerateFullAnalysis =>
+      'Nem sikerült teljes elemzést készíteni.';
+
+  @override
+  String aiConnectionError(String error) {
+    return 'AI kapcsolódási hiba: $error';
+  }
+
+  @override
+  String get tapOutsideOrCancel =>
+      'Koppints kívülre vagy a Mégse gombra a kilépéshez.';
+
+  @override
+  String failurePrefix(String error) {
+    return 'Hiba: $error';
+  }
+
+  @override
+  String get journeeNotFound => 'Nap nem található (talán törölve lett).';
+
+  @override
+  String get souvenirNotFound => 'Emlék nem található (talán törölve lett).';
+
+  @override
+  String get viewDetail => 'Részletek';
+
+  @override
+  String get replacePin => 'Kitűzés cseréje';
+
+  @override
+  String get unpin => 'Kitűzés levétele';
+
+  @override
+  String get shapeSquare => 'Négyzet';
+
+  @override
+  String get shapeStar => 'Csillag';
+
+  @override
+  String get customizePin => 'Kitűzés testreszabása';
+
+  @override
+  String get purchasesRestoredSuccess =>
+      'Vásárlások sikeresen visszaállítva! ✨';
+
+  @override
+  String get noActiveSubscriptionToRestore =>
+      'Nem található visszaállítható aktív előfizetés.';
+
+  @override
+  String get welcomeVipMember => 'Gratulálunk! Mostantól VIP tag vagy ✨';
+
+  @override
+  String purchaseCancelledOrError(String error) {
+    return 'Vásárlás megszakítva vagy hiba: $error';
+  }
+
+  @override
+  String get aiBasedOnFeeling => 'AI az érzéseim alapján';
+
+  @override
+  String get aiBasedOnDayQuality => 'AI a napom minősége alapján';
+
+  @override
+  String get aiPreferenceUpdated => 'AI beállítás frissítve!';
+
+  @override
+  String get animBouncyDefault => 'Pattogó (Alapértelmezett)';
+
+  @override
+  String get shapeSquareDefault => 'Négyzet (Alapértelmezett)';
+
+  @override
+  String get shapeStarVip => 'Csillag (VIP)';
+
+  @override
+  String get sizeNormalDefault => 'Normál (Alapértelmezett)';
+
+  @override
+  String get sizeVerySmallVip => 'Nagyon kicsi (VIP)';
+
+  @override
+  String get sizeNormalShortDefault => 'Normál (Alapértelmezett)';
+
+  @override
+  String get journeesLabel => 'Napok';
+
+  @override
+  String get forJournees => 'Napokhoz';
+
+  @override
+  String get ignoreLocalJourneeColors =>
+      'Figyelmen kívül hagyja a napokban beállított helyi színeket';
+
+  @override
+  String get ignoreLocalSouvenirColors =>
+      'Figyelmen kívül hagyja az emlékekben beállított helyi színeket';
+
+  @override
+  String get notifFriendsAccepted => 'Barátok, akik elfogadtak';
+
+  @override
+  String get notifReactionsOnPosts => 'Reakciók a posztjaimra';
+
+  @override
+  String get notifMemoriesThisDay => 'Emlékek (Ezen a napon)';
+
+  @override
+  String get prefsAndThemeApplied => 'Beállítások és téma azonnal alkalmazva!';
+
+  @override
+  String saveFailedPrefix(String error) {
+    return 'Mentés sikertelen: $error';
+  }
+
+  @override
+  String logoutFailedPrefix(String error) {
+    return 'Kijelentkezés sikertelen: $error';
+  }
+
+  @override
+  String get reauthBeforeDeleteAccount =>
+      'Biztonsági okokból jelentkezz be újra a fiókod törlése előtt.';
+
+  @override
+  String get usernameMinLength =>
+      'A felhasználónévnek legalább 3 karakterből kell állnia.';
+
+  @override
+  String get usernameUpdatedSuccess => 'Felhasználónév frissítve!';
+
+  @override
+  String get passwordMinLength => 'Legalább 6 karakter szükséges.';
+
+  @override
+  String get passwordUpdatedSuccess => 'Jelszó frissítve!';
+
+  @override
+  String get verificationCodeWillBeSent =>
+      'Ellenőrző kódot küldünk e-mailben a cím érvényesítéséhez.';
+
+  @override
+  String enter6DigitCodeSentToEmail(String email) {
+    return 'Add meg a(z) $email címre küldött 6 számjegyű kódot';
+  }
+
+  @override
+  String get verificationCodeLabel => 'Ellenőrző kód';
+
+  @override
+  String get emailVerifiedAndLinked =>
+      'E-mail-cím ellenőrizve és összekapcsolva!';
+
+  @override
+  String get settingsTitle => 'Beállítások';
+
+  @override
+  String dataLoadingError(String error) {
+    return 'Adatbetöltési hiba: $error';
+  }
+
+  @override
+  String get noAssociatedEmail => 'Nincs társított e-mail';
+
+  @override
+  String get annualBillingCancelAnytime =>
+      'Éves számlázás, bármikor lemondható';
+
+  @override
+  String get noCommitmentCancelAnytime =>
+      'Elköteleződés nélkül, bármikor lemondható';
+
+  @override
+  String get vipBenefitBestAi =>
+      'Hozzáférés a legjobb AI modellhez az önéletrajzodhoz.';
+
+  @override
+  String get vipBenefitUnlimitedQol =>
+      'Korlátlan AI elemzés az életminőségedről.';
+
+  @override
+  String get vipBenefitInstantAutobio =>
+      'Önéletrajz generálása várakozás nélkül.';
+
+  @override
+  String get vipBenefitCustomAdvice =>
+      'Személyre szabott AI tanácsok minden napra.';
+
+  @override
+  String get vipBenefitVoiceStructuring =>
+      'Okos hangdiktálás AI strukturálással.';
+
+  @override
+  String get vipBenefitAutoSouvenir => 'Napjaid automatikus mentése emlékként.';
+
+  @override
+  String get vipBenefitUnlimitedSouvenirAnalysis =>
+      'Emlékeid korlátlan kinyerése és elemzése.';
+
+  @override
+  String get vipBenefitSimilarDays => 'Hasonló napok keresése.';
+
+  @override
+  String get vipBenefitExclusiveThemes =>
+      'Exkluzív témák, színek, kártyák és emojik.';
+
+  @override
+  String get privacyLabel => 'Adatvédelem';
+
+  @override
+  String get subscriptionAutoRenewNote =>
+      'Az előfizetés az áruház feltételei szerint automatikusan megújul. Bármikor lemondható.';
+
+  @override
+  String get manageSubscription => 'Előfizetés kezelése';
+
+  @override
+  String get shapeRound => 'Kör';
+
+  @override
+  String get shapeRectangle => 'Téglalap';
+
+  @override
+  String get shapeHeart => 'Szív';
+
+  @override
+  String get animRotation => 'Forgás';
+
+  @override
+  String get animFade => 'Áttűnés';
+
+  @override
+  String get animFloatingVip => 'Lebegő (VIP)';
+
+  @override
+  String get animPulseVip => 'Lüktető (VIP)';
+
+  @override
+  String get speedSlow => 'Lassú';
+
+  @override
+  String get speedFast => 'Gyors';
+
+  @override
+  String get sizeSmallVip => 'Kicsi (VIP)';
+
+  @override
+  String get sizeLargeVip => 'Nagy (VIP)';
+
+  @override
+  String get forSouvenirs => 'Emlékekhez';
+
+  @override
+  String get notifPopularPosts => 'Barátok népszerű posztjai';
+
+  @override
+  String get notifFriendRecommendations => 'Barátajánlások';
+
+  @override
+  String get customizeAppearance => 'Megjelenés testreszabása';
+
+  @override
+  String get annualSubscription => 'Éves előfizetés';
+
+  @override
+  String get monthlySubscription => 'Havi előfizetés';
+
+  @override
+  String get restorePurchases => 'Vásárlások visszaállítása';
 }

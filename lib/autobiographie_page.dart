@@ -463,8 +463,11 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
       if (fetch.elements.isEmpty && customPrompt.trim().isEmpty && !isUpdate) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Ajoutez d\'abord des journées ou souvenirs (ou une consigne) avant de générer ce chapitre.'),
+            SnackBar(
+              content: Text(
+                AppLocalizations.of(context)?.addContentBeforeGenerating ??
+                    'Ajoutez d\'abord des journées ou souvenirs (ou une consigne) avant de générer ce chapitre.',
+              ),
               backgroundColor: Colors.orange,
             ),
           );
@@ -510,7 +513,11 @@ ${customPrompt.isNotEmpty ? "\n**Consigne spécifique :**\n$customPrompt" : ""}
       );
 
       if (result.trim().isEmpty) {
-        throw Exception("La réponse générée par l'IA est vide.");
+        throw Exception(
+          mounted
+              ? (AppLocalizations.of(context)?.aiEmptyResponse ?? "La réponse générée par l'IA est vide.")
+              : "La réponse générée par l'IA est vide.",
+        );
       }
 
       await _db.collection('users').doc(_user!.uid).collection('chapters').doc('chapter_$chapterNumber').set({
@@ -818,7 +825,10 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
             ElevatedButton(
               onPressed: () {
                 Navigator.pop(ctx);
-                showVipPromotionPopup(context, "Autobiographie illimitée");
+                showVipPromotionPopup(
+                  context,
+                  AppLocalizations.of(context)?.unlimitedAutobiography ?? "Autobiographie illimitée",
+                );
               },
               child: Text(AppLocalizations.of(context)?.becomeVip ?? "Devenir VIP"),
             ),
@@ -904,7 +914,10 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
             ),
             ListTile(
               leading: const Icon(Icons.cloud),
-              title: const Text('Depuis mes publications (souvenirs/journées)'),
+              title: Text(
+                AppLocalizations.of(context)?.fromMyPostsOption ??
+                    'Depuis mes publications (souvenirs/journées)',
+              ),
               onTap: () async {
                 Navigator.pop(ctx);
                 await _pickFirebaseImage(chapterNumber);
@@ -1325,7 +1338,8 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
               ],
             ),
             subtitle: Text(
-              '${sousThemes.length} sous-thème(s)',
+              AppLocalizations.of(context)?.subthemesCount(sousThemes.length.toString()) ??
+                  '${sousThemes.length} sous-thème(s)',
               style: const TextStyle(fontSize: 12),
             ),
             children:
@@ -1456,7 +1470,10 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
                           });
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('Chapitre $num sauvegardé !'),
+                              content: Text(
+                                AppLocalizations.of(context)?.chapterSavedSuccess(num.toString()) ??
+                                    'Chapitre $num sauvegardé !',
+                              ),
                               backgroundColor: Colors.green,
                             ),
                           );
@@ -1549,10 +1566,10 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
                       const SizedBox(height: 12),
                       Text(
                         _generatingChapter == num
-                            ? 'Génération en cours…'
+                            ? (AppLocalizations.of(context)?.generatingInProgress ?? 'Génération en cours…')
                             : _completingChapter == num
-                            ? 'Complétion en cours…'
-                            : 'Réécriture en cours…',
+                            ? (AppLocalizations.of(context)?.completingInProgress ?? 'Complétion en cours…')
+                            : (AppLocalizations.of(context)?.rewritingInProgress ?? 'Réécriture en cours…'),
                         style: const TextStyle(fontSize: 13),
                       ),
                     ],
@@ -1566,12 +1583,12 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
             else if (chapterExists)
               _buildReadWidget(num, content, isDark, textColor)
             else
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 16),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
                 child: Center(
                   child: Text(
-                    "Ce chapitre n'a pas encore été généré.",
-                    style: TextStyle(
+                    AppLocalizations.of(context)?.chapterNotGeneratedYet ?? "Ce chapitre n'a pas encore été généré.",
+                    style: const TextStyle(
                       fontStyle: FontStyle.italic,
                       color: Colors.grey,
                     ),
@@ -1605,7 +1622,10 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Sélection : "${selectedText.length > 50 ? '${selectedText.substring(0, 50)}…' : selectedText}"',
+                        AppLocalizations.of(context)?.selectionPrefix(
+                              selectedText.length > 50 ? '${selectedText.substring(0, 50)}…' : selectedText,
+                            ) ??
+                            'Sélection : "${selectedText.length > 50 ? '${selectedText.substring(0, 50)}…' : selectedText}"',
                         style: TextStyle(
                           fontSize: 12,
                           color:
@@ -1636,7 +1656,11 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
                   icon: Icon(
                     chapterExists ? Icons.edit_note : Icons.auto_fix_high,
                   ),
-                  label: Text(chapterExists ? 'Gérer / IA' : 'Générer'),
+                  label: Text(
+                    chapterExists
+                        ? (AppLocalizations.of(context)?.manageAiBtn ?? 'Gérer / IA')
+                        : (AppLocalizations.of(context)?.generateChapterBtn ?? 'Générer'),
+                  ),
                   onPressed:
                       isBusy
                           ? null
@@ -1773,7 +1797,7 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
           style: TextStyle(fontSize: 15, height: 1.6, color: textColor),
           decoration: InputDecoration(
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-            hintText: 'Éditez votre chapitre…',
+            hintText: AppLocalizations.of(context)?.editYourChapterHint ?? 'Éditez votre chapitre…',
           ),
         ),
         const SizedBox(height: 12),
@@ -2025,7 +2049,7 @@ class _ThemeSelectionDialogState extends State<_ThemeSelectionDialog> {
               controller: _promptCtrl,
               maxLines: 3,
               decoration: InputDecoration(
-                labelText: 'Instruction personnalisée (optionnel)',
+                labelText: AppLocalizations.of(context)?.customInstructionOptional ?? 'Instruction personnalisée (optionnel)',
                 hintText: AppLocalizations.of(context)?.customInstructionHint ?? 'Ex: Insiste sur mes années d\'études...',
                 border: const OutlineInputBorder(),
               ),

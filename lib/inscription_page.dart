@@ -574,7 +574,12 @@ class _InscriptionPageState extends State<InscriptionPage> {
 
     if (code.length != 6) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Entrez le code à 6 chiffres reçu par mail.')),
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context)?.enter6DigitEmailCode ??
+                'Entrez le code à 6 chiffres reçu par mail.',
+          ),
+        ),
       );
       return;
     }
@@ -619,8 +624,11 @@ class _InscriptionPageState extends State<InscriptionPage> {
 
     if (_recoveryHasEmail && _emailOtpController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Veuillez entrer le code reçu par e-mail.'),
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context)?.pleaseEnterEmailCode ??
+                'Veuillez entrer le code reçu par e-mail.',
+          ),
           backgroundColor: Colors.orange,
         ),
       );
@@ -651,8 +659,11 @@ class _InscriptionPageState extends State<InscriptionPage> {
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Numéro mis à jour avec succès ! Bienvenue.'),
+            SnackBar(
+              content: Text(
+                AppLocalizations.of(context)?.phoneUpdatedWelcome ??
+                    'Numéro mis à jour avec succès ! Bienvenue.',
+              ),
               backgroundColor: Colors.green,
             ),
           );
@@ -683,51 +694,54 @@ class _InscriptionPageState extends State<InscriptionPage> {
   void _showDeviceMismatchDialog(String message) {
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Row(
-          children: const [
-            Icon(Icons.phonelink_erase_rounded, color: Colors.red),
-            SizedBox(width: 8),
-            Text("Sécurité du compte"),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(message, style: const TextStyle(fontSize: 14, height: 1.4)),
-            const SizedBox(height: 16),
-            const Text(
-              "Support : contact@daytalia.com",
-              style: TextStyle(fontWeight: FontWeight.bold, color: Colors.blue),
+      builder: (ctx) {
+        final l10n = AppLocalizations.of(ctx);
+        return AlertDialog(
+          title: Row(
+            children: [
+              const Icon(Icons.phonelink_erase_rounded, color: Colors.red),
+              const SizedBox(width: 8),
+              Expanded(child: Text(l10n?.accountSecurityTitle ?? "Sécurité du compte")),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(message, style: const TextStyle(fontSize: 14, height: 1.4)),
+              const SizedBox(height: 16),
+              const Text(
+                "Support : contact@daytalia.com",
+                style: TextStyle(fontWeight: FontWeight.bold, color: Colors.blue),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(l10n?.closeBtn ?? "Fermer"),
+            ),
+            ElevatedButton.icon(
+              icon: const Icon(Icons.email_outlined, size: 18),
+              label: Text(l10n?.writeToSupportBtn ?? "Écrire au support"),
+              onPressed: () async {
+                Navigator.pop(ctx);
+                final Uri emailUri = Uri(
+                  scheme: 'mailto',
+                  path: 'contact@daytalia.com',
+                  queryParameters: {
+                    'subject': 'Assistance changement de numéro Daytalia',
+                    'body': 'Bonjour,\n\nJe souhaite changer mon numéro de téléphone mais je n\'ai plus accès à mon ancien appareil.\nAncien numéro : $_oldPhoneNumber\nNouveau numéro : $_newPhoneNumber\nPseudo : ${_usernameController.text}\n\nMerci.',
+                  },
+                );
+                if (await canLaunchUrl(emailUri)) {
+                  await launchUrl(emailUri);
+                }
+              },
             ),
           ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text("Fermer"),
-          ),
-          ElevatedButton.icon(
-            icon: const Icon(Icons.email_outlined, size: 18),
-            label: const Text("Écrire au support"),
-            onPressed: () async {
-              Navigator.pop(ctx);
-              final Uri emailUri = Uri(
-                scheme: 'mailto',
-                path: 'contact@daytalia.com',
-                queryParameters: {
-                  'subject': 'Assistance changement de numéro Daytalia',
-                  'body': 'Bonjour,\n\nJe souhaite changer mon numéro de téléphone mais je n\'ai plus accès à mon ancien appareil.\nAncien numéro : $_oldPhoneNumber\nNouveau numéro : $_newPhoneNumber\nPseudo : ${_usernameController.text}\n\nMerci.',
-                },
-              );
-              if (await canLaunchUrl(emailUri)) {
-                await launchUrl(emailUri);
-              }
-            },
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -1241,7 +1255,8 @@ class _InscriptionPageState extends State<InscriptionPage> {
           ),
           const SizedBox(height: 8),
           Text(
-            "Entrez l'adresse e-mail associée à votre compte pour recevoir un code de connexion.",
+            AppLocalizations.of(context)?.enterEmailForLoginCode ??
+                "Entrez l'adresse e-mail associée à votre compte pour recevoir un code de connexion.",
             textAlign: TextAlign.center,
             style: TextStyle(color: subtitleColor, fontSize: 13),
           ),
@@ -1251,7 +1266,7 @@ class _InscriptionPageState extends State<InscriptionPage> {
             keyboardType: TextInputType.emailAddress,
             style: TextStyle(color: textColor),
             decoration: InputDecoration(
-              labelText: "Adresse e-mail",
+              labelText: AppLocalizations.of(context)?.emailAddressLabel ?? "Adresse e-mail",
               prefixIcon: const Icon(Icons.email_outlined),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
             ),
@@ -1293,13 +1308,14 @@ class _InscriptionPageState extends State<InscriptionPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            "Code reçu par e-mail",
+            AppLocalizations.of(context)?.codeReceivedByEmailTitle ?? "Code reçu par e-mail",
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: textColor),
           ),
           const SizedBox(height: 8),
           Text(
-            "Veuillez saisir le code à 6 chiffres envoyé à ${_emailController.text.trim()}",
+            AppLocalizations.of(context)?.enter6DigitCodeSentTo(_emailController.text.trim()) ??
+                "Veuillez saisir le code à 6 chiffres envoyé à ${_emailController.text.trim()}",
             textAlign: TextAlign.center,
             style: const TextStyle(color: Colors.grey, fontSize: 13),
           ),
@@ -1349,13 +1365,14 @@ class _InscriptionPageState extends State<InscriptionPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              "Vérification d'identité",
+              AppLocalizations.of(context)?.identityVerificationTitle ?? "Vérification d'identité",
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: textColor),
             ),
             const SizedBox(height: 8),
             Text(
-              "Pour transférer votre compte vers votre nouveau numéro ($_newPhoneNumber), confirmez vos informations d'inscription.",
+              AppLocalizations.of(context)?.confirmSignupInfoToTransfer(_newPhoneNumber ?? '') ??
+                  "Pour transférer votre compte vers votre nouveau numéro ($_newPhoneNumber), confirmez vos informations d'inscription.",
               textAlign: TextAlign.center,
               style: TextStyle(color: subtitleColor, fontSize: 13, height: 1.4),
             ),
@@ -1364,20 +1381,24 @@ class _InscriptionPageState extends State<InscriptionPage> {
             // 1. Nom et Prénom
             _buildTextField(
               controller: _nameController,
-              label: "Nom et Prénom",
+              label: AppLocalizations.of(context)?.fullNameLabel ?? "Nom et Prénom",
               icon: Icons.person_outline,
               isDarkMode: isDarkMode,
-              validator: (v) => (v == null || v.trim().isEmpty) ? "Veuillez entrer votre nom et prénom" : null,
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? (AppLocalizations.of(context)?.pleaseEnterFullName ?? "Veuillez entrer votre nom et prénom")
+                  : null,
             ),
             const SizedBox(height: 14),
 
             // 2. Nom d'utilisateur (Pseudo)
             _buildTextField(
               controller: _usernameController,
-              label: "Nom d'utilisateur (Pseudo)",
+              label: AppLocalizations.of(context)?.usernamePseudoLabel ?? "Nom d'utilisateur (Pseudo)",
               icon: Icons.alternate_email,
               isDarkMode: isDarkMode,
-              validator: (v) => (v == null || v.trim().isEmpty) ? "Veuillez entrer votre pseudo" : null,
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? (AppLocalizations.of(context)?.pleaseEnterUsername ?? "Veuillez entrer votre pseudo")
+                  : null,
             ),
             const SizedBox(height: 14),
 
@@ -1387,10 +1408,12 @@ class _InscriptionPageState extends State<InscriptionPage> {
               child: AbsorbPointer(
                 child: _buildTextField(
                   controller: _birthDateController,
-                  label: "Date de naissance",
+                  label: AppLocalizations.of(context)?.birthDateLabel ?? "Date de naissance",
                   icon: Icons.cake_outlined,
                   isDarkMode: isDarkMode,
-                  validator: (_) => _birthDate == null ? "Veuillez choisir votre date de naissance" : null,
+                  validator: (_) => _birthDate == null
+                      ? (AppLocalizations.of(context)?.pleaseChooseBirthDate ?? "Veuillez choisir votre date de naissance")
+                      : null,
                 ),
               ),
             ),
@@ -1414,7 +1437,8 @@ class _InscriptionPageState extends State<InscriptionPage> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            "Code envoyé à ${_recoveryMaskedEmail ?? 'votre e-mail'}",
+                            AppLocalizations.of(context)?.codeSentToEmail(_recoveryMaskedEmail ?? '') ??
+                                "Code envoyé à ${_recoveryMaskedEmail ?? 'votre e-mail'}",
                             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                           ),
                         ),
@@ -1427,13 +1451,15 @@ class _InscriptionPageState extends State<InscriptionPage> {
                       textAlign: TextAlign.center,
                       style: const TextStyle(fontSize: 22, letterSpacing: 6, fontWeight: FontWeight.bold),
                       decoration: InputDecoration(
-                        hintText: "Code à 6 chiffres",
+                        hintText: AppLocalizations.of(context)?.sixDigitCodeHint ?? "Code à 6 chiffres",
                         hintStyle: TextStyle(letterSpacing: 0, fontSize: 14, color: subtitleColor),
                         filled: true,
                         fillColor: isDarkMode ? Colors.black26 : Colors.white,
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                       ),
-                      validator: (v) => (v == null || v.trim().length != 6) ? "Code à 6 chiffres requis" : null,
+                      validator: (v) => (v == null || v.trim().length != 6)
+                          ? (AppLocalizations.of(context)?.sixDigitCodeRequired ?? "Code à 6 chiffres requis")
+                          : null,
                     ),
                   ],
                 ),
@@ -1453,7 +1479,8 @@ class _InscriptionPageState extends State<InscriptionPage> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        "Vérification de sécurité par empreinte d'appareil en cours.",
+                        AppLocalizations.of(context)?.deviceFingerprintCheckInProgress ??
+                            "Vérification de sécurité par empreinte d'appareil en cours.",
                         style: TextStyle(fontSize: 12, color: subtitleColor),
                       ),
                     ),
@@ -1474,7 +1501,10 @@ class _InscriptionPageState extends State<InscriptionPage> {
               onPressed: _isLoading ? null : _submitPhoneChangeVerification,
               child: _isLoading
                   ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                  : const Text("Valider le changement de numéro", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                  : Text(
+                      AppLocalizations.of(context)?.validatePhoneChangeBtn ?? "Valider le changement de numéro",
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                    ),
             ),
           ],
         ),

@@ -1493,38 +1493,37 @@ class AppLocalizationsTr extends AppLocalizations {
   String get checkValidation => 'Doğrulamayı kontrol et';
 
   @override
-  String get changePassword => 'Changer de mot de passe';
+  String get changePassword => 'Şifreyi değiştir';
 
   @override
-  String get newPassword => 'Nouveau mot de passe';
+  String get newPassword => 'Yeni şifre';
 
   @override
-  String get changeUsername =>
-      'Changer de nom d\'utilisateur (1 fois par mois)';
+  String get changeUsername => 'Kullanıcı adını değiştir (ayda bir kez)';
 
   @override
-  String get newUsername => 'Nouveau pseudo';
+  String get newUsername => 'Yeni kullanıcı adı';
 
   @override
-  String get associatedEmail => 'Adresse e-mail associée';
+  String get associatedEmail => 'Bağlı e-posta adresi';
 
   @override
-  String get emailVerified => 'Vérifiée';
+  String get emailVerified => 'Doğrulandı';
 
   @override
-  String get emailNotVerified => 'Non vérifiée';
+  String get emailNotVerified => 'Doğrulanmadı';
 
   @override
-  String get sendCode => 'Envoyer le code';
+  String get sendCode => 'Kodu gönder';
 
   @override
-  String get loginWithEmail => 'Se connecter par e-mail';
+  String get loginWithEmail => 'E-posta ile giriş yap';
 
   @override
-  String get loginWithPhone => 'Se connecter avec un numéro';
+  String get loginWithPhone => 'Telefon numarası ile giriş yap';
 
   @override
-  String get enterVerificationCode => 'Entrez le code de vérification';
+  String get enterVerificationCode => 'Doğrulama kodunu girin';
 
   @override
   String get rateAppTitle => 'Daytalia\'yı beğendiniz mi?';
@@ -1538,4 +1537,603 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get rateAppNever => 'Bir daha gösterme';
+
+  @override
+  String get updateAvailableTitle => 'Güncelleme mevcut';
+
+  @override
+  String updateAvailableMessage(String version) {
+    return 'Daytalia\'nın yeni özellikler ve düzeltmeler içeren yeni bir sürümü ($version) mevcut!';
+  }
+
+  @override
+  String get laterBtn => 'Daha sonra';
+
+  @override
+  String get updateBtn => 'Güncelle';
+
+  @override
+  String get maintenanceDefaultMessage =>
+      'Deneyiminizi iyileştirmek için Daytalia şu anda bakımda. Lütfen bekleyin.';
+
+  @override
+  String get forceUpdateDefaultMessage =>
+      'Yeni bir Daytalia sürümü mevcut! Devam etmek için uygulamayı güncellemelisiniz.';
+
+  @override
+  String get latestVersionLabel => 'Son sürüm';
+
+  @override
+  String get maintenanceInProgressTitle => 'Bakım devam ediyor';
+
+  @override
+  String get updateRequiredTitle => 'Güncelleme gerekli';
+
+  @override
+  String minVersionRequired(String version) {
+    return 'Minimum gerekli sürüm: $version';
+  }
+
+  @override
+  String get updateNowBtn => 'Şimdi güncelle';
+
+  @override
+  String get startupErrorTitle => 'Daytalia başlatılamadı';
+
+  @override
+  String get startupErrorMessage =>
+      'Başlatma sırasında bir hata oluştu. Lütfen proje yapılandırmasını ve izinleri kontrol edin.';
+
+  @override
+  String get profileLoadError =>
+      'Profiliniz yüklenemedi. Bağlantınızı kontrol edin.';
+
+  @override
+  String timeCapsuleSealedUntil(String date) {
+    return 'Kapsül $date tarihine kadar mühürlendi!';
+  }
+
+  @override
+  String get timeCapsuleMessageFromPast => 'Geçmişten mesaj';
+
+  @override
+  String timeCapsuleWrittenAndUnlock(String createdDate, String unlockDate) {
+    return 'Yazılma: $createdDate • Açılış: $unlockDate';
+  }
+
+  @override
+  String get timeCapsuleDeleteTitle => 'Kapsül silinsin mi?';
+
+  @override
+  String get timeCapsuleDeleteConfirm => 'Bu işlem geri alınamaz.';
+
+  @override
+  String get timeCapsuleEmptyTitle => 'Zaman kapsülü yok';
+
+  @override
+  String get timeCapsuleEmptyDesc =>
+      'Gelecekteki kendinize gizli bir mesaj yazın. Seçtiğiniz tarihe kadar kilitli kalacaktır!';
+
+  @override
+  String get timeCapsuleSealFirstBtn => 'İlk kapsülümü mühürle';
+
+  @override
+  String get timeCapsuleOpened => 'Kapsül açıldı';
+
+  @override
+  String get timeCapsuleReadyToOpen => 'Açılmaya hazır!';
+
+  @override
+  String timeCapsuleOpensInDays(String days) {
+    return '$days gün içinde açılır';
+  }
+
+  @override
+  String timeCapsuleOpeningDateLabel(String date) {
+    return 'Açılış tarihi: $date';
+  }
+
+  @override
+  String get timeCapsuleRereadBtn => 'Tekrar oku';
+
+  @override
+  String get timeCapsuleOpenBtn => 'Aç';
+
+  @override
+  String get souvenirLabel => 'Anı';
+
+  @override
+  String get qolStatusExcellent => 'Mükemmel';
+
+  @override
+  String get qolStatusGood => 'İyi';
+
+  @override
+  String get qolStatusNormal => 'Normal';
+
+  @override
+  String get qolStatusDifficult => 'Zor';
+
+  @override
+  String get qolStatusVeryDifficult => 'Çok zor';
+
+  @override
+  String get enter6DigitEmailCode => 'E-posta ile gelen 6 haneli kodu girin.';
+
+  @override
+  String get pleaseEnterEmailCode => 'Lütfen e-posta ile gelen kodu girin.';
+
+  @override
+  String get phoneUpdatedWelcome =>
+      'Numara başarıyla güncellendi! Hoş geldiniz.';
+
+  @override
+  String get accountSecurityTitle => 'Hesap güvenliği';
+
+  @override
+  String get writeToSupportBtn => 'Desteğe yaz';
+
+  @override
+  String get enterEmailForLoginCode =>
+      'Giriş kodu almak için hesabınıza bağlı e-posta adresini girin.';
+
+  @override
+  String get emailAddressLabel => 'E-posta adresi';
+
+  @override
+  String get codeReceivedByEmailTitle => 'E-posta ile gelen kod';
+
+  @override
+  String enter6DigitCodeSentTo(String email) {
+    return '$email adresine gönderilen 6 haneli kodu girin';
+  }
+
+  @override
+  String get identityVerificationTitle => 'Kimlik doğrulama';
+
+  @override
+  String confirmSignupInfoToTransfer(String phone) {
+    return 'Hesabınızı yeni numaranıza ($phone) aktarmak için kayıt bilgilerinizi doğrulayın.';
+  }
+
+  @override
+  String get fullNameLabel => 'Ad Soyad';
+
+  @override
+  String get pleaseEnterFullName => 'Lütfen adınızı ve soyadınızı girin';
+
+  @override
+  String get usernamePseudoLabel => 'Kullanıcı adı';
+
+  @override
+  String get pleaseEnterUsername => 'Lütfen kullanıcı adınızı girin';
+
+  @override
+  String get birthDateLabel => 'Doğum tarihi';
+
+  @override
+  String get pleaseChooseBirthDate => 'Lütfen doğum tarihinizi seçin';
+
+  @override
+  String codeSentToEmail(String email) {
+    return 'Kod $email adresine gönderildi';
+  }
+
+  @override
+  String get sixDigitCodeHint => '6 haneli kod';
+
+  @override
+  String get sixDigitCodeRequired => '6 haneli kod gerekli';
+
+  @override
+  String get deviceFingerprintCheckInProgress =>
+      'Cihaz parmak izi güvenlik kontrolü devam ediyor.';
+
+  @override
+  String get validatePhoneChangeBtn => 'Numara değişikliğini onayla';
+
+  @override
+  String get unlimitedAnalysis => 'Sınırsız analiz';
+
+  @override
+  String republishedFrom(String name) {
+    return '$name tarafından yeniden paylaşıldı';
+  }
+
+  @override
+  String get elementsExtraction => 'Öğe çıkarımı';
+
+  @override
+  String get republishSouvenirTitle => 'Anıyı yeniden paylaş';
+
+  @override
+  String get writeSouvenirTitle => 'Anı yaz';
+
+  @override
+  String get editSouvenirTitle => 'Anıyı düzenle';
+
+  @override
+  String get pleaseDescribeSouvenir => 'Lütfen anınızı açıklayın.';
+
+  @override
+  String get noPhotosAdded => 'Fotoğraf eklenmedi.';
+
+  @override
+  String get journeeLabel => 'Gün';
+
+  @override
+  String get emotionRelaxed => 'Rahat';
+
+  @override
+  String get emotionTired => 'Yorgun';
+
+  @override
+  String get emotionAngry => 'Kızgın';
+
+  @override
+  String get emotionHappy => 'Memnun';
+
+  @override
+  String get emotionJoyful => 'Mutlu';
+
+  @override
+  String get emotionNeutral => 'Nötr';
+
+  @override
+  String get emotionCool => 'Havalı';
+
+  @override
+  String get emotionSad => 'Üzgün';
+
+  @override
+  String get emotionSurprised => 'Şaşkın';
+
+  @override
+  String get emotionWow => 'Vay canına';
+
+  @override
+  String get emotionFestive => 'Şenlikli';
+
+  @override
+  String get emotionMeh => 'İdare eder';
+
+  @override
+  String get unlimitedAutobiography => 'Sınırsız otobiyografi';
+
+  @override
+  String get fromMyPostsOption => 'Gönderilerimden (anılar/günler)';
+
+  @override
+  String subthemesCount(String count) {
+    return '$count alt tema';
+  }
+
+  @override
+  String chapterSavedSuccess(String num) {
+    return 'Bölüm $num kaydedildi!';
+  }
+
+  @override
+  String get generatingInProgress => 'Oluşturuluyor…';
+
+  @override
+  String get completingInProgress => 'Tamamlanıyor…';
+
+  @override
+  String get rewritingInProgress => 'Yeniden yazılıyor…';
+
+  @override
+  String get chapterNotGeneratedYet => 'Bu bölüm henüz oluşturulmadı.';
+
+  @override
+  String selectionPrefix(String text) {
+    return 'Seçim: \"$text\"';
+  }
+
+  @override
+  String get manageAiBtn => 'Yönet / Yapay Zeka';
+
+  @override
+  String get editYourChapterHint => 'Bölümünüzü düzenleyin…';
+
+  @override
+  String get customInstructionOptional => 'Özel talimat (isteğe bağlı)';
+
+  @override
+  String get addContentBeforeGenerating =>
+      'Bu bölümü oluşturmadan önce günler veya anılar (veya bir talimat) ekleyin.';
+
+  @override
+  String get aiEmptyResponse => 'Yapay zeka tarafından oluşturulan yanıt boş.';
+
+  @override
+  String vipFeatureRequiredDesc(String feature) {
+    return '\'$feature\' özelliği VIP üyelere özeldir. Yararlanmak için premium\'a geçin!';
+  }
+
+  @override
+  String get myJourneesTitle => 'Günlerim';
+
+  @override
+  String get postTodayToAppearGlobal =>
+      'Küresel akışta görünmesi için bugünkü gününüzü paylaşın.';
+
+  @override
+  String get confirmDayForSimilar =>
+      'Benzer günleri aramayı etkinleştirmek için önce gününüzü onaylayın.';
+
+  @override
+  String get userNotFound => 'Kullanıcı bulunamadı.';
+
+  @override
+  String get userProfileNotFound => 'Kullanıcı profili bulunamadı.';
+
+  @override
+  String get unableToGenerateFullAnalysis => 'Tam analiz oluşturulamadı.';
+
+  @override
+  String aiConnectionError(String error) {
+    return 'Yapay zeka bağlantı hatası: $error';
+  }
+
+  @override
+  String get tapOutsideOrCancel =>
+      'Çıkmak için dışarı dokunun veya İptal\'e tıklayın.';
+
+  @override
+  String failurePrefix(String error) {
+    return 'Hata: $error';
+  }
+
+  @override
+  String get journeeNotFound => 'Gün bulunamadı (silinmiş olabilir).';
+
+  @override
+  String get souvenirNotFound => 'Anı bulunamadı (silinmiş olabilir).';
+
+  @override
+  String get viewDetail => 'Detayı gör';
+
+  @override
+  String get replacePin => 'Sabitlemeyi değiştir';
+
+  @override
+  String get unpin => 'Sabitlemeyi kaldır';
+
+  @override
+  String get shapeSquare => 'Kare';
+
+  @override
+  String get shapeStar => 'Yıldız';
+
+  @override
+  String get customizePin => 'Sabitlemeyi özelleştir';
+
+  @override
+  String get purchasesRestoredSuccess =>
+      'Satın alımlar başarıyla geri yüklendi! ✨';
+
+  @override
+  String get noActiveSubscriptionToRestore =>
+      'Geri yüklenecek aktif abonelik bulunamadı.';
+
+  @override
+  String get welcomeVipMember => 'Tebrikler! Artık VIP üyesiniz ✨';
+
+  @override
+  String purchaseCancelledOrError(String error) {
+    return 'Satın alma iptal edildi veya hata: $error';
+  }
+
+  @override
+  String get aiBasedOnFeeling => 'Duygularıma göre Yapay Zeka';
+
+  @override
+  String get aiBasedOnDayQuality => 'Gün kaliteme göre Yapay Zeka';
+
+  @override
+  String get aiPreferenceUpdated => 'Yapay Zeka tercihi güncellendi!';
+
+  @override
+  String get animBouncyDefault => 'Zıplayan (Varsayılan)';
+
+  @override
+  String get shapeSquareDefault => 'Kare (Varsayılan)';
+
+  @override
+  String get shapeStarVip => 'Yıldız (VIP)';
+
+  @override
+  String get sizeNormalDefault => 'Normal (Varsayılan)';
+
+  @override
+  String get sizeVerySmallVip => 'Çok Küçük (VIP)';
+
+  @override
+  String get sizeNormalShortDefault => 'Normal (Varsayılan)';
+
+  @override
+  String get journeesLabel => 'Günler';
+
+  @override
+  String get forJournees => 'Günler için';
+
+  @override
+  String get ignoreLocalJourneeColors =>
+      'Günlerde ayarlanan yerel renkleri yoksayar';
+
+  @override
+  String get ignoreLocalSouvenirColors =>
+      'Anılarda ayarlanan yerel renkleri yoksayar';
+
+  @override
+  String get notifFriendsAccepted => 'Beni kabul eden arkadaşlar';
+
+  @override
+  String get notifReactionsOnPosts => 'Gönderilerime tepkiler';
+
+  @override
+  String get notifMemoriesThisDay => 'Anılar (Bugün)';
+
+  @override
+  String get prefsAndThemeApplied => 'Tercihler ve tema anında uygulandı!';
+
+  @override
+  String saveFailedPrefix(String error) {
+    return 'Kaydetme başarısız: $error';
+  }
+
+  @override
+  String logoutFailedPrefix(String error) {
+    return 'Çıkış başarısız: $error';
+  }
+
+  @override
+  String get reauthBeforeDeleteAccount =>
+      'Güvenlik nedeniyle hesabınızı silmeden önce lütfen tekrar giriş yapın.';
+
+  @override
+  String get usernameMinLength => 'Kullanıcı adı en az 3 karakter olmalıdır.';
+
+  @override
+  String get usernameUpdatedSuccess => 'Kullanıcı adı güncellendi!';
+
+  @override
+  String get passwordMinLength => 'En az 6 karakter gerekli.';
+
+  @override
+  String get passwordUpdatedSuccess => 'Şifre güncellendi!';
+
+  @override
+  String get verificationCodeWillBeSent =>
+      'Bu adresi doğrulamak için e-posta ile bir doğrulama kodu gönderilecektir.';
+
+  @override
+  String enter6DigitCodeSentToEmail(String email) {
+    return '$email adresine gönderilen 6 haneli kodu girin';
+  }
+
+  @override
+  String get verificationCodeLabel => 'Doğrulama kodu';
+
+  @override
+  String get emailVerifiedAndLinked => 'E-posta adresi doğrulandı ve bağlandı!';
+
+  @override
+  String get settingsTitle => 'Ayarlar';
+
+  @override
+  String dataLoadingError(String error) {
+    return 'Veri yükleme hatası: $error';
+  }
+
+  @override
+  String get noAssociatedEmail => 'Bağlı e-posta yok';
+
+  @override
+  String get annualBillingCancelAnytime =>
+      'Yıllık faturalandırma, istediğiniz zaman iptal edilebilir';
+
+  @override
+  String get noCommitmentCancelAnytime =>
+      'Taahhüt yok, istediğiniz zaman iptal edilebilir';
+
+  @override
+  String get vipBenefitBestAi =>
+      'Otobiyografiniz için en iyi Yapay Zeka modeline erişim.';
+
+  @override
+  String get vipBenefitUnlimitedQol =>
+      'Yaşam kalitenizin sınırsız Yapay Zeka analizi.';
+
+  @override
+  String get vipBenefitInstantAutobio =>
+      'Bekleme süresi olmadan otobiyografi oluşturma.';
+
+  @override
+  String get vipBenefitCustomAdvice =>
+      'Her gün için kişiselleştirilmiş Yapay Zeka tavsiyeleri.';
+
+  @override
+  String get vipBenefitVoiceStructuring =>
+      'Yapay Zeka yapılandırmalı akıllı sesli dikte.';
+
+  @override
+  String get vipBenefitAutoSouvenir =>
+      'Günlerinizi otomatik olarak anı olarak kaydetme.';
+
+  @override
+  String get vipBenefitUnlimitedSouvenirAnalysis =>
+      'Anılarınızın sınırsız çıkarımı ve analizi.';
+
+  @override
+  String get vipBenefitSimilarDays => 'Benzer günleri arama.';
+
+  @override
+  String get vipBenefitExclusiveThemes =>
+      'Özel temalar, renkler, kartlar ve emojiler.';
+
+  @override
+  String get privacyLabel => 'Gizlilik';
+
+  @override
+  String get subscriptionAutoRenewNote =>
+      'Abonelik mağaza koşullarına göre otomatik olarak yenilenir. İstediğiniz zaman iptal edilebilir.';
+
+  @override
+  String get manageSubscription => 'Aboneliğimi yönet';
+
+  @override
+  String get shapeRound => 'Yuvarlak';
+
+  @override
+  String get shapeRectangle => 'Dikdörtgen';
+
+  @override
+  String get shapeHeart => 'Kalp';
+
+  @override
+  String get animRotation => 'Dönme';
+
+  @override
+  String get animFade => 'Solma';
+
+  @override
+  String get animFloatingVip => 'Yüzen (VIP)';
+
+  @override
+  String get animPulseVip => 'Nabız (VIP)';
+
+  @override
+  String get speedSlow => 'Yavaş';
+
+  @override
+  String get speedFast => 'Hızlı';
+
+  @override
+  String get sizeSmallVip => 'Küçük (VIP)';
+
+  @override
+  String get sizeLargeVip => 'Büyük (VIP)';
+
+  @override
+  String get forSouvenirs => 'Anılar için';
+
+  @override
+  String get notifPopularPosts => 'Arkadaşların popüler gönderileri';
+
+  @override
+  String get notifFriendRecommendations => 'Arkadaş önerileri';
+
+  @override
+  String get customizeAppearance => 'Görünümü özelleştir';
+
+  @override
+  String get annualSubscription => 'Yıllık Abonelik';
+
+  @override
+  String get monthlySubscription => 'Aylık Abonelik';
+
+  @override
+  String get restorePurchases => 'Satın alımları geri yükle';
 }

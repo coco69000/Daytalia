@@ -1501,38 +1501,37 @@ class AppLocalizationsFi extends AppLocalizations {
   String get checkValidation => 'Tarkista vahvistus';
 
   @override
-  String get changePassword => 'Changer de mot de passe';
+  String get changePassword => 'Vaihda salasana';
 
   @override
-  String get newPassword => 'Nouveau mot de passe';
+  String get newPassword => 'Uusi salasana';
 
   @override
-  String get changeUsername =>
-      'Changer de nom d\'utilisateur (1 fois par mois)';
+  String get changeUsername => 'Vaihda käyttäjänimi (kerran kuukaudessa)';
 
   @override
-  String get newUsername => 'Nouveau pseudo';
+  String get newUsername => 'Uusi käyttäjänimi';
 
   @override
-  String get associatedEmail => 'Adresse e-mail associée';
+  String get associatedEmail => 'Liitetty sähköpostiosoite';
 
   @override
-  String get emailVerified => 'Vérifiée';
+  String get emailVerified => 'Vahvistettu';
 
   @override
-  String get emailNotVerified => 'Non vérifiée';
+  String get emailNotVerified => 'Ei vahvistettu';
 
   @override
-  String get sendCode => 'Envoyer le code';
+  String get sendCode => 'Lähetä koodi';
 
   @override
-  String get loginWithEmail => 'Se connecter par e-mail';
+  String get loginWithEmail => 'Kirjaudu sähköpostilla';
 
   @override
-  String get loginWithPhone => 'Se connecter avec un numéro';
+  String get loginWithPhone => 'Kirjaudu puhelinnumerolla';
 
   @override
-  String get enterVerificationCode => 'Entrez le code de vérification';
+  String get enterVerificationCode => 'Syötä vahvistuskoodi';
 
   @override
   String get rateAppTitle => 'Pidätkö Daytaliasta?';
@@ -1546,4 +1545,605 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get rateAppNever => 'Älä näytä uudelleen';
+
+  @override
+  String get updateAvailableTitle => 'Päivitys saatavilla';
+
+  @override
+  String updateAvailableMessage(String version) {
+    return 'Uusi versio ($version) Daytaliasta on saatavilla uusilla ominaisuuksilla ja korjauksilla!';
+  }
+
+  @override
+  String get laterBtn => 'Myöhemmin';
+
+  @override
+  String get updateBtn => 'Päivitä';
+
+  @override
+  String get maintenanceDefaultMessage =>
+      'Daytaliaa huolletaan parhaillaan kokemuksesi parantamiseksi. Odota hetki.';
+
+  @override
+  String get forceUpdateDefaultMessage =>
+      'Uusi versio Daytaliasta on saatavilla! Päivitä sovellus jatkaaksesi.';
+
+  @override
+  String get latestVersionLabel => 'Uusin versio';
+
+  @override
+  String get maintenanceInProgressTitle => 'Huolto käynnissä';
+
+  @override
+  String get updateRequiredTitle => 'Päivitys vaaditaan';
+
+  @override
+  String minVersionRequired(String version) {
+    return 'Vähimmäisversio: $version';
+  }
+
+  @override
+  String get updateNowBtn => 'Päivitä nyt';
+
+  @override
+  String get startupErrorTitle => 'Daytalia ei voinut käynnistyä';
+
+  @override
+  String get startupErrorMessage =>
+      'Alustuksessa tapahtui virhe. Tarkista projektin asetukset ja käyttöoikeudet.';
+
+  @override
+  String get profileLoadError =>
+      'Profiilin lataus epäonnistui. Tarkista yhteytesi.';
+
+  @override
+  String timeCapsuleSealedUntil(String date) {
+    return 'Kapseli sinetöity $date asti!';
+  }
+
+  @override
+  String get timeCapsuleMessageFromPast => 'Viesti menneisyydestä';
+
+  @override
+  String timeCapsuleWrittenAndUnlock(String createdDate, String unlockDate) {
+    return 'Kirjoitettu $createdDate • Avataan $unlockDate';
+  }
+
+  @override
+  String get timeCapsuleDeleteTitle => 'Poistetaanko kapseli?';
+
+  @override
+  String get timeCapsuleDeleteConfirm => 'Tämä toiminto on peruuttamaton.';
+
+  @override
+  String get timeCapsuleEmptyTitle => 'Ei aikakapseleita';
+
+  @override
+  String get timeCapsuleEmptyDesc =>
+      'Kirjoita salainen viesti tulevalle itsellesi. Se pysyy lukittuna valitsemaasi päivään asti!';
+
+  @override
+  String get timeCapsuleSealFirstBtn => 'Sinetöi ensimmäinen kapselini';
+
+  @override
+  String get timeCapsuleOpened => 'Kapseli avattu';
+
+  @override
+  String get timeCapsuleReadyToOpen => 'Valmis avattavaksi!';
+
+  @override
+  String timeCapsuleOpensInDays(String days) {
+    return 'Avautuu $days päivän kuluttua';
+  }
+
+  @override
+  String timeCapsuleOpeningDateLabel(String date) {
+    return 'Avauspäivä: $date';
+  }
+
+  @override
+  String get timeCapsuleRereadBtn => 'Lue uudelleen';
+
+  @override
+  String get timeCapsuleOpenBtn => 'Avaa';
+
+  @override
+  String get souvenirLabel => 'Muisto';
+
+  @override
+  String get qolStatusExcellent => 'Erinomainen';
+
+  @override
+  String get qolStatusGood => 'Hyvä';
+
+  @override
+  String get qolStatusNormal => 'Normaali';
+
+  @override
+  String get qolStatusDifficult => 'Vaikea';
+
+  @override
+  String get qolStatusVeryDifficult => 'Erittäin vaikea';
+
+  @override
+  String get enter6DigitEmailCode =>
+      'Syötä sähköpostilla saatu 6-numeroinen koodi.';
+
+  @override
+  String get pleaseEnterEmailCode => 'Syötä sähköpostilla saatu koodi.';
+
+  @override
+  String get phoneUpdatedWelcome => 'Puhelinnumero päivitetty! Tervetuloa.';
+
+  @override
+  String get accountSecurityTitle => 'Tilin suojaus';
+
+  @override
+  String get writeToSupportBtn => 'Kirjoita tukeen';
+
+  @override
+  String get enterEmailForLoginCode =>
+      'Syötä tiliisi liitetty sähköposti saadaksesi kirjautumiskoodin.';
+
+  @override
+  String get emailAddressLabel => 'Sähköpostiosoite';
+
+  @override
+  String get codeReceivedByEmailTitle => 'Sähköpostilla saatu koodi';
+
+  @override
+  String enter6DigitCodeSentTo(String email) {
+    return 'Syötä osoitteeseen $email lähetetty 6-numeroinen koodi';
+  }
+
+  @override
+  String get identityVerificationTitle => 'Henkilöllisyyden vahvistus';
+
+  @override
+  String confirmSignupInfoToTransfer(String phone) {
+    return 'Vahvista rekisteröintitietosi siirtääksesi tilisi uuteen numeroon ($phone).';
+  }
+
+  @override
+  String get fullNameLabel => 'Koko nimi';
+
+  @override
+  String get pleaseEnterFullName => 'Syötä koko nimesi';
+
+  @override
+  String get usernamePseudoLabel => 'Käyttäjänimi';
+
+  @override
+  String get pleaseEnterUsername => 'Syötä käyttäjänimesi';
+
+  @override
+  String get birthDateLabel => 'Syntymäaika';
+
+  @override
+  String get pleaseChooseBirthDate => 'Valitse syntymäaikasi';
+
+  @override
+  String codeSentToEmail(String email) {
+    return 'Koodi lähetetty osoitteeseen $email';
+  }
+
+  @override
+  String get sixDigitCodeHint => '6-numeroinen koodi';
+
+  @override
+  String get sixDigitCodeRequired => '6-numeroinen koodi vaaditaan';
+
+  @override
+  String get deviceFingerprintCheckInProgress =>
+      'Laitteen sormenjäljen turvatarkistus käynnissä.';
+
+  @override
+  String get validatePhoneChangeBtn => 'Vahvista numeron vaihto';
+
+  @override
+  String get unlimitedAnalysis => 'Rajoittamaton analyysi';
+
+  @override
+  String republishedFrom(String name) {
+    return 'Jaettu uudelleen käyttäjältä $name';
+  }
+
+  @override
+  String get elementsExtraction => 'Elementtien poiminta';
+
+  @override
+  String get republishSouvenirTitle => 'Jaa muisto uudelleen';
+
+  @override
+  String get writeSouvenirTitle => 'Kirjoita muisto';
+
+  @override
+  String get editSouvenirTitle => 'Muokkaa muistoa';
+
+  @override
+  String get pleaseDescribeSouvenir => 'Kuvaile muistoasi.';
+
+  @override
+  String get noPhotosAdded => 'Kuvia ei ole lisätty.';
+
+  @override
+  String get journeeLabel => 'Päivä';
+
+  @override
+  String get emotionRelaxed => 'Rentoutunut';
+
+  @override
+  String get emotionTired => 'Väsynyt';
+
+  @override
+  String get emotionAngry => 'Vihainen';
+
+  @override
+  String get emotionHappy => 'Tyytyväinen';
+
+  @override
+  String get emotionJoyful => 'Iloinen';
+
+  @override
+  String get emotionNeutral => 'Neutraali';
+
+  @override
+  String get emotionCool => 'Siisti';
+
+  @override
+  String get emotionSad => 'Surullinen';
+
+  @override
+  String get emotionSurprised => 'Yllättynyt';
+
+  @override
+  String get emotionWow => 'Vau';
+
+  @override
+  String get emotionFestive => 'Juhlava';
+
+  @override
+  String get emotionMeh => 'Ihan sama';
+
+  @override
+  String get unlimitedAutobiography => 'Rajoittamaton omaelämäkerta';
+
+  @override
+  String get fromMyPostsOption => 'Julkaisuistani (muistot/päivät)';
+
+  @override
+  String subthemesCount(String count) {
+    return '$count alateema(a)';
+  }
+
+  @override
+  String chapterSavedSuccess(String num) {
+    return 'Luku $num tallennettu!';
+  }
+
+  @override
+  String get generatingInProgress => 'Luodaan…';
+
+  @override
+  String get completingInProgress => 'Täydennetään…';
+
+  @override
+  String get rewritingInProgress => 'Kirjoitetaan uudelleen…';
+
+  @override
+  String get chapterNotGeneratedYet => 'Tätä lukua ei ole vielä luotu.';
+
+  @override
+  String selectionPrefix(String text) {
+    return 'Valinta: \"$text\"';
+  }
+
+  @override
+  String get manageAiBtn => 'Hallitse / Tekoäly';
+
+  @override
+  String get editYourChapterHint => 'Muokkaa lukua…';
+
+  @override
+  String get customInstructionOptional => 'Mukautettu ohje (valinnainen)';
+
+  @override
+  String get addContentBeforeGenerating =>
+      'Lisää ensin päiviä tai muistoja (tai ohje) ennen tämän luvun luomista.';
+
+  @override
+  String get aiEmptyResponse => 'Tekoälyn vastaus on tyhjä.';
+
+  @override
+  String vipFeatureRequiredDesc(String feature) {
+    return 'Ominaisuus \'$feature\' on vain VIP-jäsenille. Päivitä premiumiin!';
+  }
+
+  @override
+  String get myJourneesTitle => 'Päiväni';
+
+  @override
+  String get postTodayToAppearGlobal =>
+      'Julkaise tämä päivä näkyäksesi maailmanlaajuisessa syötteessä.';
+
+  @override
+  String get confirmDayForSimilar =>
+      'Vahvista päiväsi ensin ottaaksesi samankaltaisten päivien haun käyttöön.';
+
+  @override
+  String get userNotFound => 'Käyttäjää ei löytynyt.';
+
+  @override
+  String get userProfileNotFound => 'Käyttäjäprofiilia ei löytynyt.';
+
+  @override
+  String get unableToGenerateFullAnalysis =>
+      'Täydellistä analyysiä ei voitu luoda.';
+
+  @override
+  String aiConnectionError(String error) {
+    return 'Tekoäly-yhteysvirhe: $error';
+  }
+
+  @override
+  String get tapOutsideOrCancel =>
+      'Napauta ulkopuolelle tai Peruuta poistuaksesi.';
+
+  @override
+  String failurePrefix(String error) {
+    return 'Virhe: $error';
+  }
+
+  @override
+  String get journeeNotFound => 'Päivää ei löytynyt (ehkä poistettu).';
+
+  @override
+  String get souvenirNotFound => 'Muistoa ei löytynyt (ehkä poistettu).';
+
+  @override
+  String get viewDetail => 'Näytä tiedot';
+
+  @override
+  String get replacePin => 'Vaihda kiinnitys';
+
+  @override
+  String get unpin => 'Poista kiinnitys';
+
+  @override
+  String get shapeSquare => 'Neliö';
+
+  @override
+  String get shapeStar => 'Tähti';
+
+  @override
+  String get customizePin => 'Mukauta kiinnitystä';
+
+  @override
+  String get purchasesRestoredSuccess => 'Ostokset palautettu onnistuneesti! ✨';
+
+  @override
+  String get noActiveSubscriptionToRestore =>
+      'Aktiivista tilausta ei löytynyt palautettavaksi.';
+
+  @override
+  String get welcomeVipMember => 'Onnittelut! Olet nyt VIP-jäsen ✨';
+
+  @override
+  String purchaseCancelledOrError(String error) {
+    return 'Ostos peruutettu tai virhe: $error';
+  }
+
+  @override
+  String get aiBasedOnFeeling => 'Tekoäly tunteideni perusteella';
+
+  @override
+  String get aiBasedOnDayQuality => 'Tekoäly päiväni laadun perusteella';
+
+  @override
+  String get aiPreferenceUpdated => 'Tekoälyasetus päivitetty!';
+
+  @override
+  String get animBouncyDefault => 'Pomppiva (Oletus)';
+
+  @override
+  String get shapeSquareDefault => 'Neliö (Oletus)';
+
+  @override
+  String get shapeStarVip => 'Tähti (VIP)';
+
+  @override
+  String get sizeNormalDefault => 'Normaali (Oletus)';
+
+  @override
+  String get sizeVerySmallVip => 'Erittäin pieni (VIP)';
+
+  @override
+  String get sizeNormalShortDefault => 'Normaali (Oletus)';
+
+  @override
+  String get journeesLabel => 'Päivät';
+
+  @override
+  String get forJournees => 'Päiville';
+
+  @override
+  String get ignoreLocalJourneeColors =>
+      'Ohittaa päivissä asetetut paikalliset värit';
+
+  @override
+  String get ignoreLocalSouvenirColors =>
+      'Ohittaa muistoissa asetetut paikalliset värit';
+
+  @override
+  String get notifFriendsAccepted => 'Ystävät, jotka hyväksyivät minut';
+
+  @override
+  String get notifReactionsOnPosts => 'Reaktiot julkaisuihini';
+
+  @override
+  String get notifMemoriesThisDay => 'Muistot (Tänä päivänä)';
+
+  @override
+  String get prefsAndThemeApplied => 'Asetukset ja teema otettu käyttöön heti!';
+
+  @override
+  String saveFailedPrefix(String error) {
+    return 'Tallennus epäonnistui: $error';
+  }
+
+  @override
+  String logoutFailedPrefix(String error) {
+    return 'Uloskirjautuminen epäonnistui: $error';
+  }
+
+  @override
+  String get reauthBeforeDeleteAccount =>
+      'Turvallisuussyistä kirjaudu uudelleen sisään ennen tilin poistamista.';
+
+  @override
+  String get usernameMinLength =>
+      'Käyttäjänimen on oltava vähintään 3 merkkiä.';
+
+  @override
+  String get usernameUpdatedSuccess => 'Käyttäjänimi päivitetty!';
+
+  @override
+  String get passwordMinLength => 'Vähintään 6 merkkiä vaaditaan.';
+
+  @override
+  String get passwordUpdatedSuccess => 'Salasana päivitetty!';
+
+  @override
+  String get verificationCodeWillBeSent =>
+      'Osoitteen vahvistamiseksi lähetetään vahvistuskoodi sähköpostitse.';
+
+  @override
+  String enter6DigitCodeSentToEmail(String email) {
+    return 'Syötä osoitteeseen $email lähetetty 6-numeroinen koodi';
+  }
+
+  @override
+  String get verificationCodeLabel => 'Vahvistuskoodi';
+
+  @override
+  String get emailVerifiedAndLinked =>
+      'Sähköpostiosoite vahvistettu ja yhdistetty!';
+
+  @override
+  String get settingsTitle => 'Asetukset';
+
+  @override
+  String dataLoadingError(String error) {
+    return 'Tietojen latausvirhe: $error';
+  }
+
+  @override
+  String get noAssociatedEmail => 'Ei liitettyä sähköpostia';
+
+  @override
+  String get annualBillingCancelAnytime =>
+      'Vuosilaskutus, peruuta milloin tahansa';
+
+  @override
+  String get noCommitmentCancelAnytime =>
+      'Ei sitoutumista, peruuta milloin tahansa';
+
+  @override
+  String get vipBenefitBestAi =>
+      'Pääsy parhaaseen tekoälymalliin omaelämäkertaasi varten.';
+
+  @override
+  String get vipBenefitUnlimitedQol =>
+      'Rajoittamaton elämänlaadun tekoälyanalyysi.';
+
+  @override
+  String get vipBenefitInstantAutobio =>
+      'Omaelämäkerran luonti ilman odotusaikaa.';
+
+  @override
+  String get vipBenefitCustomAdvice =>
+      'Personoidut tekoälyneuvot joka päivälle.';
+
+  @override
+  String get vipBenefitVoiceStructuring =>
+      'Älykäs puhesanelu tekoälyjäsentelyllä.';
+
+  @override
+  String get vipBenefitAutoSouvenir =>
+      'Päivien automaattinen tallennus muistoiksi.';
+
+  @override
+  String get vipBenefitUnlimitedSouvenirAnalysis =>
+      'Muistojen rajoittamaton poiminta ja analyysi.';
+
+  @override
+  String get vipBenefitSimilarDays => 'Samankaltaisten päivien haku.';
+
+  @override
+  String get vipBenefitExclusiveThemes =>
+      'Eksklusiiviset teemat, värit, kortit ja emojit.';
+
+  @override
+  String get privacyLabel => 'Tietosuoja';
+
+  @override
+  String get subscriptionAutoRenewNote =>
+      'Tilaus uusiutuu automaattisesti kaupan ehtojen mukaisesti. Peruuta milloin tahansa.';
+
+  @override
+  String get manageSubscription => 'Hallitse tilaustani';
+
+  @override
+  String get shapeRound => 'Pyöreä';
+
+  @override
+  String get shapeRectangle => 'Suorakulmio';
+
+  @override
+  String get shapeHeart => 'Sydän';
+
+  @override
+  String get animRotation => 'Kierto';
+
+  @override
+  String get animFade => 'Häivytys';
+
+  @override
+  String get animFloatingVip => 'Kelluva (VIP)';
+
+  @override
+  String get animPulseVip => 'Pulssi (VIP)';
+
+  @override
+  String get speedSlow => 'Hidas';
+
+  @override
+  String get speedFast => 'Nopea';
+
+  @override
+  String get sizeSmallVip => 'Pieni (VIP)';
+
+  @override
+  String get sizeLargeVip => 'Suuri (VIP)';
+
+  @override
+  String get forSouvenirs => 'Muistoille';
+
+  @override
+  String get notifPopularPosts => 'Ystävien suositut julkaisut';
+
+  @override
+  String get notifFriendRecommendations => 'Ystäväsuositukset';
+
+  @override
+  String get customizeAppearance => 'Mukauta ulkoasua';
+
+  @override
+  String get annualSubscription => 'Vuositilaus';
+
+  @override
+  String get monthlySubscription => 'Kuukausitilaus';
+
+  @override
+  String get restorePurchases => 'Palauta ostokset';
 }

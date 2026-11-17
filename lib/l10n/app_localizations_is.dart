@@ -1505,38 +1505,37 @@ class AppLocalizationsIs extends AppLocalizations {
   String get checkValidation => 'Athuga staðfestingu';
 
   @override
-  String get changePassword => 'Changer de mot de passe';
+  String get changePassword => 'Breyta lykilorði';
 
   @override
-  String get newPassword => 'Nouveau mot de passe';
+  String get newPassword => 'Nýtt lykilorð';
 
   @override
-  String get changeUsername =>
-      'Changer de nom d\'utilisateur (1 fois par mois)';
+  String get changeUsername => 'Breyta notandanafni (einu sinni í mánuði)';
 
   @override
-  String get newUsername => 'Nouveau pseudo';
+  String get newUsername => 'Nýtt notandanafn';
 
   @override
-  String get associatedEmail => 'Adresse e-mail associée';
+  String get associatedEmail => 'Tengt netfang';
 
   @override
-  String get emailVerified => 'Vérifiée';
+  String get emailVerified => 'Staðfest';
 
   @override
-  String get emailNotVerified => 'Non vérifiée';
+  String get emailNotVerified => 'Ekki staðfest';
 
   @override
-  String get sendCode => 'Envoyer le code';
+  String get sendCode => 'Senda kóða';
 
   @override
-  String get loginWithEmail => 'Se connecter par e-mail';
+  String get loginWithEmail => 'Skrá inn með netfangi';
 
   @override
-  String get loginWithPhone => 'Se connecter avec un numéro';
+  String get loginWithPhone => 'Skrá inn með símanúmeri';
 
   @override
-  String get enterVerificationCode => 'Entrez le code de vérification';
+  String get enterVerificationCode => 'Sláðu inn staðfestingarkóða';
 
   @override
   String get rateAppTitle => 'Líkar þér við Daytalia?';
@@ -1550,4 +1549,602 @@ class AppLocalizationsIs extends AppLocalizations {
 
   @override
   String get rateAppNever => 'Ekki sýna aftur';
+
+  @override
+  String get updateAvailableTitle => 'Uppfærsla í boði';
+
+  @override
+  String updateAvailableMessage(String version) {
+    return 'Ný útgáfa ($version) af Daytalia er í boði með nýjungum og lagfæringum!';
+  }
+
+  @override
+  String get laterBtn => 'Síðar';
+
+  @override
+  String get updateBtn => 'Uppfæra';
+
+  @override
+  String get maintenanceDefaultMessage =>
+      'Daytalia er í viðhaldi eins og er til að bæta upplifun þína. Vinsamlegast bíðið.';
+
+  @override
+  String get forceUpdateDefaultMessage =>
+      'Ný útgáfa af Daytalia er í boði! Þú verður að uppfæra appið til að halda áfram.';
+
+  @override
+  String get latestVersionLabel => 'Nýjasta útgáfa';
+
+  @override
+  String get maintenanceInProgressTitle => 'Viðhald í gangi';
+
+  @override
+  String get updateRequiredTitle => 'Uppfærsla nauðsynleg';
+
+  @override
+  String minVersionRequired(String version) {
+    return 'Lágmarksútgáfa krafist: $version';
+  }
+
+  @override
+  String get updateNowBtn => 'Uppfæra núna';
+
+  @override
+  String get startupErrorTitle => 'Ekki tókst að ræsa Daytalia';
+
+  @override
+  String get startupErrorMessage =>
+      'Villa kom upp við ræsingu. Athugaðu stillingar og heimildir verkefnisins.';
+
+  @override
+  String get profileLoadError =>
+      'Ekki tókst að hlaða prófíl. Athugaðu tenginguna.';
+
+  @override
+  String timeCapsuleSealedUntil(String date) {
+    return 'Hylki innsiglað til $date!';
+  }
+
+  @override
+  String get timeCapsuleMessageFromPast => 'Skilaboð úr fortíðinni';
+
+  @override
+  String timeCapsuleWrittenAndUnlock(String createdDate, String unlockDate) {
+    return 'Skrifað $createdDate • Áætlað fyrir $unlockDate';
+  }
+
+  @override
+  String get timeCapsuleDeleteTitle => 'Eyða hylki?';
+
+  @override
+  String get timeCapsuleDeleteConfirm => 'Þessi aðgerð er óafturkræf.';
+
+  @override
+  String get timeCapsuleEmptyTitle => 'Engin tímahylki';
+
+  @override
+  String get timeCapsuleEmptyDesc =>
+      'Skrifaðu leyniskilaboð til framtíðar sjálfs þíns. Það verður læst til valins dags!';
+
+  @override
+  String get timeCapsuleSealFirstBtn => 'Innsigla fyrsta hylkið mitt';
+
+  @override
+  String get timeCapsuleOpened => 'Hylki opnað';
+
+  @override
+  String get timeCapsuleReadyToOpen => 'Tilbúið til opnunar!';
+
+  @override
+  String timeCapsuleOpensInDays(String days) {
+    return 'Opnast eftir $days dag(a)';
+  }
+
+  @override
+  String timeCapsuleOpeningDateLabel(String date) {
+    return 'Opnunardagur: $date';
+  }
+
+  @override
+  String get timeCapsuleRereadBtn => 'Lesa aftur';
+
+  @override
+  String get timeCapsuleOpenBtn => 'Opna';
+
+  @override
+  String get souvenirLabel => 'Minning';
+
+  @override
+  String get qolStatusExcellent => 'Frábær';
+
+  @override
+  String get qolStatusGood => 'Góð';
+
+  @override
+  String get qolStatusNormal => 'Eðlileg';
+
+  @override
+  String get qolStatusDifficult => 'Erfið';
+
+  @override
+  String get qolStatusVeryDifficult => 'Mjög erfið';
+
+  @override
+  String get enter6DigitEmailCode =>
+      'Sláðu inn 6 stafa kóðann úr tölvupóstinum.';
+
+  @override
+  String get pleaseEnterEmailCode =>
+      'Vinsamlegast sláðu inn kóðann úr tölvupóstinum.';
+
+  @override
+  String get phoneUpdatedWelcome => 'Símanúmer uppfært! Velkomin(n).';
+
+  @override
+  String get accountSecurityTitle => 'Öryggi aðgangs';
+
+  @override
+  String get writeToSupportBtn => 'Skrifa þjónustuborði';
+
+  @override
+  String get enterEmailForLoginCode =>
+      'Sláðu inn netfangið sem tengist aðganginum til að fá innskráningarkóða.';
+
+  @override
+  String get emailAddressLabel => 'Netfang';
+
+  @override
+  String get codeReceivedByEmailTitle => 'Kóði móttekinn í tölvupósti';
+
+  @override
+  String enter6DigitCodeSentTo(String email) {
+    return 'Sláðu inn 6 stafa kóðann sem sendur var á $email';
+  }
+
+  @override
+  String get identityVerificationTitle => 'Auðkenning';
+
+  @override
+  String confirmSignupInfoToTransfer(String phone) {
+    return 'Staðfestu skráningarupplýsingar til að flytja aðganginn á nýja númerið ($phone).';
+  }
+
+  @override
+  String get fullNameLabel => 'Fullt nafn';
+
+  @override
+  String get pleaseEnterFullName => 'Sláðu inn fullt nafn';
+
+  @override
+  String get usernamePseudoLabel => 'Notandanafn';
+
+  @override
+  String get pleaseEnterUsername => 'Sláðu inn notandanafn';
+
+  @override
+  String get birthDateLabel => 'Fæðingardagur';
+
+  @override
+  String get pleaseChooseBirthDate => 'Veldu fæðingardag';
+
+  @override
+  String codeSentToEmail(String email) {
+    return 'Kóði sendur á $email';
+  }
+
+  @override
+  String get sixDigitCodeHint => '6 stafa kóði';
+
+  @override
+  String get sixDigitCodeRequired => '6 stafa kóði nauðsynlegur';
+
+  @override
+  String get deviceFingerprintCheckInProgress =>
+      'Öryggisathugun á fingrafari tækis í gangi.';
+
+  @override
+  String get validatePhoneChangeBtn => 'Staðfesta númerabreytingu';
+
+  @override
+  String get unlimitedAnalysis => 'Ótakmörkuð greining';
+
+  @override
+  String republishedFrom(String name) {
+    return 'Endurbirt frá $name';
+  }
+
+  @override
+  String get elementsExtraction => 'Útdráttur atriða';
+
+  @override
+  String get republishSouvenirTitle => 'Endurbirta minningu';
+
+  @override
+  String get writeSouvenirTitle => 'Skrifa minningu';
+
+  @override
+  String get editSouvenirTitle => 'Breyta minningu';
+
+  @override
+  String get pleaseDescribeSouvenir => 'Vinsamlegast lýstu minningu þinni.';
+
+  @override
+  String get noPhotosAdded => 'Engum myndum bætt við.';
+
+  @override
+  String get journeeLabel => 'Dagur';
+
+  @override
+  String get emotionRelaxed => 'Slakur';
+
+  @override
+  String get emotionTired => 'Þreyttur';
+
+  @override
+  String get emotionAngry => 'Reiður';
+
+  @override
+  String get emotionHappy => 'Ánægður';
+
+  @override
+  String get emotionJoyful => 'Glaður';
+
+  @override
+  String get emotionNeutral => 'Hlutlaus';
+
+  @override
+  String get emotionCool => 'Svalur';
+
+  @override
+  String get emotionSad => 'Dapur';
+
+  @override
+  String get emotionSurprised => 'Hissa';
+
+  @override
+  String get emotionWow => 'Vá';
+
+  @override
+  String get emotionFestive => 'Hátíðlegur';
+
+  @override
+  String get emotionMeh => 'Svona-svona';
+
+  @override
+  String get unlimitedAutobiography => 'Ótakmörkuð sjálfsævisaga';
+
+  @override
+  String get fromMyPostsOption => 'Úr færslunum mínum (minningar/dagar)';
+
+  @override
+  String subthemesCount(String count) {
+    return '$count undirþema(-u)';
+  }
+
+  @override
+  String chapterSavedSuccess(String num) {
+    return 'Kafli $num vistaður!';
+  }
+
+  @override
+  String get generatingInProgress => 'Býr til…';
+
+  @override
+  String get completingInProgress => 'Klárar…';
+
+  @override
+  String get rewritingInProgress => 'Endurskrifar…';
+
+  @override
+  String get chapterNotGeneratedYet =>
+      'Þessi kafli hefur ekki verið búinn til ennþá.';
+
+  @override
+  String selectionPrefix(String text) {
+    return 'Val: \"$text\"';
+  }
+
+  @override
+  String get manageAiBtn => 'Stjórna / Gervigreind';
+
+  @override
+  String get editYourChapterHint => 'Breyttu kaflanum þínum…';
+
+  @override
+  String get customInstructionOptional => 'Sérsniðin leiðbeining (valfrjálst)';
+
+  @override
+  String get addContentBeforeGenerating =>
+      'Bættu fyrst við dögum eða minningum (eða leiðbeiningu) áður en þú býrð til þennan kafla.';
+
+  @override
+  String get aiEmptyResponse => 'Svar gervigreindar er tómt.';
+
+  @override
+  String vipFeatureRequiredDesc(String feature) {
+    return 'Eiginleikinn \'$feature\' er aðeins fyrir VIP-meðlimi. Uppfærðu í premium!';
+  }
+
+  @override
+  String get myJourneesTitle => 'Mínir Dagar';
+
+  @override
+  String get postTodayToAppearGlobal =>
+      'Birtu daginn í dag til að birtast í alþjóðlega straumnum.';
+
+  @override
+  String get confirmDayForSimilar =>
+      'Staðfestu daginn þinn fyrst til að leita að svipuðum dögum.';
+
+  @override
+  String get userNotFound => 'Notandi fannst ekki.';
+
+  @override
+  String get userProfileNotFound => 'Notandaprófíll fannst ekki.';
+
+  @override
+  String get unableToGenerateFullAnalysis =>
+      'Ekki tókst að búa til fulla greiningu.';
+
+  @override
+  String aiConnectionError(String error) {
+    return 'Tengingarvilla við gervigreind: $error';
+  }
+
+  @override
+  String get tapOutsideOrCancel =>
+      'Pikkaðu utan við eða smelltu á Hætta við til að loka.';
+
+  @override
+  String failurePrefix(String error) {
+    return 'Villa: $error';
+  }
+
+  @override
+  String get journeeNotFound => 'Dagur fannst ekki (kannski eytt).';
+
+  @override
+  String get souvenirNotFound => 'Minning fannst ekki (kannski eytt).';
+
+  @override
+  String get viewDetail => 'Skoða nánar';
+
+  @override
+  String get replacePin => 'Skipta um festingu';
+
+  @override
+  String get unpin => 'Losa';
+
+  @override
+  String get shapeSquare => 'Ferningur';
+
+  @override
+  String get shapeStar => 'Stjarna';
+
+  @override
+  String get customizePin => 'Sérsníða festingu';
+
+  @override
+  String get purchasesRestoredSuccess => 'Kaup endurheimt! ✨';
+
+  @override
+  String get noActiveSubscriptionToRestore =>
+      'Engin virk áskrift fannst til að endurheimta.';
+
+  @override
+  String get welcomeVipMember => 'Til hamingju! Þú ert nú VIP-meðlimur ✨';
+
+  @override
+  String purchaseCancelledOrError(String error) {
+    return 'Kaupum hætt eða villa: $error';
+  }
+
+  @override
+  String get aiBasedOnFeeling => 'Gervigreind byggð á tilfinningum mínum';
+
+  @override
+  String get aiBasedOnDayQuality => 'Gervigreind byggð á gæðum dagsins';
+
+  @override
+  String get aiPreferenceUpdated => 'Gervigreindarstilling uppfærð!';
+
+  @override
+  String get animBouncyDefault => 'Skoppandi (Sjálfgefið)';
+
+  @override
+  String get shapeSquareDefault => 'Ferningur (Sjálfgefið)';
+
+  @override
+  String get shapeStarVip => 'Stjarna (VIP)';
+
+  @override
+  String get sizeNormalDefault => 'Venjuleg (Sjálfgefið)';
+
+  @override
+  String get sizeVerySmallVip => 'Mjög lítil (VIP)';
+
+  @override
+  String get sizeNormalShortDefault => 'Venjulegt (Sjálfgefið)';
+
+  @override
+  String get journeesLabel => 'Dagar';
+
+  @override
+  String get forJournees => 'Fyrir Daga';
+
+  @override
+  String get ignoreLocalJourneeColors => 'Hunsar staðbundna liti í dögum';
+
+  @override
+  String get ignoreLocalSouvenirColors => 'Hunsar staðbundna liti í minningum';
+
+  @override
+  String get notifFriendsAccepted => 'Vinir sem samþykktu mig';
+
+  @override
+  String get notifReactionsOnPosts => 'Viðbrögð við færslunum mínum';
+
+  @override
+  String get notifMemoriesThisDay => 'Minningar (Á þessum degi)';
+
+  @override
+  String get prefsAndThemeApplied => 'Stillingar og þema virkjuð strax!';
+
+  @override
+  String saveFailedPrefix(String error) {
+    return 'Vistun mistókst: $error';
+  }
+
+  @override
+  String logoutFailedPrefix(String error) {
+    return 'Útskráning mistókst: $error';
+  }
+
+  @override
+  String get reauthBeforeDeleteAccount =>
+      'Af öryggisástæðum skaltu skrá þig inn aftur áður en þú eyðir aðganginum.';
+
+  @override
+  String get usernameMinLength =>
+      'Notandanafn verður að vera að minnsta kosti 3 stafir.';
+
+  @override
+  String get usernameUpdatedSuccess => 'Notandanafn uppfært!';
+
+  @override
+  String get passwordMinLength => 'Að minnsta kosti 6 stafir krafist.';
+
+  @override
+  String get passwordUpdatedSuccess => 'Lykilorð uppfært!';
+
+  @override
+  String get verificationCodeWillBeSent =>
+      'Staðfestingarkóði verður sendur í tölvupósti til að staðfesta þetta netfang.';
+
+  @override
+  String enter6DigitCodeSentToEmail(String email) {
+    return 'Sláðu inn 6 stafa kóðann sem sendur var á $email';
+  }
+
+  @override
+  String get verificationCodeLabel => 'Staðfestingarkóði';
+
+  @override
+  String get emailVerifiedAndLinked => 'Netfang staðfest og tengt!';
+
+  @override
+  String get settingsTitle => 'Stillingar';
+
+  @override
+  String dataLoadingError(String error) {
+    return 'Villa við að hlaða gögnum: $error';
+  }
+
+  @override
+  String get noAssociatedEmail => 'Ekkert tengt netfang';
+
+  @override
+  String get annualBillingCancelAnytime =>
+      'Árleg innheimta, hætta hvenær sem er';
+
+  @override
+  String get noCommitmentCancelAnytime =>
+      'Engin skuldbinding, hætta hvenær sem er';
+
+  @override
+  String get vipBenefitBestAi =>
+      'Aðgangur að besta gervigreindarlíkaninu fyrir sjálfsævisöguna þína.';
+
+  @override
+  String get vipBenefitUnlimitedQol =>
+      'Ótakmörkuð gervigreindargreining á lífsgæðum þínum.';
+
+  @override
+  String get vipBenefitInstantAutobio => 'Sjálfsævisaga búin til án biðtíma.';
+
+  @override
+  String get vipBenefitCustomAdvice =>
+      'Sérsniðin gervigreindarráð fyrir hvern dag.';
+
+  @override
+  String get vipBenefitVoiceStructuring =>
+      'Snjöll raddskráning með gervigreindaruppsetningu.';
+
+  @override
+  String get vipBenefitAutoSouvenir => 'Sjálfvirk vistun daga sem minninga.';
+
+  @override
+  String get vipBenefitUnlimitedSouvenirAnalysis =>
+      'Ótakmarkaður útdráttur og greining á minningum.';
+
+  @override
+  String get vipBenefitSimilarDays => 'Leit að svipuðum dögum.';
+
+  @override
+  String get vipBenefitExclusiveThemes =>
+      'Einstök þemu, litir, kort og emojis.';
+
+  @override
+  String get privacyLabel => 'Persónuvernd';
+
+  @override
+  String get subscriptionAutoRenewNote =>
+      'Áskrift endurnýjast sjálfkrafa samkvæmt skilmálum verslunar. Hætta hvenær sem er.';
+
+  @override
+  String get manageSubscription => 'Stjórna áskriftinni minni';
+
+  @override
+  String get shapeRound => 'Kringlótt';
+
+  @override
+  String get shapeRectangle => 'Rétthyrningur';
+
+  @override
+  String get shapeHeart => 'Hjarta';
+
+  @override
+  String get animRotation => 'Snúningur';
+
+  @override
+  String get animFade => 'Dofnun';
+
+  @override
+  String get animFloatingVip => 'Fljótandi (VIP)';
+
+  @override
+  String get animPulseVip => 'Púls (VIP)';
+
+  @override
+  String get speedSlow => 'Hæg';
+
+  @override
+  String get speedFast => 'Hröð';
+
+  @override
+  String get sizeSmallVip => 'Lítil (VIP)';
+
+  @override
+  String get sizeLargeVip => 'Stór (VIP)';
+
+  @override
+  String get forSouvenirs => 'Fyrir Minningar';
+
+  @override
+  String get notifPopularPosts => 'Vinsælar færslur vina';
+
+  @override
+  String get notifFriendRecommendations => 'Vinatillögur';
+
+  @override
+  String get customizeAppearance => 'Sérsníða útlit';
+
+  @override
+  String get annualSubscription => 'Ársáskrift';
+
+  @override
+  String get monthlySubscription => 'Mánaðaráskrift';
+
+  @override
+  String get restorePurchases => 'Endurheimta kaup';
 }

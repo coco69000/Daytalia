@@ -145,10 +145,12 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
                                 });
                                 if (ctx.mounted) Navigator.pop(ctx);
                                 if (mounted) {
+                                  final dateStr = DateFormat('dd MMMM yyyy').format(unlockDate);
                                   messenger.showSnackBar(
                                     SnackBar(
                                       content: Text(
-                                        'Capsule scellée jusqu\'au ${DateFormat('dd MMMM yyyy').format(unlockDate)} !',
+                                        l10n?.timeCapsuleSealedUntil(dateStr) ??
+                                            'Capsule scellée jusqu\'au $dateStr !',
                                       ),
                                       backgroundColor: Colors.purple,
                                     ),
@@ -183,16 +185,17 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
     }
 
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
 
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
-          children: const [
-            Icon(Icons.mark_email_read_outlined, color: Colors.purple, size: 28),
-            SizedBox(width: 10),
-            Text('Message du passé'),
+          children: [
+            const Icon(Icons.mark_email_read_outlined, color: Colors.purple, size: 28),
+            const SizedBox(width: 10),
+            Expanded(child: Text(l10n?.timeCapsuleMessageFromPast ?? 'Message du passé')),
           ],
         ),
         content: SingleChildScrollView(
@@ -202,7 +205,11 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
             children: [
               if (createdAt != null)
                 Text(
-                  'Écrit le ${DateFormat('dd MMMM yyyy').format(createdAt)} • Prévue pour le ${DateFormat('dd MMMM yyyy').format(unlockDate)}',
+                  l10n?.timeCapsuleWrittenAndUnlock(
+                        DateFormat('dd MMMM yyyy').format(createdAt),
+                        DateFormat('dd MMMM yyyy').format(unlockDate),
+                      ) ??
+                      'Écrit le ${DateFormat('dd MMMM yyyy').format(createdAt)} • Prévue pour le ${DateFormat('dd MMMM yyyy').format(unlockDate)}',
                   style: const TextStyle(fontSize: 12, color: Colors.grey, fontStyle: FontStyle.italic),
                 ),
               const SizedBox(height: 12),
@@ -225,22 +232,22 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
         actions: [
           IconButton(
             icon: const Icon(Icons.delete_outline, color: Colors.red),
-            tooltip: 'Supprimer',
+            tooltip: l10n?.delete ?? 'Supprimer',
             onPressed: () async {
               final confirm = await showDialog<bool>(
                 context: ctx,
                 builder: (confirmCtx) => AlertDialog(
-                  title: const Text('Supprimer la capsule ?'),
-                  content: const Text('Cette action est irréversible.'),
+                  title: Text(l10n?.timeCapsuleDeleteTitle ?? 'Supprimer la capsule ?'),
+                  content: Text(l10n?.timeCapsuleDeleteConfirm ?? 'Cette action est irréversible.'),
                   actions: [
                     TextButton(
                       onPressed: () => Navigator.pop(confirmCtx, false),
-                      child: const Text('Annuler'),
+                      child: Text(l10n?.cancel ?? 'Annuler'),
                     ),
                     TextButton(
                       onPressed: () => Navigator.pop(confirmCtx, true),
                       style: TextButton.styleFrom(foregroundColor: Colors.red),
-                      child: const Text('Supprimer'),
+                      child: Text(l10n?.delete ?? 'Supprimer'),
                     ),
                   ],
                 ),
@@ -269,7 +276,7 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
     if (_user == null) {
       return Scaffold(
         appBar: AppBar(title: Text(l10n?.timeCapsuleTitle ?? 'Capsule Temporelle')),
-        body: const Center(child: Text('Veuillez vous connecter pour voir vos capsules.')),
+        body: Center(child: Text(l10n?.timeCapsuleSignInPrompt ?? 'Veuillez vous connecter pour voir vos capsules.')),
       );
     }
 
@@ -281,7 +288,7 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
         backgroundColor: Colors.purple,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
-        label: const Text('Sceller une capsule'),
+        label: Text(l10n?.timeCapsuleSealBtn ?? 'Sceller une capsule'),
         onPressed: _showCreateCapsuleDialog,
       ),
       body: StreamBuilder<QuerySnapshot>(
@@ -299,7 +306,7 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text(
-                  'Erreur lors du chargement des capsules : ${snapshot.error}',
+                  '${l10n?.loadingError ?? 'Erreur de chargement.'} ${snapshot.error}',
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Colors.redAccent),
                 ),
@@ -318,12 +325,13 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
                     Icon(Icons.hourglass_empty_rounded, size: 64, color: Colors.purple.withValues(alpha: 0.5)),
                     const SizedBox(height: 16),
                     Text(
-                      'Aucune capsule temporelle',
+                      l10n?.timeCapsuleEmptyTitle ?? 'Aucune capsule temporelle',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Écrivez un message secret pour votre futur vous. Il restera verrouillé jusqu\'à la date que vous aurez choisie !',
+                      l10n?.timeCapsuleEmptyDesc ??
+                          'Écrivez un message secret pour votre futur vous. Il restera verrouillé jusqu\'à la date que vous aurez choisie !',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
                     ),
@@ -331,7 +339,7 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(backgroundColor: Colors.purple, foregroundColor: Colors.white),
                       icon: const Icon(Icons.lock_outline),
-                      label: const Text('Sceller ma première capsule'),
+                      label: Text(l10n?.timeCapsuleSealFirstBtn ?? 'Sceller ma première capsule'),
                       onPressed: _showCreateCapsuleDialog,
                     ),
                   ],
@@ -380,8 +388,10 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
                   ),
                   title: Text(
                     isReady
-                        ? (isOpened ? 'Capsule ouverte' : 'Prête à être ouverte !')
-                        : 'S\'ouvre dans $daysLeft jour(s)',
+                        ? (isOpened
+                            ? (l10n?.timeCapsuleOpened ?? 'Capsule ouverte')
+                            : (l10n?.timeCapsuleReadyToOpen ?? 'Prête à être ouverte !'))
+                        : (l10n?.timeCapsuleOpensInDays(daysLeft.toString()) ?? 'S\'ouvre dans $daysLeft jour(s)'),
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       color: isReady
@@ -390,7 +400,8 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
                     ),
                   ),
                   subtitle: Text(
-                    'Date d\'ouverture : ${DateFormat('dd MMMM yyyy').format(unlockDate)}',
+                    l10n?.timeCapsuleOpeningDateLabel(DateFormat('dd MMMM yyyy').format(unlockDate)) ??
+                        'Date d\'ouverture : ${DateFormat('dd MMMM yyyy').format(unlockDate)}',
                     style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
                   ),
                   trailing: isReady
@@ -401,7 +412,11 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           ),
                           onPressed: () => _openCapsule(doc),
-                          child: Text(isOpened ? 'Relire' : 'Ouvrir'),
+                          child: Text(
+                            isOpened
+                                ? (l10n?.timeCapsuleRereadBtn ?? 'Relire')
+                                : (l10n?.timeCapsuleOpenBtn ?? 'Ouvrir'),
+                          ),
                         )
                       : Icon(Icons.timer_outlined, color: Colors.grey.shade400),
                   onTap: isReady ? () => _openCapsule(doc) : null,

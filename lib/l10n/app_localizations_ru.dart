@@ -1505,38 +1505,37 @@ class AppLocalizationsRu extends AppLocalizations {
   String get checkValidation => 'Проверить подтверждение';
 
   @override
-  String get changePassword => 'Changer de mot de passe';
+  String get changePassword => 'Изменить пароль';
 
   @override
-  String get newPassword => 'Nouveau mot de passe';
+  String get newPassword => 'Новый пароль';
 
   @override
-  String get changeUsername =>
-      'Changer de nom d\'utilisateur (1 fois par mois)';
+  String get changeUsername => 'Изменить имя пользователя (раз в месяц)';
 
   @override
-  String get newUsername => 'Nouveau pseudo';
+  String get newUsername => 'Новое имя пользователя';
 
   @override
-  String get associatedEmail => 'Adresse e-mail associée';
+  String get associatedEmail => 'Связанный адрес эл. почты';
 
   @override
-  String get emailVerified => 'Vérifiée';
+  String get emailVerified => 'Подтверждён';
 
   @override
-  String get emailNotVerified => 'Non vérifiée';
+  String get emailNotVerified => 'Не подтверждён';
 
   @override
-  String get sendCode => 'Envoyer le code';
+  String get sendCode => 'Отправить код';
 
   @override
-  String get loginWithEmail => 'Se connecter par e-mail';
+  String get loginWithEmail => 'Войти по эл. почте';
 
   @override
-  String get loginWithPhone => 'Se connecter avec un numéro';
+  String get loginWithPhone => 'Войти по номеру телефона';
 
   @override
-  String get enterVerificationCode => 'Entrez le code de vérification';
+  String get enterVerificationCode => 'Введите код подтверждения';
 
   @override
   String get rateAppTitle => 'Нравится Daytalia?';
@@ -1550,4 +1549,598 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get rateAppNever => 'Больше не показывать';
+
+  @override
+  String get updateAvailableTitle => 'Доступно обновление';
+
+  @override
+  String updateAvailableMessage(String version) {
+    return 'Доступна новая версия ($version) Daytalia с новыми функциями и исправлениями!';
+  }
+
+  @override
+  String get laterBtn => 'Позже';
+
+  @override
+  String get updateBtn => 'Обновить';
+
+  @override
+  String get maintenanceDefaultMessage =>
+      'В настоящее время в Daytalia проводится техническое обслуживание. Пожалуйста, подождите.';
+
+  @override
+  String get forceUpdateDefaultMessage =>
+      'Доступна новая версия Daytalia! Обновите приложение, чтобы продолжить.';
+
+  @override
+  String get latestVersionLabel => 'Последняя версия';
+
+  @override
+  String get maintenanceInProgressTitle => 'Идёт обслуживание';
+
+  @override
+  String get updateRequiredTitle => 'Требуется обновление';
+
+  @override
+  String minVersionRequired(String version) {
+    return 'Минимальная версия: $version';
+  }
+
+  @override
+  String get updateNowBtn => 'Обновить сейчас';
+
+  @override
+  String get startupErrorTitle => 'Не удалось запустить Daytalia';
+
+  @override
+  String get startupErrorMessage =>
+      'Произошла ошибка при инициализации. Проверьте конфигурацию и разрешения проекта.';
+
+  @override
+  String get profileLoadError =>
+      'Не удалось загрузить профиль. Проверьте подключение.';
+
+  @override
+  String timeCapsuleSealedUntil(String date) {
+    return 'Капсула запечатана до $date!';
+  }
+
+  @override
+  String get timeCapsuleMessageFromPast => 'Письмо из прошлого';
+
+  @override
+  String timeCapsuleWrittenAndUnlock(String createdDate, String unlockDate) {
+    return 'Написано $createdDate • Откроется $unlockDate';
+  }
+
+  @override
+  String get timeCapsuleDeleteTitle => 'Удалить капсулу?';
+
+  @override
+  String get timeCapsuleDeleteConfirm => 'Это действие необратимо.';
+
+  @override
+  String get timeCapsuleEmptyTitle => 'Нет капсул времени';
+
+  @override
+  String get timeCapsuleEmptyDesc =>
+      'Напишите секретное послание себе в будущее. Оно останется закрытым до выбранной даты!';
+
+  @override
+  String get timeCapsuleSealFirstBtn => 'Запечатать первую капсулу';
+
+  @override
+  String get timeCapsuleOpened => 'Капсула открыта';
+
+  @override
+  String get timeCapsuleReadyToOpen => 'Готова к открытию!';
+
+  @override
+  String timeCapsuleOpensInDays(String days) {
+    return 'Откроется через $days дн.';
+  }
+
+  @override
+  String timeCapsuleOpeningDateLabel(String date) {
+    return 'Дата открытия: $date';
+  }
+
+  @override
+  String get timeCapsuleRereadBtn => 'Перечитать';
+
+  @override
+  String get timeCapsuleOpenBtn => 'Открыть';
+
+  @override
+  String get souvenirLabel => 'Воспоминание';
+
+  @override
+  String get qolStatusExcellent => 'Отлично';
+
+  @override
+  String get qolStatusGood => 'Хорошо';
+
+  @override
+  String get qolStatusNormal => 'Нормально';
+
+  @override
+  String get qolStatusDifficult => 'Сложно';
+
+  @override
+  String get qolStatusVeryDifficult => 'Очень сложно';
+
+  @override
+  String get enter6DigitEmailCode => 'Введите 6-значный код из письма.';
+
+  @override
+  String get pleaseEnterEmailCode => 'Пожалуйста, введите код из письма.';
+
+  @override
+  String get phoneUpdatedWelcome => 'Номер успешно обновлён! Добро пожаловать.';
+
+  @override
+  String get accountSecurityTitle => 'Безопасность аккаунта';
+
+  @override
+  String get writeToSupportBtn => 'Написать в поддержку';
+
+  @override
+  String get enterEmailForLoginCode =>
+      'Введите эл. почту, привязанную к аккаунту, чтобы получить код входа.';
+
+  @override
+  String get emailAddressLabel => 'Адрес эл. почты';
+
+  @override
+  String get codeReceivedByEmailTitle => 'Код из эл. письма';
+
+  @override
+  String enter6DigitCodeSentTo(String email) {
+    return 'Введите 6-значный код, отправленный на $email';
+  }
+
+  @override
+  String get identityVerificationTitle => 'Подтверждение личности';
+
+  @override
+  String confirmSignupInfoToTransfer(String phone) {
+    return 'Чтобы перенести аккаунт на новый номер ($phone), подтвердите данные регистрации.';
+  }
+
+  @override
+  String get fullNameLabel => 'Имя и фамилия';
+
+  @override
+  String get pleaseEnterFullName => 'Введите имя и фамилию';
+
+  @override
+  String get usernamePseudoLabel => 'Имя пользователя';
+
+  @override
+  String get pleaseEnterUsername => 'Введите имя пользователя';
+
+  @override
+  String get birthDateLabel => 'Дата рождения';
+
+  @override
+  String get pleaseChooseBirthDate => 'Выберите дату рождения';
+
+  @override
+  String codeSentToEmail(String email) {
+    return 'Код отправлен на $email';
+  }
+
+  @override
+  String get sixDigitCodeHint => '6-значный код';
+
+  @override
+  String get sixDigitCodeRequired => 'Требуется 6-значный код';
+
+  @override
+  String get deviceFingerprintCheckInProgress =>
+      'Выполняется проверка безопасности по отпечатку устройства.';
+
+  @override
+  String get validatePhoneChangeBtn => 'Подтвердить смену номера';
+
+  @override
+  String get unlimitedAnalysis => 'Безлимитный анализ';
+
+  @override
+  String republishedFrom(String name) {
+    return 'Репост от $name';
+  }
+
+  @override
+  String get elementsExtraction => 'Извлечение элементов';
+
+  @override
+  String get republishSouvenirTitle => 'Репост воспоминания';
+
+  @override
+  String get writeSouvenirTitle => 'Написать воспоминание';
+
+  @override
+  String get editSouvenirTitle => 'Редактировать воспоминание';
+
+  @override
+  String get pleaseDescribeSouvenir => 'Опишите ваше воспоминание.';
+
+  @override
+  String get noPhotosAdded => 'Фотографии не добавлены.';
+
+  @override
+  String get journeeLabel => 'День';
+
+  @override
+  String get emotionRelaxed => 'Расслаблен';
+
+  @override
+  String get emotionTired => 'Устал';
+
+  @override
+  String get emotionAngry => 'Злой';
+
+  @override
+  String get emotionHappy => 'Доволен';
+
+  @override
+  String get emotionJoyful => 'Счастлив';
+
+  @override
+  String get emotionNeutral => 'Нейтрально';
+
+  @override
+  String get emotionCool => 'Круто';
+
+  @override
+  String get emotionSad => 'Грустно';
+
+  @override
+  String get emotionSurprised => 'Удивлён';
+
+  @override
+  String get emotionWow => 'Вау';
+
+  @override
+  String get emotionFestive => 'Празднично';
+
+  @override
+  String get emotionMeh => 'Так себе';
+
+  @override
+  String get unlimitedAutobiography => 'Безлимитная автобиография';
+
+  @override
+  String get fromMyPostsOption => 'Из моих публикаций (воспоминания/дни)';
+
+  @override
+  String subthemesCount(String count) {
+    return '$count подтем(ы)';
+  }
+
+  @override
+  String chapterSavedSuccess(String num) {
+    return 'Глава $num сохранена!';
+  }
+
+  @override
+  String get generatingInProgress => 'Генерация…';
+
+  @override
+  String get completingInProgress => 'Дополнение…';
+
+  @override
+  String get rewritingInProgress => 'Переписывание…';
+
+  @override
+  String get chapterNotGeneratedYet => 'Эта глава ещё не сгенерирована.';
+
+  @override
+  String selectionPrefix(String text) {
+    return 'Выделение: \"$text\"';
+  }
+
+  @override
+  String get manageAiBtn => 'Управление / ИИ';
+
+  @override
+  String get editYourChapterHint => 'Редактируйте главу…';
+
+  @override
+  String get customInstructionOptional => 'Своя инструкция (необязательно)';
+
+  @override
+  String get addContentBeforeGenerating =>
+      'Сначала добавьте дни или воспоминания (или инструкцию) перед генерацией главы.';
+
+  @override
+  String get aiEmptyResponse => 'Ответ ИИ пуст.';
+
+  @override
+  String vipFeatureRequiredDesc(String feature) {
+    return 'Функция \'$feature\' доступна только VIP-участникам. Перейдите на премиум!';
+  }
+
+  @override
+  String get myJourneesTitle => 'Мои дни';
+
+  @override
+  String get postTodayToAppearGlobal =>
+      'Опубликуйте сегодняшний день, чтобы он появился в общей ленте.';
+
+  @override
+  String get confirmDayForSimilar =>
+      'Сначала подтвердите день, чтобы включить поиск похожих дней.';
+
+  @override
+  String get userNotFound => 'Пользователь не найден.';
+
+  @override
+  String get userProfileNotFound => 'Профиль пользователя не найден.';
+
+  @override
+  String get unableToGenerateFullAnalysis =>
+      'Не удалось создать полный анализ.';
+
+  @override
+  String aiConnectionError(String error) {
+    return 'Ошибка подключения к ИИ: $error';
+  }
+
+  @override
+  String get tapOutsideOrCancel => 'Нажмите снаружи или Отмена, чтобы выйти.';
+
+  @override
+  String failurePrefix(String error) {
+    return 'Ошибка: $error';
+  }
+
+  @override
+  String get journeeNotFound => 'День не найден (возможно, удалён).';
+
+  @override
+  String get souvenirNotFound => 'Воспоминание не найдено (возможно, удалено).';
+
+  @override
+  String get viewDetail => 'Подробнее';
+
+  @override
+  String get replacePin => 'Заменить закрепление';
+
+  @override
+  String get unpin => 'Открепить';
+
+  @override
+  String get shapeSquare => 'Квадрат';
+
+  @override
+  String get shapeStar => 'Звезда';
+
+  @override
+  String get customizePin => 'Настроить закрепление';
+
+  @override
+  String get purchasesRestoredSuccess => 'Покупки успешно восстановлены! ✨';
+
+  @override
+  String get noActiveSubscriptionToRestore =>
+      'Активная подписка для восстановления не найдена.';
+
+  @override
+  String get welcomeVipMember => 'Поздравляем! Вы стали VIP-участником ✨';
+
+  @override
+  String purchaseCancelledOrError(String error) {
+    return 'Покупка отменена или ошибка: $error';
+  }
+
+  @override
+  String get aiBasedOnFeeling => 'ИИ на основе моих чувств';
+
+  @override
+  String get aiBasedOnDayQuality => 'ИИ на основе качества моего дня';
+
+  @override
+  String get aiPreferenceUpdated => 'Настройка ИИ обновлена!';
+
+  @override
+  String get animBouncyDefault => 'Прыгающий (По умолчанию)';
+
+  @override
+  String get shapeSquareDefault => 'Квадрат (По умолчанию)';
+
+  @override
+  String get shapeStarVip => 'Звезда (VIP)';
+
+  @override
+  String get sizeNormalDefault => 'Обычный (По умолчанию)';
+
+  @override
+  String get sizeVerySmallVip => 'Очень маленький (VIP)';
+
+  @override
+  String get sizeNormalShortDefault => 'Обычный (По умолчанию)';
+
+  @override
+  String get journeesLabel => 'Дни';
+
+  @override
+  String get forJournees => 'Для дней';
+
+  @override
+  String get ignoreLocalJourneeColors =>
+      'Игнорирует локальные цвета, заданные в днях';
+
+  @override
+  String get ignoreLocalSouvenirColors =>
+      'Игнорирует локальные цвета, заданные в воспоминаниях';
+
+  @override
+  String get notifFriendsAccepted => 'Друзья, принявшие меня';
+
+  @override
+  String get notifReactionsOnPosts => 'Реакции на мои посты';
+
+  @override
+  String get notifMemoriesThisDay => 'Воспоминания (В этот день)';
+
+  @override
+  String get prefsAndThemeApplied => 'Настройки и тема применены мгновенно!';
+
+  @override
+  String saveFailedPrefix(String error) {
+    return 'Ошибка сохранения: $error';
+  }
+
+  @override
+  String logoutFailedPrefix(String error) {
+    return 'Ошибка выхода: $error';
+  }
+
+  @override
+  String get reauthBeforeDeleteAccount =>
+      'В целях безопасности войдите заново перед удалением аккаунта.';
+
+  @override
+  String get usernameMinLength =>
+      'Имя пользователя должно содержать минимум 3 символа.';
+
+  @override
+  String get usernameUpdatedSuccess => 'Имя пользователя обновлено!';
+
+  @override
+  String get passwordMinLength => 'Требуется минимум 6 символов.';
+
+  @override
+  String get passwordUpdatedSuccess => 'Пароль обновлён!';
+
+  @override
+  String get verificationCodeWillBeSent =>
+      'На этот адрес будет отправлен код подтверждения.';
+
+  @override
+  String enter6DigitCodeSentToEmail(String email) {
+    return 'Введите 6-значный код, отправленный на $email';
+  }
+
+  @override
+  String get verificationCodeLabel => 'Код подтверждения';
+
+  @override
+  String get emailVerifiedAndLinked => 'Эл. почта подтверждена и привязана!';
+
+  @override
+  String get settingsTitle => 'Настройки';
+
+  @override
+  String dataLoadingError(String error) {
+    return 'Ошибка загрузки данных: $error';
+  }
+
+  @override
+  String get noAssociatedEmail => 'Нет привязанной почты';
+
+  @override
+  String get annualBillingCancelAnytime =>
+      'Ежегодная оплата, отмена в любое время';
+
+  @override
+  String get noCommitmentCancelAnytime =>
+      'Без обязательств, отмена в любое время';
+
+  @override
+  String get vipBenefitBestAi =>
+      'Доступ к лучшей модели ИИ для вашей автобиографии.';
+
+  @override
+  String get vipBenefitUnlimitedQol => 'Безлимитный ИИ-анализ качества жизни.';
+
+  @override
+  String get vipBenefitInstantAutobio => 'Создание автобиографии без ожидания.';
+
+  @override
+  String get vipBenefitCustomAdvice => 'Персональные советы ИИ на каждый день.';
+
+  @override
+  String get vipBenefitVoiceStructuring =>
+      'Умный голосовой ввод со структурированием ИИ.';
+
+  @override
+  String get vipBenefitAutoSouvenir => 'Автосохранение дней как воспоминаний.';
+
+  @override
+  String get vipBenefitUnlimitedSouvenirAnalysis =>
+      'Безлимитное извлечение и анализ воспоминаний.';
+
+  @override
+  String get vipBenefitSimilarDays => 'Поиск похожих дней.';
+
+  @override
+  String get vipBenefitExclusiveThemes =>
+      'Эксклюзивные темы, цвета, карточки и эмодзи.';
+
+  @override
+  String get privacyLabel => 'Конфиденциальность';
+
+  @override
+  String get subscriptionAutoRenewNote =>
+      'Подписка продлевается автоматически согласно условиям магазина. Отмена в любое время.';
+
+  @override
+  String get manageSubscription => 'Управление подпиской';
+
+  @override
+  String get shapeRound => 'Круг';
+
+  @override
+  String get shapeRectangle => 'Прямоугольник';
+
+  @override
+  String get shapeHeart => 'Сердце';
+
+  @override
+  String get animRotation => 'Вращение';
+
+  @override
+  String get animFade => 'Затухание';
+
+  @override
+  String get animFloatingVip => 'Парящий (VIP)';
+
+  @override
+  String get animPulseVip => 'Пульсация (VIP)';
+
+  @override
+  String get speedSlow => 'Медленная';
+
+  @override
+  String get speedFast => 'Быстрая';
+
+  @override
+  String get sizeSmallVip => 'Маленький (VIP)';
+
+  @override
+  String get sizeLargeVip => 'Большой (VIP)';
+
+  @override
+  String get forSouvenirs => 'Для воспоминаний';
+
+  @override
+  String get notifPopularPosts => 'Популярные посты друзей';
+
+  @override
+  String get notifFriendRecommendations => 'Рекомендации друзей';
+
+  @override
+  String get customizeAppearance => 'Настроить внешний вид';
+
+  @override
+  String get annualSubscription => 'Годовая подписка';
+
+  @override
+  String get monthlySubscription => 'Месячная подписка';
+
+  @override
+  String get restorePurchases => 'Восстановить покупки';
 }

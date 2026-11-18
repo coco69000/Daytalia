@@ -16,3 +16,8 @@
 -keepattributes *Annotation*,InnerClasses,Signature,EnclosingMethod
 -dontwarn javax.annotation.**
 -keep class com.google.firebase.** { *; }
+
+# Classes Flutter Deferred Components (non utilisées par l'app)
+-dontwarn com.google.android.play.core.splitcompat.**
+-dontwarn com.google.android.play.core.splitinstall.**
+-dontwarn com.google.android.play.core.tasks.**

@@ -2127,69 +2127,69 @@ class AppLocalizationsDa extends AppLocalizations {
   String get restorePurchases => 'Gendan køb';
 
   @override
-  String get contactsDisclosureTitle => 'Accès aux contacts';
+  String get contactsDisclosureTitle => 'Adgang til kontakter';
 
   @override
   String get contactsDisclosureMessage =>
-      'Daytalia souhaite accéder à vos contacts pour retrouver vos amis déjà inscrits sur l\'application et vous permettre d\'inviter vos proches par SMS.\n\nLes numéros de téléphone de votre carnet d\'adresses sont envoyés de manière sécurisée à nos serveurs uniquement pour cette recherche et ne sont ni conservés ni partagés avec des tiers.';
+      'Daytalia vil gerne have adgang til dine kontakter for at finde venner, der allerede bruger appen, og give dig mulighed for at invitere andre via SMS.\n\nTelefonnumre fra din adressebog sendes sikkert til vores servere udelukkende til denne søgning og gemmes eller deles aldrig med tredjeparter.';
 
   @override
-  String get contactsDisclosureAccept => 'Accepter et continuer';
+  String get contactsDisclosureAccept => 'Accepter og fortsæt';
 
   @override
-  String get contactsDisclosureDecline => 'Refuser';
+  String get contactsDisclosureDecline => 'Afvis';
 
   @override
-  String get findFriendsViaContactsBtn => 'Trouver mes amis via mes contacts';
+  String get findFriendsViaContactsBtn => 'Find venner via kontakter';
 
   @override
-  String get vipSubscriptionActiveTitle => 'Abonnement VIP actif ✨';
+  String get vipSubscriptionActiveTitle => 'VIP-abonnement aktivt ✨';
 
   @override
   String get vipSubscriptionActiveDesc =>
-      'Vous profitez de l\'ensemble des avantages Daytalia VIP.';
+      'Du får glæde af alle Daytalia VIP-fordele.';
 
   @override
-  String get chooseYourPlan => 'Choisissez votre formule :';
+  String get chooseYourPlan => 'Vælg din plan:';
 
   @override
   String continueWithPrice(String price) {
-    return 'Continuer ($price)';
+    return 'Fortsæt ($price)';
   }
 
   @override
-  String get termsCguEulaLabel => 'Conditions (CGU/EULA)';
+  String get termsCguEulaLabel => 'Vilkår (EULA)';
 
   @override
-  String get perMonthSuffix => '/ mois';
+  String get perMonthSuffix => '/ måned';
 
   @override
-  String get perYearSuffix => '/ an';
+  String get perYearSuffix => '/ år';
 
   @override
   String get authOver13Prefix =>
-      'En continuant, vous confirmez avoir plus de 13 ans et accepter nos ';
+      'Ved at fortsætte bekræfter du, at du er over 13 år og accepterer vores ';
 
   @override
-  String get ratingNotGreat => 'Pas super';
+  String get ratingNotGreat => 'Ikke så godt';
 
   @override
-  String get ratingGood => 'Bien';
+  String get ratingGood => 'Godt';
 
   @override
-  String get ratingVeryGood => 'Très bien';
+  String get ratingVeryGood => 'Meget godt';
 
   @override
   String monthlyAverageMsg(String month, String average, String qualification) {
-    return 'Moyenne pour $month : $average/100 - $qualification';
+    return 'Gennemsnit for $month: $average/100 - $qualification';
   }
 
   @override
   String noRatingForMonth(String month) {
-    return 'Aucune note pour $month.';
+    return 'Ingen bedømmelse for $month.';
   }
 
   @override
   String get inviteSmsMessage =>
-      'Salut ! Rejoins-moi sur Daytalia : https://play.google.com/store/apps/details?id=com.parrel.daytalia';
+      'Hej! Vær med på Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia';
 }

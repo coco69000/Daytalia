@@ -2138,69 +2138,69 @@ class AppLocalizationsLv extends AppLocalizations {
   String get restorePurchases => 'Atjaunot pirkumus';
 
   @override
-  String get contactsDisclosureTitle => 'Accès aux contacts';
+  String get contactsDisclosureTitle => 'Piekļuve kontaktiem';
 
   @override
   String get contactsDisclosureMessage =>
-      'Daytalia souhaite accéder à vos contacts pour retrouver vos amis déjà inscrits sur l\'application et vous permettre d\'inviter vos proches par SMS.\n\nLes numéros de téléphone de votre carnet d\'adresses sont envoyés de manière sécurisée à nos serveurs uniquement pour cette recherche et ne sont ni conservés ni partagés avec des tiers.';
+      'Daytalia vēlas piekļūt jūsu kontaktiem, lai atrastu draugus, kuri jau izmanto lietotni, un ļautu jums uzaicināt citus ar SMS.\n\nTālruņu numuri no jūsu adrešu grāmatas tiek droši nosūtīti uz mūsu serveriem tikai šai meklēšanai un netiek saglabāti vai kopīgoti ar trešajām pusēm.';
 
   @override
-  String get contactsDisclosureAccept => 'Accepter et continuer';
+  String get contactsDisclosureAccept => 'Piekrist un turpināt';
 
   @override
-  String get contactsDisclosureDecline => 'Refuser';
+  String get contactsDisclosureDecline => 'Noraidīt';
 
   @override
-  String get findFriendsViaContactsBtn => 'Trouver mes amis via mes contacts';
+  String get findFriendsViaContactsBtn => 'Atrast draugus kontaktos';
 
   @override
-  String get vipSubscriptionActiveTitle => 'Abonnement VIP actif ✨';
+  String get vipSubscriptionActiveTitle => 'VIP abonements ir aktīvs ✨';
 
   @override
   String get vipSubscriptionActiveDesc =>
-      'Vous profitez de l\'ensemble des avantages Daytalia VIP.';
+      'Jūs izmantojat visas Daytalia VIP priekšrocības.';
 
   @override
-  String get chooseYourPlan => 'Choisissez votre formule :';
+  String get chooseYourPlan => 'Izvēlieties savu plānu:';
 
   @override
   String continueWithPrice(String price) {
-    return 'Continuer ($price)';
+    return 'Turpināt ($price)';
   }
 
   @override
-  String get termsCguEulaLabel => 'Conditions (CGU/EULA)';
+  String get termsCguEulaLabel => 'Noteikumi (EULA)';
 
   @override
-  String get perMonthSuffix => '/ mois';
+  String get perMonthSuffix => '/ mēnesī';
 
   @override
-  String get perYearSuffix => '/ an';
+  String get perYearSuffix => '/ gadā';
 
   @override
   String get authOver13Prefix =>
-      'En continuant, vous confirmez avoir plus de 13 ans et accepter nos ';
+      'Turpinot jūs apstiprināt, ka esat vecāks par 13 gadiem un piekrītat mūsu ';
 
   @override
-  String get ratingNotGreat => 'Pas super';
+  String get ratingNotGreat => 'Nav pārāk labi';
 
   @override
-  String get ratingGood => 'Bien';
+  String get ratingGood => 'Labi';
 
   @override
-  String get ratingVeryGood => 'Très bien';
+  String get ratingVeryGood => 'Ļoti labi';
 
   @override
   String monthlyAverageMsg(String month, String average, String qualification) {
-    return 'Moyenne pour $month : $average/100 - $qualification';
+    return 'Vidējais rādītājs par $month: $average/100 - $qualification';
   }
 
   @override
   String noRatingForMonth(String month) {
-    return 'Aucune note pour $month.';
+    return 'Nav vērtējuma par $month.';
   }
 
   @override
   String get inviteSmsMessage =>
-      'Salut ! Rejoins-moi sur Daytalia : https://play.google.com/store/apps/details?id=com.parrel.daytalia';
+      'Čau! Pievienojies man Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia';
 }

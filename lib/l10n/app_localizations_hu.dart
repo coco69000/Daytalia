@@ -2140,69 +2140,69 @@ class AppLocalizationsHu extends AppLocalizations {
   String get restorePurchases => 'Vásárlások visszaállítása';
 
   @override
-  String get contactsDisclosureTitle => 'Accès aux contacts';
+  String get contactsDisclosureTitle => 'Hozzáférés a névjegyekhez';
 
   @override
   String get contactsDisclosureMessage =>
-      'Daytalia souhaite accéder à vos contacts pour retrouver vos amis déjà inscrits sur l\'application et vous permettre d\'inviter vos proches par SMS.\n\nLes numéros de téléphone de votre carnet d\'adresses sont envoyés de manière sécurisée à nos serveurs uniquement pour cette recherche et ne sont ni conservés ni partagés avec des tiers.';
+      'A Daytalia hozzá szeretne férni a névjegyeidhez, hogy megtalálja az alkalmazást már használó barátaidat, és lehetővé tegye mások meghívását SMS-ben.\n\nA címjegyzékedből származó telefonszámokat kizárólag ehhez a kereséshez küldjük el biztonságosan a szervereinkre, és nem tároljuk vagy osztjuk meg harmadik felekkel.';
 
   @override
-  String get contactsDisclosureAccept => 'Accepter et continuer';
+  String get contactsDisclosureAccept => 'Elfogadás és folytatás';
 
   @override
-  String get contactsDisclosureDecline => 'Refuser';
+  String get contactsDisclosureDecline => 'Elutasítás';
 
   @override
-  String get findFriendsViaContactsBtn => 'Trouver mes amis via mes contacts';
+  String get findFriendsViaContactsBtn => 'Barátok keresése névjegyekből';
 
   @override
-  String get vipSubscriptionActiveTitle => 'Abonnement VIP actif ✨';
+  String get vipSubscriptionActiveTitle => 'VIP előfizetés aktív ✨';
 
   @override
   String get vipSubscriptionActiveDesc =>
-      'Vous profitez de l\'ensemble des avantages Daytalia VIP.';
+      'Élvezed a Daytalia VIP minden előnyét.';
 
   @override
-  String get chooseYourPlan => 'Choisissez votre formule :';
+  String get chooseYourPlan => 'Válassz csomagot:';
 
   @override
   String continueWithPrice(String price) {
-    return 'Continuer ($price)';
+    return 'Folytatás ($price)';
   }
 
   @override
-  String get termsCguEulaLabel => 'Conditions (CGU/EULA)';
+  String get termsCguEulaLabel => 'Feltételek (EULA)';
 
   @override
-  String get perMonthSuffix => '/ mois';
+  String get perMonthSuffix => '/ hónap';
 
   @override
-  String get perYearSuffix => '/ an';
+  String get perYearSuffix => '/ év';
 
   @override
   String get authOver13Prefix =>
-      'En continuant, vous confirmez avoir plus de 13 ans et accepter nos ';
+      'A folytatással megerősíted, hogy elmúltál 13 éves, és elfogadod a ';
 
   @override
-  String get ratingNotGreat => 'Pas super';
+  String get ratingNotGreat => 'Nem túl jó';
 
   @override
-  String get ratingGood => 'Bien';
+  String get ratingGood => 'Jó';
 
   @override
-  String get ratingVeryGood => 'Très bien';
+  String get ratingVeryGood => 'Nagyon jó';
 
   @override
   String monthlyAverageMsg(String month, String average, String qualification) {
-    return 'Moyenne pour $month : $average/100 - $qualification';
+    return '$month havi átlag: $average/100 - $qualification';
   }
 
   @override
   String noRatingForMonth(String month) {
-    return 'Aucune note pour $month.';
+    return 'Nincs értékelés ehhez a hónaphoz: $month.';
   }
 
   @override
   String get inviteSmsMessage =>
-      'Salut ! Rejoins-moi sur Daytalia : https://play.google.com/store/apps/details?id=com.parrel.daytalia';
+      'Szia! Csatlakozz hozzám a Daytalia alkalmazásban: https://play.google.com/store/apps/details?id=com.parrel.daytalia';
 }

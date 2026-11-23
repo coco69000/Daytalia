@@ -292,6 +292,14 @@ class _MovingContentCardState extends State<MovingContentCard>
   }
 
   void _initializeAnimations() {
+    _loadAnimationSettings().then((_) {
+      if (mounted) {
+        _moveController.duration = _getSpeedDuration();
+        if (widget.animationType == 'pulsation' || widget.animationType == 'flottant') {
+          _effectController.duration = _getEffectDuration();
+        }
+      }
+    });
     _moveController.duration = _getSpeedDuration();
     _effectController.stop();
     _fadeTimer?.cancel();
@@ -785,6 +793,10 @@ class HomePageState extends State<HomePage>
   // Nouveaux futures pour forcer les couleurs globales
   late Future<bool> _forceGlobalJourneeColorFuture;
   late Future<bool> _forceGlobalSouvenirColorFuture;
+  String _journeeCardColorPref = 'bleu';
+  String _souvenirCardColorPref = 'bleu';
+  bool _forceGlobalJourneeColorPref = false;
+  bool _forceGlobalSouvenirColorPref = false;
   int _friendRequestCount = 0;
   StreamSubscription<QuerySnapshot>? _friendRequestsSubscription;
 
@@ -840,6 +852,7 @@ class HomePageState extends State<HomePage>
       'forceGlobalSouvenirColor',
       false,
     );
+    _loadLocalColorPreferences();
 
     // Lancer la petite animation de "slide" après l'initialisation de la vue
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -873,6 +886,17 @@ class HomePageState extends State<HomePage>
   Future<bool> _getPreferenceBool(String key, bool defaultValue) async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     return prefs.getBool(key) ?? defaultValue;
+  }
+
+  Future<void> _loadLocalColorPreferences() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _journeeCardColorPref = prefs.getString('journeeCardColor') ?? 'bleu';
+      _souvenirCardColorPref = prefs.getString('cardColor') ?? 'bleu';
+      _forceGlobalJourneeColorPref = prefs.getBool('forceGlobalJourneeColor') ?? false;
+      _forceGlobalSouvenirColorPref = prefs.getBool('forceGlobalSouvenirColor') ?? false;
+    });
   }
 
   Future<void> _loadVipStatus() async {
@@ -1812,6 +1836,12 @@ Réponds simplement avec les conseils, un par ligne.
                     );
                     if (mounted) {
                       _loadVipStatus();
+                      _loadLocalColorPreferences();
+                      final myUid = FirebaseAuth.instance.currentUser?.uid;
+                      if (myUid != null) {
+                        _userCache.remove(myUid);
+                        _getUserData(myUid);
+                      }
                       // Recharger les préférences après retour de la page profil
                       setState(() {
                         _journeeCardDesignFuture = _getPreference(
@@ -1831,7 +1861,7 @@ Réponds simplement avec les conseils, un par ligne.
                           'rebondissant',
                         );
                         _cardSizeFuture = _getCardSizeFromPreferences();
-                        // AJOUT : Recharger la couleur
+                        // AJOUT : Recharger la couleur et les options globales
                         _journeeCardColorFuture = _getPreference(
                           'journeeCardColor',
                           'bleu',
@@ -1839,6 +1869,14 @@ Réponds simplement avec les conseils, un par ligne.
                         _souvenirCardColorFuture = _getPreference(
                           'cardColor',
                           'bleu',
+                        );
+                        _forceGlobalJourneeColorFuture = _getPreferenceBool(
+                          'forceGlobalJourneeColor',
+                          false,
+                        );
+                        _forceGlobalSouvenirColorFuture = _getPreferenceBool(
+                          'forceGlobalSouvenirColor',
+                          false,
                         );
                       });
                     }
@@ -2987,6 +3025,30 @@ Réponds simplement avec les conseils, un par ligne.
           }
         }
 
+        // Si aucun nouvel élément non analysé, récupérer les dernières journées/souvenirs pour permettre une vraie analyse IA
+        if (newLifeEvents.isEmpty) {
+          final recentJourneesSnap = await _firestore
+              .collection('journees')
+              .where('userId', isEqualTo: currentUser.uid)
+              .limit(15)
+              .get();
+          for (final jDoc in recentJourneesSnap.docs) {
+            final jData = jDoc.data();
+            final txt = (jData['texte1'] ?? jData['texte'] ?? '').toString().trim();
+            if (txt.isEmpty) continue;
+            final rawDate = jData['date'];
+            final dateIso = rawDate is Timestamp
+                ? rawDate.toDate().toIso8601String()
+                : DateTime.now().toIso8601String();
+            newLifeEvents.add({
+              'category': 'Journée',
+              'text': txt.length > 300 ? txt.substring(0, 300) : txt,
+              'explanation': 'Note: ${jData['note'] ?? 50}/100',
+              'date': dateIso,
+            });
+          }
+        }
+
         if (newLifeEvents.isEmpty) {
           return {
             'qualiteDeVie': userData['iaQualiteDeVie'] ?? 50,
@@ -2996,19 +3058,30 @@ Réponds simplement avec les conseils, un par ligne.
           };
         }
 
-        int previousQualityOfLife = userData['iaQualiteDeVie'] ?? 50;
+        // Limiter à 30 événements max pour éviter de dépasser la limite de taille du prompt serveur
+        if (newLifeEvents.length > 30) {
+          newLifeEvents = newLifeEvents.sublist(newLifeEvents.length - 30);
+        }
+
+        int previousQualityOfLife = userData['iaQualiteDeVie'] ?? userData['qualiteDeVieActuelle'] ?? 50;
+        final bonheurList = _mySouvenirs.where((s) => s.qualite == SouvenirQualite.bonheur).toList();
+        final jamaisList = _mySouvenirs.where((s) => s.qualite == SouvenirQualite.jamaisOublie).toList();
+        final nostalgieList = _mySouvenirs.where((s) => s.qualite == SouvenirQualite.nostalgie).toList();
+        int avgOf(List<SouvenirModel> list, int fallback) =>
+            list.isEmpty ? fallback : (list.map((s) => s.noteQualite).reduce((a, b) => a + b) / list.length).round();
+
         final memoriesData = {
           "Jamais Oublié": {
-            "count": userData['jamaisOublieCount'] ?? 0,
-            "averageNote": userData['jamaisOublieNote'] ?? 50,
+            "count": jamaisList.length,
+            "averageNote": avgOf(jamaisList, userData['jamaisOublieNote'] ?? 50),
           },
           "Bonheur": {
-            "count": userData['bonheurCount'] ?? 0,
-            "averageNote": userData['bonheurNote'] ?? 50,
+            "count": bonheurList.length,
+            "averageNote": avgOf(bonheurList, userData['bonheurNote'] ?? 50),
           },
           "Nostalgie": {
-            "count": userData['nostalgieCount'] ?? 0,
-            "averageNote": userData['nostalgieNote'] ?? 50,
+            "count": nostalgieList.length,
+            "averageNote": avgOf(nostalgieList, userData['nostalgieNote'] ?? 50),
           },
         };
 
@@ -3065,11 +3138,14 @@ Réponds simplement avec les conseils, un par ligne.
                     : int.tryParse(parsedJson['qualiteDeVie'].toString()) ??
                         previousQualityOfLife;
 
-            WriteBatch batch = _firestore.batch();
-            for (final docRef in elementsToUpdateRefs) {
-              batch.update(docRef, {'lastAnalyzed': Timestamp.now()});
+            for (var i = 0; i < elementsToUpdateRefs.length; i += 450) {
+              final chunk = elementsToUpdateRefs.skip(i).take(450);
+              WriteBatch batch = _firestore.batch();
+              for (final docRef in chunk) {
+                batch.update(docRef, {'lastAnalyzed': Timestamp.now()});
+              }
+              await batch.commit();
             }
-            await batch.commit();
 
             return {
               'qualiteDeVie': qualiteDeVieCalculee,
@@ -3660,14 +3736,16 @@ Réponds simplement avec les conseils, un par ligne.
 
     final isDark = appBrightnessNotifier.value == Brightness.dark;
 
-    bool forceGlobal =
-        personalizationPreferences['forceGlobalJourneeColor'] ?? false;
+    bool forceGlobal = isMyJournees
+        ? _forceGlobalJourneeColorPref
+        : (personalizationPreferences['forceGlobalJourneeColor'] ?? false);
+    String globalJourneeColor = isMyJournees
+        ? _journeeCardColorPref
+        : (personalizationPreferences['journeeCardColor'] ?? 'bleu');
     String colorPref =
         forceGlobal
-            ? (personalizationPreferences['journeeCardColor'] ?? 'bleu')
-            : (journee.cardColor ??
-                personalizationPreferences['journeeCardColor'] ??
-                'bleu');
+            ? globalJourneeColor
+            : (journee.cardColor ?? globalJourneeColor);
 
         Color cardColor;
         switch (colorPref) {
@@ -5693,15 +5771,18 @@ Réponds simplement avec les conseils, un par ligne.
     }
 
     final isDark = appBrightnessNotifier.value == Brightness.dark;
+    final bool isMySouvenir = souvenir.userId == currentUid;
 
-    bool forceGlobal =
-        personalizationPreferences['forceGlobalSouvenirColor'] ?? false;
+    bool forceGlobal = isMySouvenir
+        ? _forceGlobalSouvenirColorPref
+        : (personalizationPreferences['forceGlobalSouvenirColor'] ?? false);
+    String globalSouvenirColor = isMySouvenir
+        ? _souvenirCardColorPref
+        : (personalizationPreferences['cardColor'] ?? 'bleu');
     String colorPref =
         forceGlobal
-            ? (personalizationPreferences['cardColor'] ?? 'bleu')
-            : (souvenir.cardColor ??
-                personalizationPreferences['cardColor'] ??
-                'bleu');
+            ? globalSouvenirColor
+            : (souvenir.cardColor ?? globalSouvenirColor);
 
         Color cardColor;
         switch (colorPref) {

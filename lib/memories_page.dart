@@ -1013,6 +1013,7 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
             'note': parsedNote, // Stocké en int?
             'motsCles': motsClesList,
             'qualite': qualiteValue,
+            'cardColor': data['cardColor']?.toString(),
           });
         }
       }
@@ -1047,6 +1048,7 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
             'estPublic': data['estPublic'] ?? false,
             'qualite': qualiteStr,
             'noteQualite': noteQualiteInt,
+            'cardColor': data['cardColor']?.toString(),
             'photoUrls':
                 data['photoUrls'] != null
                     ? List<String>.from(data['photoUrls'])
@@ -1148,7 +1150,7 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
     Color textColor,
   ) {
     return FutureBuilder<Map<String, String>>(
-      future: _getCardColors(memory['type']),
+      future: _getCardColors(memory['type'], localCardColor: memory['cardColor'] as String?),
       builder: (context, snapshot) {
         final colors = snapshot.data ?? {};
         final String colorPref = colors['color'] ?? 'bleu';
@@ -2085,12 +2087,17 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
     }
   }
 
-  Future<Map<String, String>> _getCardColors(String type) async {
+  Future<Map<String, String>> _getCardColors(String type, {String? localCardColor}) async {
     final prefs = await SharedPreferences.getInstance();
-    final color =
-        type == 'journee'
-            ? (prefs.getString('journeeCardColor') ?? 'bleu')
-            : (prefs.getString('cardColor') ?? 'bleu');
+    final bool forceGlobal = type == 'journee'
+        ? (prefs.getBool('forceGlobalJourneeColor') ?? false)
+        : (prefs.getBool('forceGlobalSouvenirColor') ?? false);
+    final String globalColor = type == 'journee'
+        ? (prefs.getString('journeeCardColor') ?? 'bleu')
+        : (prefs.getString('cardColor') ?? 'bleu');
+    final color = (forceGlobal || localCardColor == null || localCardColor.isEmpty)
+        ? globalColor
+        : localCardColor;
     return {'color': color};
   }
 

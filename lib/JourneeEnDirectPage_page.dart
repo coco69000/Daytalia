@@ -658,8 +658,20 @@ Future<void> _processVipTextWithAI(String rawText) async {
                     ),
                     IconButton(
                       onPressed: _showColorPickerDialog,
-                      icon: const Icon(Icons.palette),
-                      color: _selectedCardColor != null ? Colors.blueAccent : (Theme.of(context).brightness == Brightness.dark ? Colors.white70 : Colors.grey.shade700),
+                      icon: Icon(_selectedCardColor != null ? Icons.palette : Icons.palette_outlined),
+                      color: _selectedCardColor != null
+                          ? ({
+                                'bleu': Colors.blue,
+                                'vert': Colors.green,
+                                'rouge': Colors.red,
+                                'orange': Colors.orange,
+                                'jaune': Colors.amber.shade700,
+                                'violet': Colors.purple,
+                                'rose': Colors.pink,
+                                'blanc': Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.grey.shade600,
+                              }[_selectedCardColor] ??
+                              Colors.blueAccent)
+                          : (Theme.of(context).brightness == Brightness.dark ? Colors.white70 : Colors.grey.shade700),
                       tooltip: AppLocalizations.of(context)?.tooltipPostColor ?? 'Couleur de la publication',
                     ),
                   ],

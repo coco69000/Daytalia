@@ -23,6 +23,7 @@ class _ChapterDiff {
   final String insertedText;
   final String replacedText;
   final String replacementText;
+  final List<DocumentReference> usedRefs;
 
   const _ChapterDiff({
     required this.originalContent,
@@ -31,6 +32,7 @@ class _ChapterDiff {
     this.insertedText = '',
     this.replacedText = '',
     this.replacementText = '',
+    this.usedRefs = const [],
   });
 }
 
@@ -655,6 +657,7 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
           newContent: newContent,
           insertOffset: insertPos,
           insertedText: newText,
+          usedRefs: fetch.refs,
         );
       });
     } catch (e) {
@@ -726,6 +729,7 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
           newContent: newContent,
           replacedText: selectedText,
           replacementText: replacement,
+          usedRefs: fetch.refs,
         );
         _selectedTextByChapter.remove(chapterNumber);
       });
@@ -759,6 +763,18 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
             'content': diff.newContent,
             'lastUpdated': FieldValue.serverTimestamp(),
           }, SetOptions(merge: true));
+
+      if (diff.usedRefs.isNotEmpty) {
+        for (var i = 0; i < diff.usedRefs.length; i += 450) {
+          final chunk = diff.usedRefs.skip(i).take(450);
+          final batch = _db.batch();
+          for (final ref in chunk) {
+            batch.update(ref, {'lastAnalyzedAutobiographie': Timestamp.now()});
+          }
+          await batch.commit();
+        }
+        await _checkThemesForUpdates();
+      }
 
       if (!_isVip) {
         await AiService.confirmAutobiographyUpdate();

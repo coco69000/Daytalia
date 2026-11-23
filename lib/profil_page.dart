@@ -228,10 +228,20 @@ class _ProfilePageState extends State<ProfilePage> {
     super.initState();
     _currentUser = _auth.currentUser!;
     _loadDataFuture = _loadAllInitialData();
+    appBrightnessNotifier.addListener(_onBrightnessChanged);
+  }
+
+  void _onBrightnessChanged() {
+    if (mounted) {
+      setState(() {
+        _appBrightness = appBrightnessNotifier.value;
+      });
+    }
   }
 
   @override
   void dispose() {
+    appBrightnessNotifier.removeListener(_onBrightnessChanged);
     _bioController.dispose();
     super.dispose();
   }
@@ -2947,6 +2957,7 @@ class _ProfilePageState extends State<ProfilePage> {
       await prefs.setString('cardSize', cardSize);
       await prefs.setBool('forceGlobalJourneeColor', forceGlobalJourneeColor);
       await prefs.setBool('forceGlobalSouvenirColor', forceGlobalSouvenirColor);
+      await prefs.setBool('profileCardBlurEnabled', profileCardBlurEnabled);
 
       await _firestore.collection('users').doc(_currentUser.uid).update({
         'profileCardBlurEnabled': profileCardBlurEnabled,

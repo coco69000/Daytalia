@@ -718,7 +718,7 @@ export const generateAiCompletion = onCall(
         : 'Qwen/Qwen2.5-7B-Instruct';
     }
 
-    const apiKey = siliconFlowApiKey.value();
+    const apiKey = siliconFlowApiKey.value()?.trim();
     if (!apiKey) {
       throw new HttpsError('failed-precondition', 'Clé API SiliconFlow non configurée.');
     }
@@ -751,6 +751,12 @@ export const generateAiCompletion = onCall(
       if (!response.ok) {
         const errorText = await response.text();
         console.error(`SiliconFlow API error ${response.status}: ${errorText}`);
+        if (response.status === 401 || errorText.includes('30014')) {
+          throw new HttpsError(
+            'failed-precondition',
+            'La clé API SiliconFlow (SILICONFLOW_API_KEY) sur le serveur Firebase est expirée ou invalide (code 30014).'
+          );
+        }
         throw new HttpsError('internal', `Erreur API IA (${response.status}): ${errorText}`);
       }
 

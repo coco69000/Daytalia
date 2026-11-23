@@ -1136,6 +1136,8 @@ RÉPONDS STRICTEMENT AU FORMAT JSON SUIVANT, SANS AUCUN TEXTE AUTOUR :
           'emoji': _selectedEmoji,
           'commentaire': null, // Le commentaire n'est plus un champ distinct
           'qualite': SouvenirQualite.bonheur.name,
+          'noteQualite': noteFinale,
+          'cardColor': _selectedCardColor,
           'estPublic': _estPublic,
           'isRepost': _isRepublishing,
           'repostedFromUserId':
@@ -2120,10 +2122,22 @@ Texte à analyser : $texte''',
             ),
             IconButton(
               onPressed: _isRepublishing ? null : _showColorPickerDialog,
-              icon: const Icon(Icons.palette_outlined),
+              icon: Icon(
+                _selectedCardColor != null ? Icons.palette : Icons.palette_outlined,
+              ),
               color:
                   _selectedCardColor != null
-                      ? Colors.blue
+                      ? ({
+                            'bleu': Colors.blue,
+                            'vert': Colors.green,
+                            'rouge': Colors.red,
+                            'orange': Colors.orange,
+                            'jaune': Colors.amber.shade700,
+                            'violet': Colors.purple,
+                            'rose': Colors.pink,
+                            'blanc': isDarkMode ? Colors.white : Colors.grey.shade600,
+                          }[_selectedCardColor] ??
+                          Colors.blue)
                       : (isDarkMode ? Colors.white70 : Colors.grey.shade700),
               tooltip: AppLocalizations.of(context)?.tooltipPostColor ?? 'Couleur de la publication',
             ),

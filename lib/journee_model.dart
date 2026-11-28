@@ -56,6 +56,7 @@ class JourneeModel {
   String? repostedFromUserId;
   String? repostedFromUserName;
   String? cardColor;
+  List<String>? conseilsIA;
 
   JourneeModel({
     this.id,
@@ -80,6 +81,7 @@ class JourneeModel {
     this.repostedFromUserId,
     this.repostedFromUserName,
     this.cardColor,
+    this.conseilsIA,
   });
 
   // Getter de compatibilité descendante si du code appelle encore .texte1
@@ -117,6 +119,7 @@ class JourneeModel {
       'repostedFromUserId': repostedFromUserId,
       'repostedFromUserName': repostedFromUserName,
       'cardColor': cardColor,
+      'conseilsIA': conseilsIA,
     }..removeWhere((key, value) => value == null);
   }
 
@@ -194,6 +197,9 @@ class JourneeModel {
       repostedFromUserId: data['repostedFromUserId'],
       repostedFromUserName: data['repostedFromUserName'],
       cardColor: data['cardColor'],
+      conseilsIA: data['conseilsIA'] is List
+          ? List<String>.from(data['conseilsIA'])
+          : null,
     );
   }
 

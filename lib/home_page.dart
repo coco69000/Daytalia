@@ -1397,19 +1397,30 @@ void _setupFriendsJourneesListener() {
   }
 
   Future<void> _showConseilsDialog(JourneeModel journee) async {
-    bool isCancelled = false;
     final loc = AppLocalizations.of(context);
+
+    // 1. Si déjà en cache mémoire sur le modèle -> affichage immédiat sans appel IA
+    if (journee.conseilsIA != null && journee.conseilsIA!.isNotEmpty) {
+      _afficherPopupConseils(journee.conseilsIA!);
+      return;
+    }
+
+    bool isCancelled = false;
 
     showDialog(
       context: context,
-      barrierDismissible: true, // L'utilisateur peut toucher l'extérieur pour fermer
+      barrierDismissible: true,
       builder: (ctx) => AlertDialog(
         title: Text(loc?.aiAdvice ?? "Conseils IA"),
         content: Row(
           children: [
             const CircularProgressIndicator(strokeWidth: 2.5),
             const SizedBox(width: 16),
-            Expanded(child: Text(loc?.generatingAdvice ?? "Génération de vos conseils...")),
+            Expanded(
+              child: Text(
+                loc?.generatingAdvice ?? "Génération de vos conseils...",
+              ),
+            ),
           ],
         ),
         actions: [
@@ -1425,13 +1436,36 @@ void _setupFriendsJourneesListener() {
     );
 
     try {
-      String texteAnalyse = journee.texte1 ?? journee.commentaire ?? (loc?.noDetailsProvided ?? 'Aucun détail fourni.');
-      
-      // Prompt simple qui demande juste du texte
-      String prompt = '''
+      // 2. Vérification Firestore (au cas où les conseils ont déjà été enregistrés)
+      if (journee.id != null) {
+        final docSnap =
+            await _firestore.collection('journees').doc(journee.id).get();
+        final saved = docSnap.data()?['conseilsIA'];
+        if (saved is List && saved.isNotEmpty) {
+          final existingConseils = List<String>.from(saved)
+              .map((e) => e.trim())
+              .where((e) => e.isNotEmpty)
+              .toList();
+          if (existingConseils.isNotEmpty) {
+            journee.conseilsIA = existingConseils;
+            if (!mounted || isCancelled) return;
+            if (Navigator.of(context).canPop()) Navigator.pop(context);
+            _afficherPopupConseils(existingConseils);
+            return;
+          }
+        }
+      }
+
+      // 3. Sinon, première (et unique) génération IA
+      final String texteAnalyse =
+          journee.texte1 ??
+          journee.commentaire ??
+          (loc?.noDetailsProvided ?? 'Aucun détail fourni.');
+
+      final String prompt = '''
 Tu es un coach de vie bienveillant. Lis ce récit de journée : "$texteAnalyse"
-Donne-moi 3 conseils courts et encourageants basés sur ce texte. 
-Réponds simplement avec les conseils, un par ligne.
+Donne exactement 3 conseils courts, concrets et encourageants basés sur ce texte.
+Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans puces et sans crochets [...].
 ''';
 
       final content = await AiService.generateCompletion(
@@ -1447,21 +1481,55 @@ Réponds simplement avec les conseils, un par ligne.
         Navigator.pop(context); // Fermer le loader
       }
 
-      // Nettoyage basique des balises markdown si l'IA en met
       final contentClean = content
-          .replaceAll(RegExp(r'```', multiLine: true), '')
           .replaceAll(RegExp(r'<think>[\s\S]*?<\/think>', dotAll: true), '')
+          .replaceAll(RegExp(r'```[\s\S]*?```'), '')
+          .replaceAll(RegExp(r'\[[^\]]{0,60}\]'), '')
+          .replaceAll('**', '')
           .trim();
 
-      // Affichage direct dans un popup
-      _afficherPopupConseils(contentClean.split('\n').where((s) => s.trim().isNotEmpty).toList()); 
+      final conseilsList = contentClean
+          .split('\n')
+          .map(
+            (s) => s
+                .trim()
+                .replaceFirst(RegExp(r'^(\d+[\.\)\-]|[-•*])\s*'), '')
+                .trim(),
+          )
+          .where((s) => s.isNotEmpty)
+          .toList();
+
+      if (conseilsList.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(loc?.unableToLoadData ?? 'Aucun conseil généré.'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+        return;
+      }
+
+      // 4. Sauvegarde définitive dans Firestore pour ne plus jamais régénérer
+      journee.conseilsIA = conseilsList;
+      if (journee.id != null) {
+        await _firestore.collection('journees').doc(journee.id).update({
+          'conseilsIA': conseilsList,
+        });
+      }
+
+      if (mounted) {
+        _afficherPopupConseils(conseilsList);
+      }
     } catch (e) {
       if (!mounted || isCancelled) return;
       if (Navigator.of(context).canPop()) {
         Navigator.pop(context);
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${loc?.errorPrefix ?? "Erreur : "}$e'), backgroundColor: Colors.red),
+        SnackBar(
+          content: Text('${loc?.errorPrefix ?? "Erreur : "}$e'),
+          backgroundColor: Colors.red,
+        ),
       );
     }
   }
@@ -4333,7 +4401,10 @@ Réponds simplement avec les conseils, un par ligne.
                           constraints: const BoxConstraints(),
                           icon: Icon(
                             _isVip
-                                ? Icons.lightbulb_outline
+                                ? ((journee.conseilsIA != null &&
+                                        journee.conseilsIA!.isNotEmpty)
+                                    ? Icons.lightbulb
+                                    : Icons.lightbulb_outline)
                                 : Icons.lock_outline,
                             color:
                                 _isVip

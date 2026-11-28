@@ -1,7 +1,6 @@
-import 'l10n/app_localizations.dart';
 // File: autobiographie_page.dart
+import 'l10n/app_localizations.dart';
 import 'dart:convert';
-import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
@@ -16,30 +15,38 @@ const int _kNonVipAutobiographyCooldownDays = 14;
 
 enum _ContentMode { allThemes, specificThemes, custom }
 
+enum _DiffKind { unchanged, deleted, added }
+
+class _DiffSegment {
+  final String text;
+  final _DiffKind kind;
+  const _DiffSegment(this.text, this.kind);
+}
+
 class _ChapterDiff {
   final String originalContent;
   final String newContent;
-  final int? insertOffset;
-  final String insertedText;
-  final String replacedText;
-  final String replacementText;
   final List<DocumentReference> usedRefs;
+  final List<String>? themesUsed;
 
   const _ChapterDiff({
     required this.originalContent,
     required this.newContent,
-    this.insertOffset,
-    this.insertedText = '',
-    this.replacedText = '',
-    this.replacementText = '',
     this.usedRefs = const [],
+    this.themesUsed,
   });
 }
 
 class _FetchResult {
-  final List<Map<String, dynamic>> elements;
-  final List<DocumentReference> refs;
-  const _FetchResult(this.elements, this.refs);
+  final List<Map<String, dynamic>> newElements;
+  final List<Map<String, dynamic>> usedElements;
+  final List<DocumentReference> newRefs;
+
+  const _FetchResult({
+    required this.newElements,
+    required this.usedElements,
+    required this.newRefs,
+  });
 }
 
 class AutobiographiePage extends StatefulWidget {
@@ -57,6 +64,7 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
   bool _isLoadingCategories = true;
   bool _isLoadingUpdates = true;
   bool _isLoadingVisibility = true;
+
   // Visibilité & Thèmes
   bool _isAutobiographiePublic = true;
   bool _showThemesView = false;
@@ -83,6 +91,8 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
   bool _isVip = false;
   bool _canUpdate = false;
   DateTime? _lastAutobioUpdate;
+
+  static final RegExp _kImageTagRegex = RegExp(r'\[IMAGE:https?:\/\/[^\]]+\]');
 
   @override
   void initState() {
@@ -154,12 +164,12 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
   }
 
   Future<void> _toggleVisibility(bool v) async {
-  if (_user == null) return;
-  setState(() => _isAutobiographiePublic = v);
-  await _db.collection('users').doc(_user!.uid).set({
-    'isAutobiographiePublic': v,
-  }, SetOptions(merge: true));
-}
+    if (_user == null) return;
+    setState(() => _isAutobiographiePublic = v);
+    await _db.collection('users').doc(_user!.uid).set({
+      'isAutobiographiePublic': v,
+    }, SetOptions(merge: true));
+  }
 
   Future<void> _loadCategories() async {
     if (_user == null) return;
@@ -230,8 +240,7 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
                 .get();
 
         for (final st in stSnap.docs) {
-          final extraits =
-              await st.reference.collection('extraits').get();
+          final extraits = await st.reference.collection('extraits').get();
           final has = extraits.docs.any((d) {
             final data = d.data();
             return !data.containsKey('lastAnalyzedAutobiographie') ||
@@ -279,6 +288,133 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
       debugPrint('[AUTOBIO] _loadChapters erreur: $e');
       if (mounted) setState(() => _isLoadingChapters = false);
     }
+  }
+
+  // --- NETTOYAGE & ANTI-DOUBLONS IA ---
+
+  /// Supprime les crochets parasites ([...], […], [Date], [Thème], etc.) et le markdown,
+  /// tout en préservant intacts les tags [IMAGE:https://...].
+  String _sanitizeAiText(String raw) {
+    final imageTags = <String>[];
+    var text = raw.replaceAllMapped(_kImageTagRegex, (m) {
+      imageTags.add(m.group(0)!);
+      return '__IMG_TOKEN_${imageTags.length - 1}__';
+    });
+
+    text = text.replaceAll(RegExp(r'<think>[\s\S]*?<\/think>', dotAll: true), '');
+    text = text.replaceAll(RegExp(r'```[\s\S]*?```'), '');
+    text = text.replaceAll(RegExp(r'^\s*#{1,6}\s+.*$', multiLine: true), '');
+    text = text.replaceAll('**', '');
+
+    // Supprime les ellipses et annotations parasites entre crochets : [...], […], [12/04/2026], [Travail], etc.
+    text = text.replaceAll(RegExp(r'\[\s*\.{2,}\s*\]'), '');
+    text = text.replaceAll(RegExp(r'\[\s*…\s*\]'), '');
+    text = text.replaceAll(RegExp(r'\[[^\]]{1,90}\]'), '');
+
+    // Nettoie les espaces et sauts de ligne excessifs
+    text = text.replaceAll(RegExp(r'[ \t]{2,}'), ' ');
+    text = text.replaceAll(RegExp(r' +([,.;:!?])'), r'$1');
+    text = text.replaceAll(RegExp(r'\n{3,}'), '\n\n');
+    text = text.trim();
+
+    for (var i = 0; i < imageTags.length; i++) {
+      text = text.replaceAll('__IMG_TOKEN_${i}__', imageTags[i]);
+    }
+    return text;
+  }
+
+  String _normalizeForCompare(String s) {
+    return s
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^\p{L}\p{N}\s]', unicode: true), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+  }
+
+  List<String> _splitSentences(String text) {
+    if (text.trim().isEmpty) return [];
+    final matches = RegExp(r'[^.!?…]+(?:[.!?…]+|$)').allMatches(text);
+    return matches
+        .map((m) => m.group(0)!.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+  }
+
+  bool _isSimilarSentence(String normA, String normB) {
+    if (normA.length < 18 || normB.length < 18) return false;
+    if (normA == normB) return true;
+    if (normA.length >= 30 && normB.contains(normA)) return true;
+    if (normB.length >= 30 && normA.contains(normB)) return true;
+
+    final wordsA =
+        normA.split(' ').where((w) => w.length >= 4).toSet();
+    final wordsB =
+        normB.split(' ').where((w) => w.length >= 4).toSet();
+    if (wordsA.length < 3 || wordsB.length < 3) return false;
+    final inter = wordsA.intersection(wordsB).length;
+    final union = wordsA.union(wordsB).length;
+    return union > 0 && (inter / union) >= 0.78;
+  }
+
+  /// Supprime dans [candidate] les phrases déjà présentes dans [existingNormSentences].
+  String _deduplicateAgainstExisting(
+    String candidate,
+    List<String> existingNormSentences,
+  ) {
+    if (candidate.trim().isEmpty) return '';
+    final paragraphs = candidate.split(RegExp(r'\n\s*\n'));
+    final keptParagraphs = <String>[];
+    final seenInCandidate = <String>[];
+
+    for (final p in paragraphs) {
+      final trimmedP = p.trim();
+      if (trimmedP.isEmpty) continue;
+      if (_kImageTagRegex.hasMatch(trimmedP)) {
+        keptParagraphs.add(trimmedP);
+        continue;
+      }
+
+      final sentences = _splitSentences(trimmedP);
+      final keptSentences = <String>[];
+      for (final s in sentences) {
+        final norm = _normalizeForCompare(s);
+        final isDupExisting = existingNormSentences.any(
+          (e) => _isSimilarSentence(norm, e),
+        );
+        final isDupInternal = seenInCandidate.any(
+          (e) => _isSimilarSentence(norm, e),
+        );
+        if (!isDupExisting && !isDupInternal) {
+          keptSentences.add(s);
+          if (norm.length >= 18) seenInCandidate.add(norm);
+        }
+      }
+
+      if (keptSentences.isNotEmpty) {
+        keptParagraphs.add(keptSentences.join(' '));
+      }
+    }
+
+    return keptParagraphs.join('\n\n').trim();
+  }
+
+  /// Supprime les phrases répétées à l'intérieur d'un même texte généré.
+  String _deduplicateInternal(String text) {
+    return _deduplicateAgainstExisting(text, const []);
+  }
+
+  /// Découpe le chapitre en paragraphes propres, en isolant chaque tag [IMAGE:...] sur sa propre entrée.
+  List<String> _splitChapterParagraphs(String content) {
+    if (content.trim().isEmpty) return [];
+    final separated = content.replaceAllMapped(
+      _kImageTagRegex,
+      (m) => '\n\n${m.group(0)!}\n\n',
+    );
+    return separated
+        .split(RegExp(r'\n\s*\n'))
+        .map((p) => p.trim())
+        .where((p) => p.isNotEmpty)
+        .toList();
   }
 
   // --- SÉLECTION IA & RÉCUPÉRATION DES ÉLÉMENTS ---
@@ -353,15 +489,29 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
     }
   }
 
+  /// Récupère séparément les éléments NON ENCORE UTILISÉS (`newElements` + `newRefs`)
+  /// et les éléments DÉJÀ UTILISÉS (`usedElements`, utiles si l'utilisateur veut s'en inspirer).
   Future<_FetchResult> _fetchElements({
     required Set<String>? effectiveKeys,
-    required bool onlyNew,
+    required bool includeUsedForInspiration,
   }) async {
-    if (_user == null) return const _FetchResult([], []);
-    final elements = <Map<String, dynamic>>[];
-    final refs = <DocumentReference>[];
+    if (_user == null) {
+      return const _FetchResult(
+        newElements: [],
+        usedElements: [],
+        newRefs: [],
+      );
+    }
 
-    final themesRef = _db.collection('users').doc(_user!.uid).collection('themes_biographiques');
+    final newElements = <Map<String, dynamic>>[];
+    final usedElements = <Map<String, dynamic>>[];
+    final newRefs = <DocumentReference>[];
+    final coveredDayKeys = <String>{};
+
+    final themesRef = _db
+        .collection('users')
+        .doc(_user!.uid)
+        .collection('themes_biographiques');
     final themeDocs = (await themesRef.get()).docs;
 
     for (final themeDoc in themeDocs) {
@@ -374,73 +524,158 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
         final stKey = '${themeDoc.id}||${stDoc.id}';
         if (effectiveKeys != null && !effectiveKeys.contains(stKey)) continue;
 
-        final extraitsSnap =
-            await stDoc.reference.collection('extraits').get();
+        final extraitsSnap = await stDoc.reference.collection('extraits').get();
 
         int addedForSub = 0;
         for (final doc in extraitsSnap.docs) {
           if (addedForSub >= 15) break;
-          final data = doc.data() as Map<String, dynamic>?;
-          if (onlyNew &&
-              data != null &&
-              data.containsKey('lastAnalyzedAutobiographie') &&
-              data['lastAnalyzedAutobiographie'] != null) {
-            continue;
-          }
-          final text = data?['texte'] as String? ?? '';
+          final data = doc.data();
+          final text = (data['texte'] as String? ?? '').trim();
           if (text.isEmpty) continue;
-          elements.add({
+
+          final date =
+              (data['date'] as Timestamp?)?.toDate() ?? DateTime.now();
+          coveredDayKeys.add('${date.year}-${date.month}-${date.day}');
+
+          final bool isAlreadyUsed =
+              data.containsKey('lastAnalyzedAutobiographie') &&
+              data['lastAnalyzedAutobiographie'] != null;
+
+          final entry = {
             'texte': text,
-            'label': '[$themeNom — $stNom]',
-            'date': (data?['date'] as Timestamp?)?.toDate() ?? DateTime.now(),
-          });
-          refs.add(doc.reference);
-          addedForSub++;
+            'label': '$themeNom — $stNom',
+            'date': date,
+          };
+
+          if (!isAlreadyUsed) {
+            newElements.add(entry);
+            newRefs.add(doc.reference);
+            addedForSub++;
+          } else if (includeUsedForInspiration) {
+            usedElements.add(entry);
+            addedForSub++;
+          }
         }
       }
     }
 
-    // Récupération des Souvenirs si tous les thèmes sont sélectionnés
+    // Souvenirs + Journées non classifiées lorsque tous les thèmes sont sélectionnés
     if (effectiveKeys == null) {
+      // 1. Souvenirs (avec suivi réel de lastAnalyzedAutobiographie)
       try {
-        final souvenirSnap = await _db
-            .collection('souvenirs')
-            .where('userId', isEqualTo: _user!.uid)
-            .get();
+        final souvenirSnap =
+            await _db
+                .collection('souvenirs')
+                .where('userId', isEqualTo: _user!.uid)
+                .get();
         for (final doc in souvenirSnap.docs) {
           final data = doc.data();
-          final text = data['texte'] as String? ?? '';
+          final text = (data['texte'] as String? ?? '').trim();
           if (text.isEmpty) continue;
-          String qualLabel = data['qualite']?.toString() ?? 'Souvenir';
-          elements.add({
+
+          final qualLabel = data['qualite']?.toString() ?? 'Souvenir';
+          final date =
+              (data['date'] is Timestamp)
+                  ? (data['date'] as Timestamp).toDate()
+                  : DateTime.now();
+          final bool isAlreadyUsed =
+              data.containsKey('lastAnalyzedAutobiographie') &&
+              data['lastAnalyzedAutobiographie'] != null;
+
+          final entry = {
             'texte': text,
-            'label': '[Souvenir — $qualLabel]',
-            'date': (data['date'] is Timestamp) ? (data['date'] as Timestamp).toDate() : DateTime.now(),
-          });
+            'label': 'Souvenir ($qualLabel)',
+            'date': date,
+          };
+
+          if (!isAlreadyUsed) {
+            newElements.add(entry);
+            newRefs.add(doc.reference);
+          } else if (includeUsedForInspiration) {
+            usedElements.add(entry);
+          }
         }
       } catch (e) {
         debugPrint('[AUTOBIO] Erreur souvenirs: $e');
       }
+
+      // 2. Journées non couvertes par un extrait biographique
+      try {
+        final journeeSnap =
+            await _db
+                .collection('journees')
+                .where('userId', isEqualTo: _user!.uid)
+                .get();
+        for (final doc in journeeSnap.docs) {
+          final data = doc.data();
+          final text =
+              (data['texte1'] ?? data['texte'] ?? '').toString().trim();
+          if (text.isEmpty) continue;
+
+          final date =
+              (data['date'] is Timestamp)
+                  ? (data['date'] as Timestamp).toDate()
+                  : DateTime.now();
+          final dayKey = '${date.year}-${date.month}-${date.day}';
+          // Si déjà couverte par un extrait biographique du même jour, on évite le doublon
+          if (coveredDayKeys.contains(dayKey)) continue;
+
+          final bool isAlreadyUsed =
+              data.containsKey('lastAnalyzedAutobiographie') &&
+              data['lastAnalyzedAutobiographie'] != null;
+
+          final entry = {
+            'texte': text,
+            'label': 'Journée',
+            'date': date,
+          };
+
+          if (!isAlreadyUsed) {
+            newElements.add(entry);
+            newRefs.add(doc.reference);
+          } else if (includeUsedForInspiration) {
+            usedElements.add(entry);
+          }
+        }
+      } catch (e) {
+        debugPrint('[AUTOBIO] Erreur journées: $e');
+      }
     }
 
-    elements.sort((a, b) => (a['date'] as DateTime).compareTo(b['date'] as DateTime));
-    // Plafond global de 60 éléments max pour ne pas dépasser le contexte IA
-    final safeElements = elements.length > 60 ? elements.sublist(elements.length - 60) : elements;
-    return _FetchResult(safeElements, refs);
+    newElements.sort(
+      (a, b) => (a['date'] as DateTime).compareTo(b['date'] as DateTime),
+    );
+    usedElements.sort(
+      (a, b) => (a['date'] as DateTime).compareTo(b['date'] as DateTime),
+    );
+
+    final safeNew =
+        newElements.length > 45
+            ? newElements.sublist(newElements.length - 45)
+            : newElements;
+    final safeUsed =
+        usedElements.length > 20
+            ? usedElements.sublist(usedElements.length - 20)
+            : usedElements;
+
+    return _FetchResult(
+      newElements: safeNew,
+      usedElements: safeUsed,
+      newRefs: newRefs,
+    );
   }
 
+  /// Formatage SANS crochets [...] pour éviter que l'IA n'en recopie dans le récit.
   String _formatElementsForPrompt(List<Map<String, dynamic>> elements) {
     return elements
         .map((e) {
-          final dateStr = DateFormat(
-            'dd/MM/yyyy',
-          ).format(e['date'] as DateTime);
-          return '- [$dateStr] ${e['texte']} ${e['label']}';
+          final dateStr = DateFormat('dd/MM/yyyy').format(e['date'] as DateTime);
+          return '- Date : $dateStr | Thème : ${e['label']} | Récit : ${e['texte']}';
         })
         .join('\n');
   }
 
-  // --- ACTIONS IA : GÉNÉRATION, COMPLÉTION, RÉÉCRITURE ---
+  // --- ACTIONS IA : GÉNÉRATION, COMPLÉTION CHIRURGICALE, RÉÉCRITURE ---
 
   Future<void> _generateChapter({
     required int chapterNumber,
@@ -448,6 +683,7 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
     required Set<String> sousThemeKeys,
     required String customPrompt,
     required bool isUpdate,
+    required bool onlyUnused,
   }) async {
     if (_user == null) return;
     setState(() => _generatingChapter = chapterNumber);
@@ -460,15 +696,21 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
       );
       final fetch = await _fetchElements(
         effectiveKeys: effectiveKeys,
-        onlyNew: isUpdate,
+        includeUsedForInspiration: !onlyUnused,
       );
-      if (fetch.elements.isEmpty && customPrompt.trim().isEmpty && !isUpdate) {
+
+      final hasNew = fetch.newElements.isNotEmpty;
+      final hasUsed = fetch.usedElements.isNotEmpty;
+
+      if (!hasNew && !hasUsed && customPrompt.trim().isEmpty) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                AppLocalizations.of(context)?.addContentBeforeGenerating ??
-                    'Ajoutez d\'abord des journées ou souvenirs (ou une consigne) avant de générer ce chapitre.',
+                onlyUnused
+                    ? 'Aucune nouvelle journée ou souvenir non utilisé. Décochez "Uniquement les récits non utilisés" ou ajoutez une consigne.'
+                    : (AppLocalizations.of(context)?.addContentBeforeGenerating ??
+                        'Ajoutez d\'abord des journées ou souvenirs (ou une consigne) avant de générer ce chapitre.'),
               ),
               backgroundColor: Colors.orange,
             ),
@@ -477,75 +719,125 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
         return;
       }
 
-      final formatted = _formatElementsForPrompt(fetch.elements);
-      final existing = isUpdate ? (_chaptersData[chapterNumber]?['content']) : null;
-      final previousContent = _chaptersData[chapterNumber - 1]?['content'] as String? ?? '';
+      final formattedNew = _formatElementsForPrompt(fetch.newElements);
+      final formattedUsed = _formatElementsForPrompt(fetch.usedElements);
+      final existing =
+          isUpdate ? (_chaptersData[chapterNumber]?['content'] as String?) : null;
+      final previousContent =
+          _chaptersData[chapterNumber - 1]?['content'] as String? ?? '';
       final maxPromptChars = _isVip ? 60000 : 22000;
 
-      String buildPrompt(String prev, String elem, String? ex) => '''
+      String buildPrompt(
+        String prev,
+        String newElem,
+        String usedElem,
+        String? ex,
+      ) => '''
 Tu es un écrivain biographe talentueux de langue maternelle FRANÇAISE.
-Rédige le **Chapitre $chapterNumber** de mon autobiographie en français, à la première personne ("je"), en texte narratif pur (sans balises, sans titre).
+Rédige le Chapitre $chapterNumber de mon autobiographie en français, à la première personne ("je"), en prose narrative fluide et naturelle.
 
-**Éléments de vie à intégrer :**
-$elem
+RÈGLES STRICTES :
+- N'utilise JAMAIS de crochets [...] ni de balises markdown, ni de titre de chapitre, ni de dates entre crochets.
+- Ne répète JAMAIS deux fois la même phrase, la même anecdote ou la même idée.
+- Si une version actuelle est fournie : intègre les nouveaux événements aux endroits les plus cohérents (début, milieu ou fin), supprime les redondances, améliore les transitions, et préserve exactement les balises [IMAGE:https://...] si elles existent.
+- N'invente pas de faits majeurs absents des récits.
 
-**Contexte du chapitre précédent (Chapitre ${chapterNumber - 1}) :**
+${newElem.isNotEmpty ? "NOUVEAUX ÉLÉMENTS DE VIE À INTÉGRER :\n$newElem\n" : ""}
+${usedElem.isNotEmpty ? "ÉLÉMENTS DÉJÀ UTILISÉS (pour contexte et inspiration uniquement, ne pas dupliquer) :\n$usedElem\n" : ""}
+CONTEXTE DU CHAPITRE PRÉCÉDENT (Chapitre ${chapterNumber - 1}) :
 ${prev.isEmpty ? "Premier chapitre." : prev}
-${ex != null ? "\n**Version actuelle à enrichir :**\n$ex" : ""}
-${customPrompt.isNotEmpty ? "\n**Consigne spécifique :**\n$customPrompt" : ""}
+${ex != null && ex.isNotEmpty ? "\nVERSION ACTUELLE DU CHAPITRE À RÉVISER ET ENRICHIR :\n$ex" : ""}
+${customPrompt.isNotEmpty ? "\nCONSIGNE SPÉCIFIQUE :\n$customPrompt" : ""}
 ''';
 
-      String safePrev = previousContent.length > 6000 ? previousContent.substring(previousContent.length - 6000) : previousContent;
-      String safeElem = formatted;
-      String prompt = buildPrompt(safePrev, safeElem, existing as String?);
+      String safePrev =
+          previousContent.length > 6000
+              ? previousContent.substring(previousContent.length - 6000)
+              : previousContent;
+      String safeNew = formattedNew;
+      String safeUsed = formattedUsed;
+      String prompt = buildPrompt(safePrev, safeNew, safeUsed, existing);
+
+      if (prompt.length > maxPromptChars) {
+        safeUsed = '';
+        prompt = buildPrompt(safePrev, safeNew, safeUsed, existing);
+      }
       if (prompt.length > maxPromptChars) {
         final excess = prompt.length - maxPromptChars;
-        if (safeElem.length > excess + 500) {
-          safeElem = safeElem.substring(0, safeElem.length - excess - 100);
+        if (safeNew.length > excess + 500) {
+          safeNew = safeNew.substring(0, safeNew.length - excess - 100);
         } else {
           safePrev = '';
         }
-        prompt = buildPrompt(safePrev, safeElem, existing);
+        prompt = buildPrompt(safePrev, safeNew, safeUsed, existing);
       }
 
-      final result = await AiService.generateCompletion(
+      final rawResult = await AiService.generateCompletion(
         actionType: 'autobiographie',
-        maxTokens: 2500,
-        messages: [{'role': 'user', 'content': prompt}],
+        maxTokens: 2800,
+        deferCooldown: isUpdate,
+        messages: [
+          {'role': 'user', 'content': prompt},
+        ],
       );
 
-      if (result.trim().isEmpty) {
+      final cleaned = _deduplicateInternal(_sanitizeAiText(rawResult));
+      if (cleaned.isEmpty) {
         throw Exception(
           mounted
-              ? (AppLocalizations.of(context)?.aiEmptyResponse ?? "La réponse générée par l'IA est vide.")
+              ? (AppLocalizations.of(context)?.aiEmptyResponse ??
+                  "La réponse générée par l'IA est vide.")
               : "La réponse générée par l'IA est vide.",
         );
       }
 
-      await _db.collection('users').doc(_user!.uid).collection('chapters').doc('chapter_$chapterNumber').set({
-        'number': chapterNumber,
-        'content': result.trim(),
-        'themesUsed': effectiveKeys?.toList() ?? ['all'],
-        'lastUpdated': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-
-      // Découpe par paquets de 450 opérations (limite Firestore = 500 par batch)
-      for (var i = 0; i < fetch.refs.length; i += 450) {
-        final chunk = fetch.refs.skip(i).take(450);
-        final batch = _db.batch();
-        for (final ref in chunk) {
-          batch.update(ref, {'lastAnalyzedAutobiographie': Timestamp.now()});
+      // Si le chapitre existe déjà : afficher le Diff pour validation avant d'écraser !
+      if (isUpdate && existing != null && existing.trim().isNotEmpty) {
+        // S'assurer qu'aucune balise [IMAGE:...] existante n'a été perdue
+        var finalContent = cleaned;
+        for (final match in _kImageTagRegex.allMatches(existing)) {
+          final imgTag = match.group(0)!;
+          if (!finalContent.contains(imgTag)) {
+            finalContent = '$finalContent\n\n$imgTag';
+          }
         }
-        await batch.commit();
+
+        if (mounted) {
+          setState(() {
+            _pendingDiffs[chapterNumber] = _ChapterDiff(
+              originalContent: existing,
+              newContent: finalContent,
+              usedRefs: fetch.newRefs,
+              themesUsed: effectiveKeys?.toList() ?? ['all'],
+            );
+          });
+        }
+        return;
       }
 
+      // Création d'un tout nouveau chapitre : sauvegarde directe
+      await _db
+          .collection('users')
+          .doc(_user!.uid)
+          .collection('chapters')
+          .doc('chapter_$chapterNumber')
+          .set({
+            'number': chapterNumber,
+            'content': cleaned,
+            'themesUsed': effectiveKeys?.toList() ?? ['all'],
+            'lastUpdated': FieldValue.serverTimestamp(),
+          }, SetOptions(merge: true));
+
+      await _markRefsAsAnalyzed(fetch.newRefs);
       if (!_isVip) await _loadVipData();
       await Future.wait([_loadChapters(), _checkThemesForUpdates()]);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${AppLocalizations.of(context)?.chapterTitle ?? 'Chapitre'} $chapterNumber ${AppLocalizations.of(context)?.chapterGeneratedSuccess ?? 'rédigé avec succès !'}'),
+            content: Text(
+              '${AppLocalizations.of(context)?.chapterTitle ?? 'Chapitre'} $chapterNumber ${AppLocalizations.of(context)?.chapterGeneratedSuccess ?? 'rédigé avec succès !'}',
+            ),
             backgroundColor: Colors.green,
           ),
         );
@@ -553,7 +845,10 @@ ${customPrompt.isNotEmpty ? "\n**Consigne spécifique :**\n$customPrompt" : ""}
     } catch (e) {
       debugPrint('[AUTOBIO] Erreur génération : $e');
       if (mounted) {
-        final errText = e.toString().replaceAll('Exception: ', '').replaceAll('FirebaseFunctionsException: ', '');
+        final errText = e
+            .toString()
+            .replaceAll('Exception: ', '')
+            .replaceAll('FirebaseFunctionsException: ', '');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Erreur IA : $errText'),
@@ -567,103 +862,300 @@ ${customPrompt.isNotEmpty ? "\n**Consigne spécifique :**\n$customPrompt" : ""}
     }
   }
 
+  /// Complétion intelligente : l'IA choisit les emplacements les plus cohérents
+  /// (début, milieu ou fin), peut supprimer des passages redondants, reformuler des
+  /// paragraphes pour les transitions, et ne duplique jamais le texte existant.
   Future<void> _completeChapter({
     required int chapterNumber,
     required _ContentMode mode,
     required Set<String> sousThemeKeys,
     required String customPrompt,
+    required bool onlyUnused,
   }) async {
     if (_user == null) return;
     setState(() => _completingChapter = chapterNumber);
 
     try {
-      final existingContent = _chaptersData[chapterNumber]?['content'] as String? ?? '';
+      final existingContent =
+          _chaptersData[chapterNumber]?['content'] as String? ?? '';
       final effectiveKeys = await _resolveEffectiveKeys(
         mode: mode,
         sousThemeKeys: sousThemeKeys,
         customPrompt: customPrompt,
       );
-      final fetch = await _fetchElements(effectiveKeys: effectiveKeys, onlyNew: false);
-      final formatted = _formatElementsForPrompt(fetch.elements);
+      final fetch = await _fetchElements(
+        effectiveKeys: effectiveKeys,
+        includeUsedForInspiration: !onlyUnused,
+      );
+
+      if (fetch.newElements.isEmpty &&
+          fetch.usedElements.isEmpty &&
+          customPrompt.trim().isEmpty) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                onlyUnused
+                    ? 'Aucune nouvelle journée ou souvenir non utilisé pour compléter ce chapitre. Décochez "Uniquement les récits non utilisés" pour vous inspirer d\'anciens récits, ou écrivez une consigne.'
+                    : 'Aucun contenu disponible pour compléter ce chapitre.',
+              ),
+              backgroundColor: Colors.orange,
+            ),
+          );
+        }
+        return;
+      }
+
+      final paragraphs = _splitChapterParagraphs(existingContent);
+      final numberedChapter = StringBuffer();
+      for (var i = 0; i < paragraphs.length; i++) {
+        final p = paragraphs[i];
+        if (_kImageTagRegex.hasMatch(p)) {
+          numberedChapter.writeln('P$i (IMAGE - NE PAS TOUCHER): $p');
+        } else {
+          numberedChapter.writeln('P$i: $p');
+        }
+      }
+
+      final formattedNew = _formatElementsForPrompt(fetch.newElements);
+      final formattedUsed = _formatElementsForPrompt(fetch.usedElements);
 
       final prompt = '''
-Tu es un écrivain biographe.
-Voici le Chapitre $chapterNumber actuel :
+Tu es un écrivain biographe éditeur expert en FRANÇAIS (première personne "je").
+Voici les paragraphes numérotés (P0 à P${paragraphs.isEmpty ? 0 : paragraphs.length - 1}) du Chapitre $chapterNumber actuel :
 """
-$existingContent
+${numberedChapter.toString().trim()}
 """
 
-**MISSION :** Écris un ajout de 2 à 5 paragraphes en FRANÇAIS, à la première personne ("je") pour enrichir le chapitre.
-${formatted.isNotEmpty ? "Éléments à intégrer :\n$formatted" : ""}
-${customPrompt.isNotEmpty ? "Consigne : $customPrompt" : ""}
+${formattedNew.isNotEmpty ? "NOUVEAUX ÉLÉMENTS NON ENCORE UTILISÉS À INTÉGRER :\n$formattedNew\n" : ""}
+${formattedUsed.isNotEmpty ? "ANCIENS ÉLÉMENTS (uniquement pour inspiration/contexte — ne répète JAMAIS ce qui est déjà écrit dans le chapitre) :\n$formattedUsed\n" : ""}
+${customPrompt.isNotEmpty ? "CONSIGNE DE L'AUTEUR :\n$customPrompt\n" : ""}
 
-RÉPONDS STRICTEMENT AVEC CE FORMAT EXACT :
-[ANCRAGE]
-Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels insérer le texte (ou "FIN" pour la fin).
-[NOUVEAU_TEXTE]
-(Rédige ton nouveau texte ici).
+MISSION :
+Améliore et complète ce chapitre de façon chirurgicale et parfaitement cohérente :
+1. Choisis L'ENDROIT LE PLUS COHÉRENT (chronologiquement ou thématiquement : début, milieu ou fin — PAS automatiquement à la fin) pour chaque ajout.
+2. Tu PEUX et DOIS :
+   - "insert_before" (insérer un nouveau paragraphe AVANT P{index}),
+   - "insert_after" (insérer un nouveau paragraphe APRÈS P{index}),
+   - "replace" (réécrire/enrichir le paragraphe P{index} pour intégrer un détail ou corriger une redondance/transition),
+   - "delete" (supprimer le paragraphe P{index} s'il est redondant, contradictoire ou demandé par la consigne).
+3. RÈGLES ABSOLUES :
+   - Ne répète JAMAIS une phrase, un événement ou une idée déjà présente dans le chapitre.
+   - Ne modifie et ne supprime JAMAIS un paragraphe marqué IMAGE.
+   - N'écris JAMAIS de crochets [...], de balises, de titres ou de numéros P0/P1 dans le champ "text".
+   - Rédige en français fluide à la première personne ("je").
+
+RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
+{
+  "operations": [
+    {"type": "insert_after", "paragraphIndex": 0, "text": "..."},
+    {"type": "replace", "paragraphIndex": 2, "text": "..."},
+    {"type": "delete", "paragraphIndex": 3}
+  ]
+}
 ''';
 
-      final raw = (await AiService.generateCompletion(
-        actionType: 'autobiographie',
-        maxTokens: 2000,
-        deferCooldown: true,
-        messages: [{'role': 'user', 'content': prompt}],
-      )).trim();
+      final raw =
+          (await AiService.generateCompletion(
+            actionType: 'autobiographie',
+            maxTokens: 2500,
+            temperature: 0.45,
+            deferCooldown: true,
+            messages: [
+              {
+                'role': 'system',
+                'content':
+                    'Tu es un éditeur littéraire biographe. Tu réponds UNIQUEMENT avec du JSON valide respectant le schéma {"operations": [...]}. Aucun texte avant ou après le JSON.',
+              },
+              {'role': 'user', 'content': prompt},
+            ],
+          )).trim();
 
       if (raw.isEmpty) {
         throw Exception("Réponse vide de l'IA.");
       }
 
-      String anchor = "FIN";
-      String newText = raw;
+      final existingNormSentences =
+          paragraphs
+              .where((p) => !_kImageTagRegex.hasMatch(p))
+              .expand(_splitSentences)
+              .map(_normalizeForCompare)
+              .where((s) => s.length >= 18)
+              .toList();
 
-      if (raw.contains('[ANCRAGE]') && raw.contains('[NOUVEAU_TEXTE]')) {
-        anchor = raw.substring(raw.indexOf('[ANCRAGE]') + 9, raw.indexOf('[NOUVEAU_TEXTE]')).replaceAll('\n', ' ').trim();
-        newText = raw.substring(raw.indexOf('[NOUVEAU_TEXTE]') + 15).trim();
-      }
+      String newContent = '';
+      Map<String, dynamic>? parsedJson;
 
-      // Algorithme Fuzzy Match tolérant
-      int findInsertionIndex(String text, String searchAnchor) {
-        if (searchAnchor == 'FIN') return text.length;
-        String clean = searchAnchor.trim();
-        if (text.contains(clean)) return text.indexOf(clean) + clean.length;
-
-        List<String> words = clean.split(RegExp(r'\s+'));
-        for (int i = 0; i <= words.length - 3; i++) {
-          String sub = words.sublist(i).join(' ');
-          if (text.contains(sub)) return text.indexOf(sub) + sub.length;
-          String lower = sub[0].toLowerCase() + sub.substring(1);
-          if (text.contains(lower)) return text.indexOf(lower) + lower.length;
+      try {
+        final cleanedRaw = raw
+            .replaceAll(RegExp(r'<think>[\s\S]*?<\/think>', dotAll: true), '')
+            .replaceAll(RegExp(r'^```(?:json)?\s*', multiLine: true), '')
+            .replaceAll(RegExp(r'\s*```$', multiLine: true), '')
+            .trim();
+        final match = RegExp(r'\{[\s\S]*\}', dotAll: true).firstMatch(cleanedRaw);
+        if (match != null) {
+          parsedJson = jsonDecode(match.group(0)!) as Map<String, dynamic>;
         }
-        return -1;
+      } catch (e) {
+        debugPrint('[AUTOBIO] Parse JSON _completeChapter fallback: $e');
       }
 
-      int insertPos = findInsertionIndex(existingContent, anchor);
-      String newContent;
+      if (parsedJson != null && parsedJson['operations'] is List) {
+        final ops = parsedJson['operations'] as List;
+        final before = <int, List<String>>{};
+        final after = <int, List<String>>{};
+        final replacements = <int, String>{};
+        final deleted = <int>{};
+        final appendEnd = <String>[];
 
-      if (insertPos == -1 || insertPos >= existingContent.length) {
-        insertPos = existingContent.length;
-        newContent = existingContent.isEmpty ? newText : '$existingContent\n\n$newText';
+        for (final op in ops) {
+          if (op is! Map) continue;
+          final type = (op['type']?.toString() ?? '').trim().toLowerCase();
+          final idxRaw = op['paragraphIndex'];
+          final int idx =
+              idxRaw is int
+                  ? idxRaw
+                  : int.tryParse(idxRaw?.toString() ?? '') ?? paragraphs.length;
+          final rawText = op['text']?.toString() ?? '';
+          final cleanedOpText = _sanitizeAiText(rawText);
+
+          final bool isValidIndex = idx >= 0 && idx < paragraphs.length;
+          final bool isImageParagraph =
+              isValidIndex && _kImageTagRegex.hasMatch(paragraphs[idx]);
+
+          switch (type) {
+            case 'delete':
+              if (isValidIndex && !isImageParagraph) {
+                deleted.add(idx);
+              }
+              break;
+
+            case 'replace':
+              if (isValidIndex && !isImageParagraph && cleanedOpText.isNotEmpty) {
+                // Pour un replace, on dédoublonne contre les AUTRES paragraphes (pas contre le paragraphe lui-même)
+                final otherNormSentences = <String>[];
+                for (var j = 0; j < paragraphs.length; j++) {
+                  if (j == idx || _kImageTagRegex.hasMatch(paragraphs[j])) {
+                    continue;
+                  }
+                  otherNormSentences.addAll(
+                    _splitSentences(paragraphs[j])
+                        .map(_normalizeForCompare)
+                        .where((s) => s.length >= 18),
+                  );
+                }
+                final deduped = _deduplicateAgainstExisting(
+                  cleanedOpText,
+                  otherNormSentences,
+                );
+                if (deduped.isNotEmpty) {
+                  replacements[idx] = deduped;
+                }
+              }
+              break;
+
+            case 'insert_before':
+              if (cleanedOpText.isNotEmpty) {
+                final deduped = _deduplicateAgainstExisting(
+                  cleanedOpText,
+                  existingNormSentences,
+                );
+                if (deduped.isNotEmpty) {
+                  if (isValidIndex) {
+                    before.putIfAbsent(idx, () => []).add(deduped);
+                  } else {
+                    appendEnd.add(deduped);
+                  }
+                  existingNormSentences.addAll(
+                    _splitSentences(deduped)
+                        .map(_normalizeForCompare)
+                        .where((s) => s.length >= 18),
+                  );
+                }
+              }
+              break;
+
+            case 'insert_after':
+            case 'append':
+              if (cleanedOpText.isNotEmpty) {
+                final deduped = _deduplicateAgainstExisting(
+                  cleanedOpText,
+                  existingNormSentences,
+                );
+                if (deduped.isNotEmpty) {
+                  if (type == 'insert_after' && isValidIndex) {
+                    after.putIfAbsent(idx, () => []).add(deduped);
+                  } else {
+                    appendEnd.add(deduped);
+                  }
+                  existingNormSentences.addAll(
+                    _splitSentences(deduped)
+                        .map(_normalizeForCompare)
+                        .where((s) => s.length >= 18),
+                  );
+                }
+              }
+              break;
+          }
+        }
+
+        final rebuilt = <String>[];
+        for (var i = 0; i < paragraphs.length; i++) {
+          if (before.containsKey(i)) {
+            rebuilt.addAll(before[i]!);
+          }
+          if (!deleted.contains(i)) {
+            rebuilt.add(replacements[i] ?? paragraphs[i]);
+          }
+          if (after.containsKey(i)) {
+            rebuilt.addAll(after[i]!);
+          }
+        }
+        rebuilt.addAll(appendEnd);
+
+        newContent = rebuilt.join('\n\n').trim();
       } else {
-        final before = existingContent.substring(0, insertPos).trimRight();
-        final after = existingContent.substring(insertPos).trimLeft();
-        newContent = '$before\n\n$newText\n\n$after';
+        // Fallback si l'IA n'a pas renvoyé du JSON valide
+        final fallbackClean = _deduplicateAgainstExisting(
+          _sanitizeAiText(raw),
+          existingNormSentences,
+        );
+        newContent =
+            fallbackClean.isEmpty
+                ? existingContent
+                : (existingContent.trim().isEmpty
+                    ? fallbackClean
+                    : '${existingContent.trim()}\n\n$fallbackClean');
+      }
+
+      if (newContent.trim() == existingContent.trim()) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Aucune nouvelle modification pertinente détectée (ces éléments semblent déjà présents dans le chapitre).',
+              ),
+              backgroundColor: Colors.orange,
+            ),
+          );
+        }
+        return;
       }
 
       setState(() {
         _pendingDiffs[chapterNumber] = _ChapterDiff(
           originalContent: existingContent,
           newContent: newContent,
-          insertOffset: insertPos,
-          insertedText: newText,
-          usedRefs: fetch.refs,
+          usedRefs: fetch.newRefs,
         );
       });
     } catch (e) {
       debugPrint('[AUTOBIO] Erreur complétion : $e');
       if (mounted) {
-        final errText = e.toString().replaceAll('Exception: ', '').replaceAll('FirebaseFunctionsException: ', '');
+        final errText = e
+            .toString()
+            .replaceAll('Exception: ', '')
+            .replaceAll('FirebaseFunctionsException: ', '');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Erreur IA : $errText'),
@@ -683,12 +1175,14 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
     required _ContentMode mode,
     required Set<String> sousThemeKeys,
     required String customPrompt,
+    required bool onlyUnused,
   }) async {
     if (_user == null || _rewritingChapter != null) return;
     setState(() => _rewritingChapter = chapterNumber);
 
     try {
-      final existingContent = _chaptersData[chapterNumber]?['content'] as String? ?? '';
+      final existingContent =
+          _chaptersData[chapterNumber]?['content'] as String? ?? '';
       final rawIdx = existingContent.indexOf(selectedText);
       if (rawIdx == -1) return;
 
@@ -697,46 +1191,75 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
         sousThemeKeys: sousThemeKeys,
         customPrompt: customPrompt,
       );
-      final fetch = await _fetchElements(effectiveKeys: effectiveKeys, onlyNew: false);
-      final elemCtx = fetch.elements.isNotEmpty ? '\nÉléments : ${_formatElementsForPrompt(fetch.elements)}' : '';
+      final fetch = await _fetchElements(
+        effectiveKeys: effectiveKeys,
+        includeUsedForInspiration: !onlyUnused,
+      );
+      final allElems = [...fetch.newElements, ...fetch.usedElements];
+      final elemCtx =
+          allElems.isNotEmpty
+              ? '\nÉléments de contexte :\n${_formatElementsForPrompt(allElems)}'
+              : '';
 
-      final ctxStart = (rawIdx - 300).clamp(0, existingContent.length);
-      final ctxEnd = (rawIdx + selectedText.length + 300).clamp(0, existingContent.length);
+      final ctxStart = (rawIdx - 350).clamp(0, existingContent.length);
+      final ctxEnd = (rawIdx + selectedText.length + 350).clamp(
+        0,
+        existingContent.length,
+      );
       final ctxBefore = existingContent.substring(ctxStart, rawIdx).trim();
-      final ctxAfter = existingContent.substring(rawIdx + selectedText.length, ctxEnd).trim();
+      final ctxAfter =
+          existingContent.substring(rawIdx + selectedText.length, ctxEnd).trim();
 
-      final systemMsg = 'Tu es un écrivain biographe. Réécris et enrichis UNIQUEMENT le passage indiqué à la 1ère personne ("je") en français. Texte pur. Propose obligatoirement une formulation nouvelle et distincte.';
-      final userMsg = 'Réécris et enrichis ce passage :\n"$selectedText"\n\nContexte avant :\n$ctxBefore\n\nContexte après :\n$ctxAfter\n${customPrompt.isNotEmpty ? "Consigne : $customPrompt" : ""}$elemCtx';
+      const systemMsg =
+          'Tu es un écrivain biographe. Réécris et améliore UNIQUEMENT le passage indiqué à la 1ère personne ("je") en français. Texte narratif pur, SANS crochets [...], SANS guillemets autour de la réponse, et SANS répéter les phrases du contexte avant ou après.';
+      final userMsg =
+          'Réécris ce passage de manière fluide et cohérente :\n"$selectedText"\n\nContexte avant (ne pas répéter) :\n$ctxBefore\n\nContexte après (ne pas répéter) :\n$ctxAfter\n${customPrompt.isNotEmpty ? "Consigne : $customPrompt" : ""}$elemCtx';
 
-      final replacement = (await AiService.generateCompletion(
-        actionType: 'autobiographie',
-        maxTokens: 1500,
-        temperature: 0.7,
-        deferCooldown: true,
-        messages: [
-          {'role': 'system', 'content': systemMsg},
-          {'role': 'user', 'content': userMsg},
-        ],
-      )).trim();
+      final rawReplacement =
+          (await AiService.generateCompletion(
+            actionType: 'autobiographie',
+            maxTokens: 1500,
+            temperature: 0.65,
+            deferCooldown: true,
+            messages: [
+              {'role': 'system', 'content': systemMsg},
+              {'role': 'user', 'content': userMsg},
+            ],
+          )).trim();
+
+      var replacement = _sanitizeAiText(rawReplacement)
+          .replaceAll(RegExp(r'^["«]\s*|\s*["»]$'), '')
+          .trim();
+
+      // Dédoublonner par rapport au contexte avant/après
+      final neighborSentences = [
+        ..._splitSentences(ctxBefore),
+        ..._splitSentences(ctxAfter),
+      ].map(_normalizeForCompare).where((s) => s.length >= 18).toList();
+      replacement = _deduplicateAgainstExisting(replacement, neighborSentences);
 
       if (replacement.isEmpty) throw Exception("Réponse vide de l'IA.");
 
-      final newContent = existingContent.substring(0, rawIdx) + replacement + existingContent.substring(rawIdx + selectedText.length);
+      final newContent =
+          existingContent.substring(0, rawIdx) +
+          replacement +
+          existingContent.substring(rawIdx + selectedText.length);
 
       setState(() {
         _pendingDiffs[chapterNumber] = _ChapterDiff(
           originalContent: existingContent,
           newContent: newContent,
-          replacedText: selectedText,
-          replacementText: replacement,
-          usedRefs: fetch.refs,
+          usedRefs: fetch.newRefs,
         );
         _selectedTextByChapter.remove(chapterNumber);
       });
     } catch (e) {
       debugPrint('[AUTOBIO] Erreur réécriture : $e');
       if (mounted) {
-        final errText = e.toString().replaceAll('Exception: ', '').replaceAll('FirebaseFunctionsException: ', '');
+        final errText = e
+            .toString()
+            .replaceAll('Exception: ', '')
+            .replaceAll('FirebaseFunctionsException: ', '');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Erreur IA : $errText'),
@@ -750,29 +1273,45 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
     }
   }
 
+  Future<void> _markRefsAsAnalyzed(List<DocumentReference> refs) async {
+    if (refs.isEmpty) return;
+    final uniqueRefs = {for (final r in refs) r.path: r}.values.toList();
+    for (var i = 0; i < uniqueRefs.length; i += 450) {
+      final chunk = uniqueRefs.skip(i).take(450);
+      final batch = _db.batch();
+      for (final ref in chunk) {
+        batch.set(
+          ref,
+          {'lastAnalyzedAutobiographie': Timestamp.now()},
+          SetOptions(merge: true),
+        );
+      }
+      await batch.commit();
+    }
+  }
+
   Future<void> _acceptDiff(int chapterNumber) async {
     final diff = _pendingDiffs[chapterNumber];
     if (diff == null || _user == null) return;
     try {
+      final updatePayload = <String, dynamic>{
+        'number': chapterNumber,
+        'content': diff.newContent,
+        'lastUpdated': FieldValue.serverTimestamp(),
+      };
+      if (diff.themesUsed != null) {
+        updatePayload['themesUsed'] = diff.themesUsed;
+      }
+
       await _db
           .collection('users')
           .doc(_user!.uid)
           .collection('chapters')
           .doc('chapter_$chapterNumber')
-          .set({
-            'content': diff.newContent,
-            'lastUpdated': FieldValue.serverTimestamp(),
-          }, SetOptions(merge: true));
+          .set(updatePayload, SetOptions(merge: true));
 
       if (diff.usedRefs.isNotEmpty) {
-        for (var i = 0; i < diff.usedRefs.length; i += 450) {
-          final chunk = diff.usedRefs.skip(i).take(450);
-          final batch = _db.batch();
-          for (final ref in chunk) {
-            batch.update(ref, {'lastAnalyzedAutobiographie': Timestamp.now()});
-          }
-          await batch.commit();
-        }
+        await _markRefsAsAnalyzed(diff.usedRefs);
         await _checkThemesForUpdates();
       }
 
@@ -785,13 +1324,18 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
         setState(() {
           _chaptersData[chapterNumber] = {
             ...(_chaptersData[chapterNumber] ?? {}),
+            'number': chapterNumber,
             'content': diff.newContent,
+            if (diff.themesUsed != null) 'themesUsed': diff.themesUsed,
           };
           _pendingDiffs.remove(chapterNumber);
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(AppLocalizations.of(context)?.diffAcceptedSuccess ?? 'Modification acceptée !'),
+            content: Text(
+              AppLocalizations.of(context)?.diffAcceptedSuccess ??
+                  'Modification acceptée !',
+            ),
             backgroundColor: Colors.green,
           ),
         );
@@ -809,47 +1353,141 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
     setState(() => _pendingDiffs.remove(chapterNumber));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(AppLocalizations.of(context)?.cancel ?? 'Modification annulée.'),
+        content: Text(
+          AppLocalizations.of(context)?.cancel ?? 'Modification annulée.',
+        ),
         backgroundColor: Colors.orange,
       ),
     );
   }
 
+  // --- MOTEUR DE DIFF LCS (PARAGRAPHES + PHRASES) ---
+
+  List<_DiffSegment> _computeLcsDiff(List<String> oldList, List<String> newList) {
+    final m = oldList.length;
+    final n = newList.length;
+    final dp = List.generate(m + 1, (_) => List<int>.filled(n + 1, 0));
+
+    for (var i = m - 1; i >= 0; i--) {
+      for (var j = n - 1; j >= 0; j--) {
+        if (oldList[i] == newList[j]) {
+          dp[i][j] = dp[i + 1][j + 1] + 1;
+        } else {
+          dp[i][j] = dp[i + 1][j] >= dp[i][j + 1] ? dp[i + 1][j] : dp[i][j + 1];
+        }
+      }
+    }
+
+    final result = <_DiffSegment>[];
+    var i = 0;
+    var j = 0;
+    while (i < m && j < n) {
+      if (oldList[i] == newList[j]) {
+        result.add(_DiffSegment(oldList[i], _DiffKind.unchanged));
+        i++;
+        j++;
+      } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+        result.add(_DiffSegment(oldList[i], _DiffKind.deleted));
+        i++;
+      } else {
+        result.add(_DiffSegment(newList[j], _DiffKind.added));
+        j++;
+      }
+    }
+    while (i < m) {
+      result.add(_DiffSegment(oldList[i++], _DiffKind.deleted));
+    }
+    while (j < n) {
+      result.add(_DiffSegment(newList[j++], _DiffKind.added));
+    }
+    return result;
+  }
+
+  List<_DiffSegment> _buildChapterDiffSegments(
+    String original,
+    String revised,
+  ) {
+    final oldParas = _splitChapterParagraphs(original);
+    final newParas = _splitChapterParagraphs(revised);
+    final paraDiff = _computeLcsDiff(oldParas, newParas);
+
+    final segments = <_DiffSegment>[];
+    var idx = 0;
+    while (idx < paraDiff.length) {
+      final current = paraDiff[idx];
+
+      // Si un paragraphe supprimé est immédiatement suivi d'un paragraphe ajouté,
+      // on fait un sous-diff au niveau des phrases pour un rendu ultra précis.
+      if (current.kind == _DiffKind.deleted &&
+          idx + 1 < paraDiff.length &&
+          paraDiff[idx + 1].kind == _DiffKind.added &&
+          !_kImageTagRegex.hasMatch(current.text) &&
+          !_kImageTagRegex.hasMatch(paraDiff[idx + 1].text)) {
+        final next = paraDiff[idx + 1];
+        final oldSents = _splitSentences(current.text);
+        final newSents = _splitSentences(next.text);
+        final sentDiff = _computeLcsDiff(oldSents, newSents);
+
+        for (var k = 0; k < sentDiff.length; k++) {
+          final seg = sentDiff[k];
+          final suffix = k < sentDiff.length - 1 ? ' ' : '\n\n';
+          segments.add(_DiffSegment('${seg.text}$suffix', seg.kind));
+        }
+        idx += 2;
+      } else {
+        segments.add(_DiffSegment('${current.text}\n\n', current.kind));
+        idx++;
+      }
+    }
+    return segments;
+  }
+
   void _openThemeDialog(int chapterNumber, {String? selectedText}) {
     if (!_canUpdate) {
-      final daysLeft = _lastAutobioUpdate != null
-          ? _kNonVipAutobiographyCooldownDays - DateTime.now().difference(_lastAutobioUpdate!).inDays
-          : _kNonVipAutobiographyCooldownDays;
+      final daysLeft =
+          _lastAutobioUpdate != null
+              ? _kNonVipAutobiographyCooldownDays -
+                  DateTime.now().difference(_lastAutobioUpdate!).inDays
+              : _kNonVipAutobiographyCooldownDays;
       showDialog(
         context: context,
-        builder: (ctx) => AlertDialog(
-          title: Row(
-            children: [
-              const Icon(Icons.timer, color: Colors.orange),
-              const SizedBox(width: 8),
-              Text(AppLocalizations.of(context)?.cooldownInProgress ?? "Période d'attente en cours"),
-            ],
-          ),
-          content: Text(
-            "${AppLocalizations.of(context)?.cooldownExplanation ?? 'Veuillez patienter avant une nouvelle génération.'}\n\n$daysLeft j",
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(AppLocalizations.of(context)?.cancel ?? "Attendre"),
+        builder:
+            (ctx) => AlertDialog(
+              title: Row(
+                children: [
+                  const Icon(Icons.timer, color: Colors.orange),
+                  const SizedBox(width: 8),
+                  Text(
+                    AppLocalizations.of(context)?.cooldownInProgress ??
+                        "Période d'attente en cours",
+                  ),
+                ],
+              ),
+              content: Text(
+                "${AppLocalizations.of(context)?.cooldownExplanation ?? 'Veuillez patienter avant une nouvelle génération.'}\n\n$daysLeft j",
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: Text(
+                    AppLocalizations.of(context)?.cancel ?? "Attendre",
+                  ),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    showVipPromotionPopup(
+                      context,
+                      AppLocalizations.of(context)?.unlimitedAutobiography ??
+                          "Autobiographie illimitée",
+                    );
+                  },
+                  child: Text(
+                    AppLocalizations.of(context)?.becomeVip ?? "Devenir VIP",
+                  ),
+                ),
+              ],
             ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(ctx);
-                showVipPromotionPopup(
-                  context,
-                  AppLocalizations.of(context)?.unlimitedAutobiography ?? "Autobiographie illimitée",
-                );
-              },
-              child: Text(AppLocalizations.of(context)?.becomeVip ?? "Devenir VIP"),
-            ),
-          ],
-        ),
       );
       return;
     }
@@ -873,23 +1511,27 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
                   required sousThemeKeys,
                   required customPrompt,
                   required isUpdate,
+                  required onlyUnused,
                 }) => _generateChapter(
                   chapterNumber: chapterNumber,
                   mode: mode,
                   sousThemeKeys: sousThemeKeys,
                   customPrompt: customPrompt,
                   isUpdate: isUpdate,
+                  onlyUnused: onlyUnused,
                 ),
             onComplete:
                 ({
                   required mode,
                   required sousThemeKeys,
                   required customPrompt,
+                  required onlyUnused,
                 }) => _completeChapter(
                   chapterNumber: chapterNumber,
                   mode: mode,
                   sousThemeKeys: sousThemeKeys,
                   customPrompt: customPrompt,
+                  onlyUnused: onlyUnused,
                 ),
             onRewrite:
                 ({
@@ -897,12 +1539,14 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
                   required mode,
                   required sousThemeKeys,
                   required customPrompt,
+                  required onlyUnused,
                 }) => _rewriteSelection(
                   chapterNumber: chapterNumber,
                   selectedText: selectedText,
                   mode: mode,
                   sousThemeKeys: sousThemeKeys,
                   customPrompt: customPrompt,
+                  onlyUnused: onlyUnused,
                 ),
           ),
     );
@@ -914,34 +1558,35 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
     final picker = ImagePicker();
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.photo_library),
-              title: const Text('Galerie'),
-              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+      builder:
+          (ctx) => SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.photo_library),
+                  title: const Text('Galerie'),
+                  onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.camera_alt),
+                  title: const Text('Appareil photo'),
+                  onTap: () => Navigator.pop(ctx, ImageSource.camera),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.cloud),
+                  title: Text(
+                    AppLocalizations.of(context)?.fromMyPostsOption ??
+                        'Depuis mes publications (souvenirs/journées)',
+                  ),
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    await _pickFirebaseImage(chapterNumber);
+                  },
+                ),
+              ],
             ),
-            ListTile(
-              leading: const Icon(Icons.camera_alt),
-              title: const Text('Appareil photo'),
-              onTap: () => Navigator.pop(ctx, ImageSource.camera),
-            ),
-            ListTile(
-              leading: const Icon(Icons.cloud),
-              title: Text(
-                AppLocalizations.of(context)?.fromMyPostsOption ??
-                    'Depuis mes publications (souvenirs/journées)',
-              ),
-              onTap: () async {
-                Navigator.pop(ctx);
-                await _pickFirebaseImage(chapterNumber);
-              },
-            ),
-          ],
-        ),
-      ),
+          ),
     );
 
     if (source == null || _user == null) return;
@@ -956,9 +1601,9 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
 
     try {
       final bytes = await file.readAsBytes();
-      final ref = FirebaseStorage.instance
-          .ref()
-          .child('autobio_images/${_user!.uid}/${DateTime.now().millisecondsSinceEpoch}.jpg');
+      final ref = FirebaseStorage.instance.ref().child(
+        'autobio_images/${_user!.uid}/${DateTime.now().millisecondsSinceEpoch}.jpg',
+      );
       await ref.putData(bytes, SettableMetadata(contentType: 'image/jpeg'));
       final url = await ref.getDownloadURL();
       if (mounted) Navigator.pop(context);
@@ -967,44 +1612,14 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erreur lors de l\'envoi de l\'image : $e'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text('Erreur lors de l\'envoi de l\'image : $e'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     }
   }
-
-  Widget _buildChapterContentWithImages(String content) {
-    final imgRegex = RegExp(r'\[IMAGE:(.*?)\]');
-    final matches = imgRegex.allMatches(content);
-
-    if (matches.isEmpty) {
-      return Text(content, style: const TextStyle(fontSize: 15, height: 1.6));
-    }
-
-    List<Widget> widgets = [];
-    int last = 0;
-    for (final m in matches) {
-      if (m.start > last) {
-        widgets.add(Text(content.substring(last, m.start).trim(), style: const TextStyle(fontSize: 15, height: 1.6)));
-      }
-      final url = m.group(1);
-      if (url != null) {
-        widgets.add(Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8.0),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Image.network(url, fit: BoxFit.cover),
-          ),
-        ));
-      }
-      last = m.end;
-    }
-    if (last < content.length) {
-      widgets.add(Text(content.substring(last).trim(), style: const TextStyle(fontSize: 15, height: 1.6)));
-    }
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: widgets);
-  }
-
 
   void _insertImageTagInText(int chapterNumber, String url) {
     final controller = _editControllers[chapterNumber];
@@ -1025,8 +1640,6 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
       controller.text = text + tag;
     }
   }
-
-
 
   Future<void> _pickFirebaseImage(int chapterNumber) async {
     if (_user == null) return;
@@ -1056,7 +1669,10 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
     if (allUrls.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(AppLocalizations.of(context)?.noPhotosFoundInPosts ?? 'Aucune photo trouvée dans vos publications.'),
+          content: Text(
+            AppLocalizations.of(context)?.noPhotosFoundInPosts ??
+                'Aucune photo trouvée dans vos publications.',
+          ),
         ),
       );
       return;
@@ -1112,7 +1728,12 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
     final chaptersList = _getSortedChaptersList();
     if (chaptersList.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context)?.noChaptersToExport ?? 'Aucun chapitre rédigé à exporter.')),
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context)?.noChaptersToExport ??
+                'Aucun chapitre rédigé à exporter.',
+          ),
+        ),
       );
       return;
     }
@@ -1139,11 +1760,17 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
                     Icons.picture_as_pdf_rounded,
                     color: Colors.red,
                   ),
-                  title: Text(AppLocalizations.of(context)?.exportPdfOption ?? 'Format PDF (Imprimable / Livre)'),
+                  title: Text(
+                    AppLocalizations.of(context)?.exportPdfOption ??
+                        'Format PDF (Imprimable / Livre)',
+                  ),
                   subtitle: const Text('Mise en page livre avec page de garde'),
                   onTap: () async {
                     Navigator.pop(ctx);
-                    await ExportService.exportToPdf(authorName: _authorName, chapters: chaptersList);
+                    await ExportService.exportToPdf(
+                      authorName: _authorName,
+                      chapters: chaptersList,
+                    );
                   },
                 ),
                 ListTile(
@@ -1151,13 +1778,19 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
                     Icons.description_rounded,
                     color: Colors.blue,
                   ),
-                  title: Text(AppLocalizations.of(context)?.exportDocxOption ?? 'Format Microsoft Word (.docx)'),
+                  title: Text(
+                    AppLocalizations.of(context)?.exportDocxOption ??
+                        'Format Microsoft Word (.docx)',
+                  ),
                   subtitle: const Text(
                     'Modifiable dans Word, Google Docs ou Pages',
                   ),
                   onTap: () async {
                     Navigator.pop(ctx);
-                    await ExportService.exportToDocx(authorName: _authorName, chapters: chaptersList);
+                    await ExportService.exportToDocx(
+                      authorName: _authorName,
+                      chapters: chaptersList,
+                    );
                   },
                 ),
               ],
@@ -1193,11 +1826,16 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
       backgroundColor: isDark ? Colors.black : Colors.white,
       appBar: AppBar(
         backgroundColor: isDark ? Colors.black : null,
-        title: Text(AppLocalizations.of(context)?.myAutobiographyTitle ?? 'Mon Autobiographie'),
+        title: Text(
+          AppLocalizations.of(context)?.myAutobiographyTitle ??
+              'Mon Autobiographie',
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.download_rounded),
-            tooltip: AppLocalizations.of(context)?.exportAutobiographyTooltip ?? 'Exporter (PDF / Word)',
+            tooltip:
+                AppLocalizations.of(context)?.exportAutobiographyTooltip ??
+                'Exporter (PDF / Word)',
             onPressed: _chaptersData.isEmpty ? null : _showExportOptions,
           ),
           IconButton(
@@ -1206,7 +1844,12 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
                   ? Icons.auto_stories
                   : Icons.account_tree_outlined,
             ),
-            tooltip: _showThemesView ? (AppLocalizations.of(context)?.viewChaptersTooltip ?? 'Voir les chapitres') : (AppLocalizations.of(context)?.viewThemesTooltip ?? 'Voir les thèmes'),
+            tooltip:
+                _showThemesView
+                    ? (AppLocalizations.of(context)?.viewChaptersTooltip ??
+                        'Voir les chapitres')
+                    : (AppLocalizations.of(context)?.viewThemesTooltip ??
+                        'Voir les thèmes'),
             onPressed: () => setState(() => _showThemesView = !_showThemesView),
           ),
         ],
@@ -1244,7 +1887,9 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
                 style: TextStyle(fontWeight: FontWeight.w600, color: secondary),
               ),
               Text(
-                _isAutobiographiePublic ? (AppLocalizations.of(context)?.publicPost ?? 'Public') : (AppLocalizations.of(context)?.privatePost ?? 'Privé'),
+                _isAutobiographiePublic
+                    ? (AppLocalizations.of(context)?.publicPost ?? 'Public')
+                    : (AppLocalizations.of(context)?.privatePost ?? 'Privé'),
                 style: TextStyle(
                   color: _isAutobiographiePublic ? Colors.green : Colors.red,
                   fontWeight: FontWeight.bold,
@@ -1287,12 +1932,17 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
               ),
               const SizedBox(height: 12),
               Text(
-                AppLocalizations.of(context)?.themeTreeEmptyTitle ?? 'Aucun thème biographique',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+                AppLocalizations.of(context)?.themeTreeEmptyTitle ??
+                    'Aucun thème biographique',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
               const SizedBox(height: 8),
               Text(
-                AppLocalizations.of(context)?.themeTreeEmptySubtitle ?? "Écris des journées pour que l'IA crée automatiquement ton arborescence.",
+                AppLocalizations.of(context)?.themeTreeEmptySubtitle ??
+                    "Écris des journées pour que l'IA crée automatiquement ton arborescence.",
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
@@ -1321,7 +1971,10 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
           elevation: isDark ? 0 : 2,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            side: isDark ? BorderSide(color: Colors.grey.shade900) : BorderSide.none,
+            side:
+                isDark
+                    ? BorderSide(color: Colors.grey.shade900)
+                    : BorderSide.none,
           ),
           child: ExpansionTile(
             title: Row(
@@ -1354,7 +2007,9 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
               ],
             ),
             subtitle: Text(
-              AppLocalizations.of(context)?.subthemesCount(sousThemes.length.toString()) ??
+              AppLocalizations.of(
+                    context,
+                  )?.subthemesCount(sousThemes.length.toString()) ??
                   '${sousThemes.length} sous-thème(s)',
               style: const TextStyle(fontSize: 12),
             ),
@@ -1428,17 +2083,17 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
     final pendingDiff = _pendingDiffs[num];
     final hasPending = pendingDiff != null;
 
-    final theme = Theme.of(context);
     final titleColor = isDark ? Colors.blue.shade300 : Colors.blue.shade700;
     final textColor = isDark ? Colors.grey[300] : Colors.grey[800];
 
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
-      color: isDark ? const Color(0xFF121212) : Colors.white, // Remplacer Colors.grey[900]
+      color: isDark ? const Color(0xFF121212) : Colors.white,
       elevation: isDark ? 0 : 2,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: isDark ? BorderSide(color: Colors.grey.shade900) : BorderSide.none,
+        side:
+            isDark ? BorderSide(color: Colors.grey.shade900) : BorderSide.none,
       ),
       child: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -1457,13 +2112,20 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
                     ),
                   ),
                 ),
-                if (chapterExists) ...[
+                if (chapterExists && !hasPending) ...[
                   IconButton(
                     icon: Icon(
                       isEditMode ? Icons.check_circle : Icons.edit,
                       color: isEditMode ? Colors.green : titleColor,
                     ),
-                    tooltip: isEditMode ? (AppLocalizations.of(context)?.saveChapterTooltip ?? 'Sauvegarder') : (AppLocalizations.of(context)?.editManuallyTooltip ?? 'Éditer manuellement'),
+                    tooltip:
+                        isEditMode
+                            ? (AppLocalizations.of(context)?.saveChapterTooltip ??
+                                'Sauvegarder')
+                            : (AppLocalizations.of(
+                                  context,
+                                )?.editManuallyTooltip ??
+                                'Éditer manuellement'),
                     onPressed: () async {
                       if (isEditMode) {
                         final newText = _editControllers[num]?.text ?? content;
@@ -1484,16 +2146,20 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
                             _editControllers.remove(num);
                             _editImages.remove(num);
                           });
+                          if (!mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(
-                                AppLocalizations.of(context)?.chapterSavedSuccess(num.toString()) ??
+                                AppLocalizations.of(
+                                      context,
+                                    )?.chapterSavedSuccess(num.toString()) ??
                                     'Chapitre $num sauvegardé !',
                               ),
                               backgroundColor: Colors.green,
                             ),
                           );
                         } catch (e) {
+                          if (!mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text('Erreur: $e'),
@@ -1512,7 +2178,8 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
                   if (isEditMode)
                     IconButton(
                       icon: const Icon(Icons.cancel, color: Colors.red),
-                      tooltip: AppLocalizations.of(context)?.cancelBtn ?? 'Annuler',
+                      tooltip:
+                          AppLocalizations.of(context)?.cancelBtn ?? 'Annuler',
                       onPressed: () {
                         _editControllers[num]?.dispose();
                         _editControllers.remove(num);
@@ -1525,7 +2192,9 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
                   if (!isEditMode)
                     IconButton(
                       icon: Icon(Icons.visibility, color: titleColor),
-                      tooltip: AppLocalizations.of(context)?.readFullScreenTooltip ?? 'Lire en plein écran',
+                      tooltip:
+                          AppLocalizations.of(context)?.readFullScreenTooltip ??
+                          'Lire en plein écran',
                       onPressed: () => _showFullScreen(num, isDark),
                     ),
                 ],
@@ -1541,34 +2210,38 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
                         ? [
                           Chip(
                             label: Text(
-                              AppLocalizations.of(context)?.allThemesRadio ?? 'Tous les thèmes',
-                              style: TextStyle(fontSize: 11),
+                              AppLocalizations.of(context)?.allThemesRadio ??
+                                  'Tous les thèmes',
+                              style: const TextStyle(fontSize: 11),
                             ),
                           ),
                         ]
                         : themesUsed.map((rawId) {
-                            final idStr = rawId.toString();
-                            String label = _categoryNames[idStr] ?? idStr;
-                            if (idStr.contains('||')) {
-                              final parts = idStr.split('||');
-                              final tId = parts[0];
-                              final stId = parts.length > 1 ? parts[1] : '';
-                              final tName = _categoryNames[tId] ?? tId;
-                              final stList = _sousThemesParTheme[tId] ?? [];
-                              final stMatch = stList.cast<Map<String, dynamic>>().firstWhere(
-                                (st) => st['id'] == stId,
-                                orElse: () => <String, dynamic>{},
-                              );
-                              final stName = stMatch['nom'] as String? ?? stId;
-                              label = stName.isNotEmpty ? '$tName — $stName' : tName;
-                            }
-                            return Chip(
-                              label: Text(
-                                label,
-                                style: const TextStyle(fontSize: 11),
-                              ),
-                            );
-                          }).toList(),
+                          final idStr = rawId.toString();
+                          String label = _categoryNames[idStr] ?? idStr;
+                          if (idStr.contains('||')) {
+                            final parts = idStr.split('||');
+                            final tId = parts[0];
+                            final stId = parts.length > 1 ? parts[1] : '';
+                            final tName = _categoryNames[tId] ?? tId;
+                            final stList = _sousThemesParTheme[tId] ?? [];
+                            final stMatch = stList
+                                .cast<Map<String, dynamic>>()
+                                .firstWhere(
+                                  (st) => st['id'] == stId,
+                                  orElse: () => <String, dynamic>{},
+                                );
+                            final stName = stMatch['nom'] as String? ?? stId;
+                            label =
+                                stName.isNotEmpty ? '$tName — $stName' : tName;
+                          }
+                          return Chip(
+                            label: Text(
+                              label,
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          );
+                        }).toList(),
               ),
               const SizedBox(height: 10),
             ],
@@ -1582,10 +2255,19 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
                       const SizedBox(height: 12),
                       Text(
                         _generatingChapter == num
-                            ? (AppLocalizations.of(context)?.generatingInProgress ?? 'Génération en cours…')
+                            ? (AppLocalizations.of(
+                                  context,
+                                )?.generatingInProgress ??
+                                'Génération en cours…')
                             : _completingChapter == num
-                            ? (AppLocalizations.of(context)?.completingInProgress ?? 'Complétion en cours…')
-                            : (AppLocalizations.of(context)?.rewritingInProgress ?? 'Réécriture en cours…'),
+                            ? (AppLocalizations.of(
+                                  context,
+                                )?.completingInProgress ??
+                                'Complétion en cours…')
+                            : (AppLocalizations.of(
+                                  context,
+                                )?.rewritingInProgress ??
+                                'Réécriture en cours…'),
                         style: const TextStyle(fontSize: 13),
                       ),
                     ],
@@ -1595,7 +2277,7 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
             else if (isEditMode)
               _buildEditModeWidget(num, isDark, textColor)
             else if (hasPending)
-              _buildDiffWidget(num, pendingDiff!, isDark, textColor)
+              _buildDiffWidget(num, pendingDiff, isDark, textColor)
             else if (chapterExists)
               _buildReadWidget(num, content, isDark, textColor)
             else
@@ -1603,7 +2285,8 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 child: Center(
                   child: Text(
-                    AppLocalizations.of(context)?.chapterNotGeneratedYet ?? "Ce chapitre n'a pas encore été généré.",
+                    AppLocalizations.of(context)?.chapterNotGeneratedYet ??
+                        "Ce chapitre n'a pas encore été généré.",
                     style: const TextStyle(
                       fontStyle: FontStyle.italic,
                       color: Colors.grey,
@@ -1639,7 +2322,9 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
                     Expanded(
                       child: Text(
                         AppLocalizations.of(context)?.selectionPrefix(
-                              selectedText.length > 50 ? '${selectedText.substring(0, 50)}…' : selectedText,
+                              selectedText.length > 50
+                                  ? '${selectedText.substring(0, 50)}…'
+                                  : selectedText,
                             ) ??
                             'Sélection : "${selectedText.length > 50 ? '${selectedText.substring(0, 50)}…' : selectedText}"',
                         style: TextStyle(
@@ -1674,8 +2359,10 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
                   ),
                   label: Text(
                     chapterExists
-                        ? (AppLocalizations.of(context)?.manageAiBtn ?? 'Gérer / IA')
-                        : (AppLocalizations.of(context)?.generateChapterBtn ?? 'Générer'),
+                        ? (AppLocalizations.of(context)?.manageAiBtn ??
+                            'Gérer / IA')
+                        : (AppLocalizations.of(context)?.generateChapterBtn ??
+                            'Générer'),
                   ),
                   onPressed:
                       isBusy
@@ -1813,31 +2500,46 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
           style: TextStyle(fontSize: 15, height: 1.6, color: textColor),
           decoration: InputDecoration(
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-            hintText: AppLocalizations.of(context)?.editYourChapterHint ?? 'Éditez votre chapitre…',
+            hintText:
+                AppLocalizations.of(context)?.editYourChapterHint ??
+                'Éditez votre chapitre…',
           ),
         ),
         const SizedBox(height: 12),
         OutlinedButton.icon(
           icon: const Icon(Icons.add_photo_alternate),
-          label: Text(AppLocalizations.of(context)?.insertImageAtCursor ?? 'Insérer une image au curseur'),
+          label: Text(
+            AppLocalizations.of(context)?.insertImageAtCursor ??
+                'Insérer une image au curseur',
+          ),
           onPressed: () => _pickAndUploadImage(num),
         ),
       ],
     );
   }
 
-  Widget _buildDiffWidget(int num, _ChapterDiff diff, bool isDark, Color? textColor) {
-    final isComplete = diff.insertedText.isNotEmpty;
-    final isRewrite = diff.replacedText.isNotEmpty;
-
+  Widget _buildDiffWidget(
+    int num,
+    _ChapterDiff diff,
+    bool isDark,
+    Color? textColor,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            _legendChip(AppLocalizations.of(context)?.diffDeleted ?? 'Supprimé', const Color(0xFFFF4444), const Color(0x22FF4444)),
+            _legendChip(
+              AppLocalizations.of(context)?.diffDeleted ?? 'Supprimé',
+              const Color(0xFFFF4444),
+              const Color(0x22FF4444),
+            ),
             const SizedBox(width: 8),
-            _legendChip(AppLocalizations.of(context)?.diffAdded ?? 'Ajouté', const Color(0xFFE6A817), const Color(0x22E6A817)),
+            _legendChip(
+              AppLocalizations.of(context)?.diffAdded ?? 'Ajouté',
+              const Color(0xFFE6A817),
+              const Color(0x22E6A817),
+            ),
           ],
         ),
         const SizedBox(height: 10),
@@ -1847,9 +2549,11 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
           decoration: BoxDecoration(
             color: isDark ? Colors.grey.shade900 : Colors.grey.shade50,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: isDark ? Colors.grey.shade700 : Colors.grey.shade300),
+            border: Border.all(
+              color: isDark ? Colors.grey.shade700 : Colors.grey.shade300,
+            ),
           ),
-          child: _buildDiffRichText(diff, isComplete, isRewrite, isDark, textColor),
+          child: _buildDiffRichText(diff, isDark, textColor),
         ),
         const SizedBox(height: 12),
         Row(
@@ -1857,8 +2561,13 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
             Expanded(
               child: ElevatedButton.icon(
                 icon: const Icon(Icons.check),
-                label: Text(AppLocalizations.of(context)?.diffAccept ?? 'Accepter'),
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
+                label: Text(
+                  AppLocalizations.of(context)?.diffAccept ?? 'Accepter',
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.green,
+                  foregroundColor: Colors.white,
+                ),
                 onPressed: () => _acceptDiff(num),
               ),
             ),
@@ -1866,7 +2575,9 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
             Expanded(
               child: OutlinedButton.icon(
                 icon: const Icon(Icons.close),
-                label: Text(AppLocalizations.of(context)?.diffReject ?? 'Refuser'),
+                label: Text(
+                  AppLocalizations.of(context)?.diffReject ?? 'Refuser',
+                ),
                 style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
                 onPressed: () => _rejectDiff(num),
               ),
@@ -1879,81 +2590,62 @@ Copie-colle ici EXACTEMENT 5 à 10 mots du texte original juste APRÈS lesquels 
 
   Widget _legendChip(String label, Color fg, Color bg) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12), border: Border.all(color: fg.withValues(alpha: 0.4))),
-    child: Text(label, style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.bold)),
+    decoration: BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: fg.withValues(alpha: 0.4)),
+    ),
+    child: Text(
+      label,
+      style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.bold),
+    ),
   );
 
   Widget _buildDiffRichText(
     _ChapterDiff diff,
-    bool isComplete,
-    bool isRewrite,
     bool isDark,
     Color? textColor,
   ) {
-    final spans = <InlineSpan>[];
+    final segments = _buildChapterDiffSegments(
+      diff.originalContent,
+      diff.newContent,
+    );
     final baseStyle = TextStyle(height: 1.65, fontSize: 15, color: textColor);
+    final spans = <InlineSpan>[];
 
-    if (isComplete) {
-      final int offset = (diff.insertOffset ?? diff.originalContent.length)
-          .clamp(0, diff.originalContent.length);
-      final before = diff.originalContent.substring(0, offset);
-      final after = diff.originalContent.substring(offset);
-
-      if (before.isNotEmpty)
-        spans.add(TextSpan(text: before, style: baseStyle));
-      if (diff.insertedText.isNotEmpty) {
-        spans.add(
-          TextSpan(
-            text: '\n\n${diff.insertedText}\n\n',
-            style: baseStyle.copyWith(
-              backgroundColor: const Color(0x55E6A817),
-              color: isDark ? Colors.amber.shade100 : Colors.brown.shade800,
-            ),
-          ),
-        );
-      }
-      if (after.isNotEmpty) spans.add(TextSpan(text: after, style: baseStyle));
-    } else if (isRewrite) {
-      final original = diff.originalContent;
-      final removedText = diff.replacedText;
-      final replacedWith = diff.replacementText;
-      final idx = original.indexOf(removedText);
-
-      if (idx != -1) {
-        if (idx > 0)
+    for (final seg in segments) {
+      if (seg.text.trim().isEmpty) continue;
+      switch (seg.kind) {
+        case _DiffKind.unchanged:
+          spans.add(TextSpan(text: seg.text, style: baseStyle));
+          break;
+        case _DiffKind.deleted:
           spans.add(
-            TextSpan(text: original.substring(0, idx), style: baseStyle),
+            TextSpan(
+              text: seg.text,
+              style: baseStyle.copyWith(
+                backgroundColor: const Color(0x33FF4444),
+                color: const Color(0xFFFF4444),
+                decoration: TextDecoration.lineThrough,
+              ),
+            ),
           );
-        spans.add(
-          TextSpan(
-            text: removedText,
-            style: baseStyle.copyWith(
-              backgroundColor: const Color(0x33FF4444),
-              color: const Color(0xFFFF4444),
-              decoration: TextDecoration.lineThrough,
-            ),
-          ),
-        );
-        spans.add(const TextSpan(text: '\n'));
-        spans.add(
-          TextSpan(
-            text: replacedWith,
-            style: baseStyle.copyWith(
-              backgroundColor: const Color(0x55E6A817),
-              color: isDark ? Colors.amber.shade100 : Colors.brown.shade800,
-            ),
-          ),
-        );
-        final afterStart = idx + removedText.length;
-        if (afterStart < original.length) {
+          break;
+        case _DiffKind.added:
           spans.add(
-            TextSpan(text: original.substring(afterStart), style: baseStyle),
+            TextSpan(
+              text: seg.text,
+              style: baseStyle.copyWith(
+                backgroundColor: const Color(0x55E6A817),
+                color: isDark ? Colors.amber.shade100 : Colors.brown.shade800,
+              ),
+            ),
           );
-        }
-      } else {
-        spans.add(TextSpan(text: diff.newContent, style: baseStyle));
+          break;
       }
-    } else {
+    }
+
+    if (spans.isEmpty) {
       spans.add(TextSpan(text: diff.newContent, style: baseStyle));
     }
 
@@ -1979,12 +2671,14 @@ class _ThemeSelectionDialog extends StatefulWidget {
     required Set<String> sousThemeKeys,
     required String customPrompt,
     required bool isUpdate,
+    required bool onlyUnused,
   })
   onGenerate;
   final void Function({
     required _ContentMode mode,
     required Set<String> sousThemeKeys,
     required String customPrompt,
+    required bool onlyUnused,
   })
   onComplete;
   final void Function({
@@ -1992,6 +2686,7 @@ class _ThemeSelectionDialog extends StatefulWidget {
     required _ContentMode mode,
     required Set<String> sousThemeKeys,
     required String customPrompt,
+    required bool onlyUnused,
   })
   onRewrite;
 
@@ -2019,6 +2714,7 @@ class _ThemeSelectionDialogState extends State<_ThemeSelectionDialog> {
   _ContentMode _mode = _ContentMode.allThemes;
   final Set<String> _selectedSousThemes = {};
   final Set<String> _expandedThemes = {};
+  bool _onlyUnused = true;
 
   @override
   void dispose() {
@@ -2036,22 +2732,40 @@ class _ThemeSelectionDialogState extends State<_ThemeSelectionDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             RadioListTile<_ContentMode>(
-              title: Text(AppLocalizations.of(context)?.allThemesRadio ?? 'Tous les thèmes'),
-              subtitle: Text(AppLocalizations.of(context)?.allThemesSubtitle ?? 'Utilise l\'ensemble des récits'),
+              title: Text(
+                AppLocalizations.of(context)?.allThemesRadio ??
+                    'Tous les thèmes',
+              ),
+              subtitle: Text(
+                AppLocalizations.of(context)?.allThemesSubtitle ??
+                    'Utilise l\'ensemble des récits',
+              ),
               value: _ContentMode.allThemes,
               groupValue: _mode,
               onChanged: (v) => setState(() => _mode = v!),
             ),
             RadioListTile<_ContentMode>(
-              title: Text(AppLocalizations.of(context)?.specificThemesRadio ?? 'Thèmes spécifiques'),
-              subtitle: Text(AppLocalizations.of(context)?.specificThemesSubtitle ?? 'Cochez les thèmes à inclure'),
+              title: Text(
+                AppLocalizations.of(context)?.specificThemesRadio ??
+                    'Thèmes spécifiques',
+              ),
+              subtitle: Text(
+                AppLocalizations.of(context)?.specificThemesSubtitle ??
+                    'Cochez les thèmes à inclure',
+              ),
               value: _ContentMode.specificThemes,
               groupValue: _mode,
               onChanged: (v) => setState(() => _mode = v!),
             ),
             RadioListTile<_ContentMode>(
-              title: Text(AppLocalizations.of(context)?.customInstructionRadio ?? 'Instruction libre / personnalisée'),
-              subtitle: Text(AppLocalizations.of(context)?.customInstructionSubtitle ?? 'Sélection intelligente par IA'),
+              title: Text(
+                AppLocalizations.of(context)?.customInstructionRadio ??
+                    'Instruction libre / personnalisée',
+              ),
+              subtitle: Text(
+                AppLocalizations.of(context)?.customInstructionSubtitle ??
+                    'Sélection intelligente par IA',
+              ),
               value: _ContentMode.custom,
               groupValue: _mode,
               onChanged: (v) => setState(() => _mode = v!),
@@ -2060,13 +2774,32 @@ class _ThemeSelectionDialogState extends State<_ThemeSelectionDialog> {
               const SizedBox(height: 8),
               ..._buildThemeCheckboxes(),
             ],
-            const SizedBox(height: 12),
+            const Divider(height: 16),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: const Text(
+                'Uniquement les récits non encore utilisés',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              ),
+              subtitle: const Text(
+                'Décochez pour vous inspirer aussi d\'anciens récits (sans les répéter)',
+                style: TextStyle(fontSize: 11),
+              ),
+              value: _onlyUnused,
+              onChanged: (v) => setState(() => _onlyUnused = v ?? true),
+            ),
+            const SizedBox(height: 10),
             TextField(
               controller: _promptCtrl,
               maxLines: 3,
               decoration: InputDecoration(
-                labelText: AppLocalizations.of(context)?.customInstructionOptional ?? 'Instruction personnalisée (optionnel)',
-                hintText: AppLocalizations.of(context)?.customInstructionHint ?? 'Ex: Insiste sur mes années d\'études...',
+                labelText:
+                    AppLocalizations.of(context)?.customInstructionOptional ??
+                    'Instruction personnalisée (optionnel)',
+                hintText:
+                    AppLocalizations.of(context)?.customInstructionHint ??
+                    'Ex: Insiste sur mes années d\'études...',
                 border: const OutlineInputBorder(),
               ),
             ),
@@ -2080,7 +2813,10 @@ class _ThemeSelectionDialogState extends State<_ThemeSelectionDialog> {
         ),
         if (widget.chapterExists && widget.selectedText != null)
           OutlinedButton(
-            child: Text(AppLocalizations.of(context)?.rewriteSelectionBtn ?? 'Réécrire sélection'),
+            child: Text(
+              AppLocalizations.of(context)?.rewriteSelectionBtn ??
+                  'Réécrire sélection',
+            ),
             onPressed: () {
               Navigator.pop(context);
               widget.onRewrite(
@@ -2088,23 +2824,33 @@ class _ThemeSelectionDialogState extends State<_ThemeSelectionDialog> {
                 mode: _mode,
                 sousThemeKeys: _selectedSousThemes,
                 customPrompt: _promptCtrl.text.trim(),
+                onlyUnused: _onlyUnused,
               );
             },
           ),
         if (widget.chapterExists)
           OutlinedButton(
-            child: Text(AppLocalizations.of(context)?.completeChapterBtn ?? 'Compléter'),
+            child: Text(
+              AppLocalizations.of(context)?.completeChapterBtn ?? 'Compléter',
+            ),
             onPressed: () {
               Navigator.pop(context);
               widget.onComplete(
                 mode: _mode,
                 sousThemeKeys: _selectedSousThemes,
                 customPrompt: _promptCtrl.text.trim(),
+                onlyUnused: _onlyUnused,
               );
             },
           ),
         ElevatedButton(
-          child: Text(widget.chapterExists ? (AppLocalizations.of(context)?.regenerateChapterBtn ?? 'Régénérer') : (AppLocalizations.of(context)?.generateChapterBtn ?? 'Générer')),
+          child: Text(
+            widget.chapterExists
+                ? (AppLocalizations.of(context)?.regenerateChapterBtn ??
+                    'Régénérer')
+                : (AppLocalizations.of(context)?.generateChapterBtn ??
+                    'Générer'),
+          ),
           onPressed: () {
             Navigator.pop(context);
             widget.onGenerate(
@@ -2112,6 +2858,7 @@ class _ThemeSelectionDialogState extends State<_ThemeSelectionDialog> {
               sousThemeKeys: _selectedSousThemes,
               customPrompt: _promptCtrl.text.trim(),
               isUpdate: widget.chapterExists,
+              onlyUnused: _onlyUnused,
             );
           },
         ),
@@ -2137,23 +2884,24 @@ class _ThemeSelectionDialogState extends State<_ThemeSelectionDialog> {
             children: [
               CheckboxListTile(
                 dense: true,
-                secondary: sousThemes.isNotEmpty
-                    ? IconButton(
-                        icon: Icon(
-                          isExpanded ? Icons.expand_less : Icons.expand_more,
-                          size: 20,
-                        ),
-                        onPressed: () {
-                          setState(() {
-                            if (isExpanded) {
-                              _expandedThemes.remove(themeId);
-                            } else {
-                              _expandedThemes.add(themeId);
-                            }
-                          });
-                        },
-                      )
-                    : null,
+                secondary:
+                    sousThemes.isNotEmpty
+                        ? IconButton(
+                          icon: Icon(
+                            isExpanded ? Icons.expand_less : Icons.expand_more,
+                            size: 20,
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              if (isExpanded) {
+                                _expandedThemes.remove(themeId);
+                              } else {
+                                _expandedThemes.add(themeId);
+                              }
+                            });
+                          },
+                        )
+                        : null,
                 title: Text(
                   themeNom,
                   style: const TextStyle(
@@ -2239,7 +2987,11 @@ class _ChapterReaderScreenState extends State<_ChapterReaderScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(AppLocalizations.of(context)?.readingModeTitle ?? 'Mode Lecture')),
+      appBar: AppBar(
+        title: Text(
+          AppLocalizations.of(context)?.readingModeTitle ?? 'Mode Lecture',
+        ),
+      ),
       body: PageView.builder(
         controller: _controller,
         itemCount: widget.chapters.length,
@@ -2251,7 +3003,12 @@ class _ChapterReaderScreenState extends State<_ChapterReaderScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${AppLocalizations.of(context)?.chapterTitle ?? 'Chapitre'} $num', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
+                Text(
+                  '${AppLocalizations.of(context)?.chapterTitle ?? 'Chapitre'} $num',
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
                 const SizedBox(height: 16),
                 ..._buildReaderContentWidgets(text),
               ],
@@ -2274,7 +3031,10 @@ class _ChapterReaderScreenState extends State<_ChapterReaderScreen> {
           widgets.add(
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: Text(chunk, style: const TextStyle(fontSize: 16, height: 1.7)),
+              child: Text(
+                chunk,
+                style: const TextStyle(fontSize: 16, height: 1.7),
+              ),
             ),
           );
         }
@@ -2301,12 +3061,16 @@ class _ChapterReaderScreenState extends State<_ChapterReaderScreen> {
     if (lastEnd < text.length) {
       final remaining = text.substring(lastEnd).trim();
       if (remaining.isNotEmpty) {
-        widgets.add(Text(remaining, style: const TextStyle(fontSize: 16, height: 1.7)));
+        widgets.add(
+          Text(remaining, style: const TextStyle(fontSize: 16, height: 1.7)),
+        );
       }
     }
 
     if (widgets.isEmpty) {
-      widgets.add(Text(text, style: const TextStyle(fontSize: 16, height: 1.7)));
+      widgets.add(
+        Text(text, style: const TextStyle(fontSize: 16, height: 1.7)),
+      );
     }
     return widgets;
   }

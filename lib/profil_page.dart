@@ -58,6 +58,8 @@ const Map<String, String> kSupportedLanguages = {
   'mk': 'Македонски',
   'is': 'Íslenska',
   'ca': 'Català',
+  'ja': '日本語',
+  'ko': '한국어',
 };
 
 // Structures de données pour les options (utilisées dans la personnalisation)
@@ -213,6 +215,12 @@ class _ProfilePageState extends State<ProfilePage> {
       case 'català':
       case 'ca':
         return 'ca';
+      case '日本語':
+      case 'ja':
+        return 'ja';
+      case '한국어':
+      case 'ko':
+        return 'ko';
       default:
         return kSupportedLanguages.containsKey(l) ? l : 'fr';
     }

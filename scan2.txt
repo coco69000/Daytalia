@@ -1,0 +1,415 @@
+addamis_page.dart:147: ).showSnackBar(SnackBar(content: Text('Erreur de recherche : $e')));
+addamis_page.dart:489: "Daytalia souhaite accéder à vos contacts pour retrouver vos amis déjà inscrits sur l'application et vous permettre d'inviter vos proches par SMS.\
+addamis_page.dart:733: title: 'Demande acceptée !',
+addamis_page.dart:734: message: '$myName a accepté votre demande d\'ami.',
+autobiographie_page.dart:629: 'label': 'Journée',
+autobiographie_page.dart:673: return '- Date : $dateStr | Thème : ${e['label']} | Récit : ${e['texte']}';
+autobiographie_page.dart:711: ? 'Aucune nouvelle journée ou souvenir non utilisé. Décochez "Uniquement les récits non utilisés" ou ajoutez une consigne.'
+autobiographie_page.dart:713: 'Ajoutez d\'abord des journées ou souvenirs (ou une consigne) avant de générer ce chapitre.'),
+autobiographie_page.dart:854: content: Text('Erreur IA : $errText'),
+autobiographie_page.dart:899: ? 'Aucune nouvelle journée ou souvenir non utilisé pour compléter ce chapitre. Décochez "Uniquement les récits non utilisés" pour vous inspi
+autobiographie_page.dart:900: : 'Aucun contenu disponible pour compléter ce chapitre.',
+autobiographie_page.dart:931: ${formattedUsed.isNotEmpty ? "ANCIENS ÉLÉMENTS (uniquement pour inspiration/contexte — ne répète JAMAIS ce qui est déjà écrit dans le chapit
+autobiographie_page.dart:1136: 'Aucune nouvelle modification pertinente détectée (ces éléments semblent déjà présents dans le chapitre).',
+autobiographie_page.dart:1161: content: Text('Erreur IA : $errText'),
+autobiographie_page.dart:1201: ? '\nÉléments de contexte :\n${_formatElementsForPrompt(allElems)}'
+autobiographie_page.dart:1216: 'Réécris ce passage de manière fluide et cohérente :\n"$selectedText"\n\nContexte avant (ne pas répéter) :\n$ctxBefore\n\nContexte après (n
+autobiographie_page.dart:1265: content: Text('Erreur IA : $errText'),
+autobiographie_page.dart:1337: 'Modification acceptée !',
+autobiographie_page.dart:1346: SnackBar(content: Text('Erreur: $e'), backgroundColor: Colors.red),
+autobiographie_page.dart:1482: "Autobiographie illimitée",
+autobiographie_page.dart:1580: 'Depuis mes publications (souvenirs/journées)',
+autobiographie_page.dart:1674: 'Aucune photo trouvée dans vos publications.',
+autobiographie_page.dart:1734: 'Aucun chapitre rédigé à exporter.',
+autobiographie_page.dart:1831: 'Mon Autobiographie',
+autobiographie_page.dart:1850: 'Voir les chapitres')
+autobiographie_page.dart:1852: 'Voir les thèmes'),
+autobiographie_page.dart:1936: 'Aucun thème biographique',
+autobiographie_page.dart:2013: '${sousThemes.length} sous-thème(s)',
+autobiographie_page.dart:2156: 'Chapitre $num sauvegardé !',
+autobiographie_page.dart:2165: content: Text('Erreur: $e'),
+autobiographie_page.dart:2197: 'Lire en plein écran',
+autobiographie_page.dart:2214: 'Tous les thèmes',
+autobiographie_page.dart:2261: 'Génération en cours…')
+autobiographie_page.dart:2266: 'Complétion en cours…')
+autobiographie_page.dart:2270: 'Réécriture en cours…'),
+autobiographie_page.dart:2363: 'Gérer / IA')
+autobiographie_page.dart:2365: 'Générer'),
+autobiographie_page.dart:2513: 'Insérer une image au curseur',
+autobiographie_page.dart:2737: 'Tous les thèmes',
+autobiographie_page.dart:2741: 'Utilise l\'ensemble des récits',
+autobiographie_page.dart:2750: 'Thèmes spécifiques',
+autobiographie_page.dart:2754: 'Cochez les thèmes à inclure',
+autobiographie_page.dart:2763: 'Instruction libre / personnalisée',
+autobiographie_page.dart:2767: 'Sélection intelligente par IA',
+autobiographie_page.dart:2782: 'Uniquement les récits non encore utilisés',
+autobiographie_page.dart:2786: 'Décochez pour vous inspirer aussi d\'anciens récits (sans les répéter)',
+autobiographie_page.dart:2799: 'Instruction personnalisée (optionnel)',
+autobiographie_page.dart:2802: 'Ex: Insiste sur mes années d\'études...',
+autobiographie_page.dart:2818: 'Réécrire sélection',
+autobiographie_page.dart:2850: 'Régénérer')
+autobiographie_page.dart:2852: 'Générer'),
+home_page.dart:777: 'Mes Journées',
+home_page.dart:1800: 'Votre journée est maintenant visible dans le fil mondial.')
+home_page.dart:1802: 'Votre journée n\'est plus visible dans le fil mondial.'),
+home_page.dart:1816: 'Postez votre journée d\'aujourd\'hui pour qu\'elle apparaisse dans le fil mondial.',
+home_page.dart:2012: final displayTitle = tabTitle == 'Mes Souvenirs'
+home_page.dart:2027: _tabTitleNotifier.value = 'Mes Journées';
+home_page.dart:2040: _tabTitleNotifier.value = 'Mes Journées';
+home_page.dart:2042: _tabTitleNotifier.value = 'Mes Souvenirs';
+home_page.dart:2087: 'Mes Journées',
+home_page.dart:2101: "Aucune journée à afficher. \nCréez-en une pour commencer !",
+home_page.dart:2177: 'Confirmez votre journée d\'abord pour activer la recherche de similaires.',
+home_page.dart:2769: 'Activez le partage pour voir les journées du monde entier.',
+home_page.dart:2780: 'Partager ma journée',
+home_page.dart:3005: "Chargement de votre qualité de vie...",
+home_page.dart:3019: "Impossible de charger les données.",
+home_page.dart:3083: '[FIDELITE] Ajustement -> Note de base: $note, Fiabilité: $truthPercentage%, Résultat: $adjusted',
+home_page.dart:3159: 'category': 'Journée',
+home_page.dart:3171: "Tous les éléments ont déjà été analysés. Votre note de vie reste inchangée.",
+home_page.dart:3189: "Jamais Oublié": {
+home_page.dart:3316: '[FIDELITE] UI MAJ -> Note de base (IA=$isIAAnalysisActive): $baseNote | Fidélité Active: $isTruthAdjustmentActive | Note Finale Affichée: $finalNote
+home_page.dart:3371: 'Votre Qualité de Vie',
+home_page.dart:3633: '[FIDELITE] Clic sur le bouton Fidélité. Nouvel état dans la base de données : $isTruthAdjustmentActive',
+home_page.dart:3719: 'Une erreur est survenue: $e',
+home_page.dart:3787: "Votre qualité de vie est actuellement très basse. Il est important de prendre soin de vous, de vous entourer et de chercher du soutien.";
+home_page.dart:3790: "Votre qualité de vie peut être améliorée. Concentrez-vous sur des activités positives et prenez soin de votre bien-être mental et physique.";
+home_page.dart:3796: "Votre qualité de vie est bonne ! Continuez à maintenir un équilibre positif dans votre vie.";
+home_page.dart:3799: "Votre qualité de vie est excellente ! Continuez à cultiver les habitudes qui vous apportent du bonheur et de la satisfaction.";
+home_page.dart:4087: 'Postez votre journée pour voir le contenu complet des autres utilisateurs.',
+home_page.dart:4189: 'Republier cette journée',
+home_page.dart:4749: '''Analyse ce texte et extrais exactement 5 mots-clés qui résument les thèmes principaux de la journée. Réponds uniquement avec une liste JSON de 5 m
+home_page.dart:4866: Pour chaque élément, détermine une catégorie thématique générale (comme "amis", "travail", "famille", "loisirs", "santé", "voyage", "éducation", "évé
+home_page.dart:4872: "texte": "texte intéressant",
+home_page.dart:4874: "categorie": "catégorie thématique"
+home_page.dart:4948: 'Élément incomplet ou format incorrect, ignoré: $element',
+home_page.dart:4964: 'Traitement de l\'élément: "$texteElement" (Catégorie: "$categorieNom", normalisée: "$categorieNormalisee")',
+home_page.dart:4971: 'Catégorie existante trouvée via ID normalisé: $categorieId',
+home_page.dart:4978: 'Catégorie existante trouvée via nom exact: $categorieId',
+home_page.dart:5003: 'Nouvelle catégorie créée: $categorieNom (ID: $categorieId)',
+home_page.dart:5038: '$elementsTraites éléments intéressants classifiés et enregistrés',
+home_page.dart:5046: content: Text('Aucun élément n\'a pu être enregistré'),
+home_page.dart:5056: 'Aucun élément intéressant identifié dans le texte',
+home_page.dart:5076: 'Erreur globale lors de l\'enregistrement des éléments intéressants : $e',
+home_page.dart:5165: action: "réagi à",
+home_page.dart:5217: 'label': 'Jamais oublié',
+home_page.dart:7241: "Erreur : ${e.toString()}";
+home_page.dart:7492: action: "commenté",
+inscription_page.dart:159: 'Le numéro de téléphone doit être au format international, par exemple +33612345678.',
+inscription_page.dart:262: 'Code OTP invalide ou expiré.',
+inscription_page.dart:278: 'Veuillez entrer votre numéro de téléphone.',
+inscription_page.dart:313: 'Veuillez entrer votre ancien numéro.',
+inscription_page.dart:452: 'Vous devez accepter les Conditions d\'utilisation (EULA) et la Politique de confidentialité.',
+inscription_page.dart:580: 'Entrez le code à 6 chiffres reçu par mail.',
+inscription_page.dart:618: 'Complétez tous les champs requis.',
+inscription_page.dart:630: 'Veuillez entrer le code reçu par e-mail.',
+inscription_page.dart:665: 'Numéro mis à jour avec succès ! Bienvenue.',
+inscription_page.dart:733: 'subject': 'Assistance changement de numéro Daytalia',
+inscription_page.dart:734: 'body': 'Bonjour,\n\nJe souhaite changer mon numéro de téléphone mais je n\'ai plus accès à mon ancien appareil.\nAncien numéro : $_oldPhoneNum
+inscription_page.dart:855: 'Entrez votre numéro pour continuer',
+inscription_page.dart:866: 'Recevez un code pour vous connecter ou démarrer la création de votre compte.',
+inscription_page.dart:1319: "Veuillez saisir le code à 6 chiffres envoyé à ${_emailController.text.trim()}",
+inscription_page.dart:1540: 'Créez votre profil pour personnaliser votre espace Daytalia.',
+JourneeEnDirectPage_page.dart:418: 'Tu es un assistant éditorial expert. Reformule le texte dicté pour le rendre fluide, naturel et grammaticalement correct. Ne change pa
+JourneeEnDirectPage_page.dart:485: content: Text("Minuit est passé, cette journée en direct est terminée."),
+JourneeEnDirectPage_page.dart:632: 'Écrivez votre journée ici...',
+journee_page.dart:86: {'emoji': '😌', 'comment': 'Détendu', 'note': '70', 'isVip': false},
+journee_page.dart:92: {'emoji': '😴', 'comment': 'Fatigué', 'note': '40', 'isVip': false},
+journee_page.dart:96: {'emoji': '😡', 'comment': 'Fâché', 'note': '10', 'isVip': true},
+journee_page.dart:721: 'Tu es un assistant éditorial expert. Ta tâche est de reformuler le texte fourni par l\'utilisateur pour le rendre fluide, naturel et grammaticalem
+journee_page.dart:784: ? "Attribue une note de 0 à 100 basée sur le ressenti émotionnel."
+journee_page.dart:785: : "Attribue une note de 0 à 100 basée sur la qualité de la journée.";
+journee_page.dart:796: 4. Extrais les passages biographiques marquants avec un thème large en un mot (famille, travail, amis, amour, santé, loisirs, etc.) et un sous-thèm
+journee_page.dart:802: "resume_souvenir": "Deux phrases courtes résumant le moment.",
+journee_page.dart:806: "sous_theme": "Succès de la réunion",
+journee_page.dart:807: "extrait": "phrase exacte tirée du texte"
+journee_page.dart:928: 'Veuillez écrire quelque chose, ajouter une image, une vidéo, un emoji ou une note manuelle.',
+journee_page.dart:1326: Pour chaque élément, détermine une catégorie thématique générale (comme "amis", "travail", "famille", "loisirs", "santé", "voyage", "éducation", "
+journee_page.dart:1332: "texte": "texte intéressant",
+journee_page.dart:1334: "categorie": "catégorie thématique"
+journee_page.dart:1432: 'Erreur globale lors de l\'enregistrement des éléments intéressants : $e',
+journee_page.dart:1447: 'Reformule ce texte en un résumé très court (2 à 3 phrases maximum) en mettant l\'accent sur le ressenti émotionnel et ce qui a le plus compté dan
+journee_page.dart:1450: 'Reformule ce texte en un résumé très court (2 à 3 phrases maximum) en focalisant sur les événements et la qualité générale de la journée. Sois pr
+journee_page.dart:1461: 'Tu es un assistant qui résume du texte en français de manière claire et concise.',
+journee_page.dart:1494: '[THEME_CLASSIFY] ── Début classification journée $journeeId (${texte.length} chars) ──',
+journee_page.dart:1504: 'Tu es un assistant expert en analyse textuelle. Tu réponds UNIQUEMENT avec du JSON valide, sans aucun texte avant ou après le JSON. Ne fournis ja
+journee_page.dart:1512: - Crée un sous-thème court et très descriptif de 3 à 7 mots (formule émotionnelle ou contextuelle précise, exemples : "Malheur à la maternelle", "
+journee_page.dart:1517: {"extraits":[{"theme":"famille","sous_theme":"Dispute avec la mère ce matin","extrait":"passage exact tiré du texte"}]}
+journee_page.dart:1526: '[THEME_CLASSIFY] Réponse brute IA: ${raw.length > 200 ? raw.substring(0, 200) : raw}',
+journee_page.dart:1532: '[THEME_CLASSIFY] Impossible de trouver le JSON dans la réponse',
+journee_page.dart:1568: '[THEME_CLASSIFY] → thème="$theme" ($themeId) | sous-thème="$sousTheme" ($sousThemeId)',
+journee_page.dart:1628: '[THEME_CLASSIFY] ✓ $saved extraits enregistrés dans themes_biographiques (journée)',
+journee_page.dart:1644: 'Tu es un assistant qui répond UNIQUEMENT avec du JSON valide. Aucun texte avant ou après le JSON.',
+journee_page.dart:1679: extracted.add('défaut${extracted.length + 1}');
+journee_page.dart:1689: 'Erreur de parsing JSON pour mots-clés : $e, contenu : $content',
+journee_page.dart:1732: 'où',
+journee_page.dart:1735: 'était',
+journee_page.dart:1759: 'très',
+journee_page.dart:1769: 'été',
+journee_page.dart:1771: 'être',
+journee_page.dart:1775: RegExp(r'[^a-zàâäéèêëîïôùûüç]+'),
+journee_page.dart:1911: ? "Amélioration IA en cours..."
+journee_page.dart:1913: "Dictée en cours... Vous pouvez relire votre texte."),
+journee_page.dart:1980: message: 'Le texte original ne peut pas être modifié.',
+journee_page.dart:2146: _estPublic ? 'Public' : 'Privé',
+journee_page.dart:2800: 'Veuillez sélectionner du texte à masquer dans l\'éditeur',
+journee_page.dart:2933: 'Veuillez sélectionner au moins un ami',
+main.dart:88: '[RevenueCat] ATTENTION: Clé de test utilisée en release iOS !',
+main.dart:219: case 'français':
+main.dart:234: case 'português':
+main.dart:268: case 'română':
+main.dart:274: case 'türkçe':
+main.dart:313: case 'català':
+main.dart:464: "Une nouvelle version ($newVersion) de Daytalia est disponible avec des nouveautés et corrections !"),
+main.dart:519: "Daytalia est actuellement en maintenance pour améliorer votre expérience. Merci de patienter.")
+main.dart:750: 'Une erreur est survenue pendant l’initialisation. Vérifie la configuration Firebase iOS et les permissions du projet.',
+main.dart:834: 'Impossible de charger votre profil. Vérifiez votre connexion.',
+main.dart:994: 'Votre demande de récupération a été enregistrée. Le compte sera débloqué dès que vous validez la demande dans Firebase.',
+main.dart:1023: 'Vérifier la validation',
+main.dart:1032: 'Se déconnecter',
+main.dart:1074: "--- OneSignal: Player ID $playerId enregistré pour ${user.uid}",
+main.dart:1251: 'Journée déjà publiée aujourd\'hui (prochaine à 00h)',
+main.dart:1261: 'Journée en direct en cours (modifiable jusqu\'à 00h)',
+main.dart:1278: 'Raconter sa journée',
+main.dart:1319: 'Journée en direct'),
+main.dart:1546: 'Ajouter',
+memories_page.dart:352: "Aucune note pour $monthLabel.";
+memories_page.dart:399: 'Aucune donnée à analyser pour ce mois.',
+memories_page.dart:427: 'Tu es un psychologue bienveillant. Fais un résumé court et chaleureux.',
+memories_page.dart:507: entries.add("Journée du $date (Note: $note): $text");
+memories_page.dart:519: "Souvenir du $date (Qualité: $qualite, Note: $noteQualite): $text",
+memories_page.dart:1076: SnackBar(content: Text('Erreur de chargement : ${e.toString()}')),
+memories_page.dart:1097: 'Sélectionnez un élément')
+memories_page.dart:1136: 'Aucun souvenir pour cette date',
+memories_page.dart:1291: 'Journée')
+memories_page.dart:1318: 'Supprimer',
+memories_page.dart:1398: 'Privé'),
+memories_page.dart:1591: "Journées Similaires",
+memories_page.dart:1625: searchError = "Erreur: ${e.toString()}";
+memories_page.dart:1707: 'Journées similaires',
+memories_page.dart:1754: 'Aucune journée similaire trouvée.',
+memories_page.dart:1780: 'Mettre à jour')
+memories_page.dart:1784: 'Rechercher des journées similaires'),
+memories_page.dart:2036: 'Vous avez déjà modifié cet élément aujourd\'hui.',
+memories_page.dart:2053: 'Mémoire supprimée avec succès',
+notification_service.dart:45: message: '$senderName vous a envoyé une demande d\'ami.',
+notification_service.dart:73: message: '$interactorName a $action votre journée.',
+notification_service.dart:85: title: 'Vous avez été mentionné',
+notification_service.dart:86: message: '$authorName vous a mentionné dans une publication.',
+notification_service.dart:110: title: 'Nouvelle journée !',
+notification_service.dart:111: message: '$authorName a partagé sa journée.',
+onboarding_tutorial_page.dart:29: 'Votre espace pour écrire vos journées, garder vos souvenirs et suivre votre évolution au fil du temps.',
+onboarding_tutorial_page.dart:32: 'Vous pouvez revenir ici plus tard depuis les paramètres si vous voulez revoir les écrans.',
+onboarding_tutorial_page.dart:40: 'Notez ce que vous vivez dans l’éditeur. Vous pouvez ajouter du texte, des photos, une note et même une version en direct.',
+onboarding_tutorial_page.dart:43: 'Essayez de démarrer par une journée simple : une phrase suffit pour commencer.',
+onboarding_tutorial_page.dart:51: 'Transformez vos moments forts en souvenirs, épinglez-les, puis retrouvez-les facilement depuis Memories.',
+onboarding_tutorial_page.dart:54: 'Les souvenirs servent à conserver les moments importants et à les retrouver facilement.',
+onboarding_tutorial_page.dart:64: 'Daytalia peut transformer vos journées, souvenirs et notes en autobiographie automatiquement pour créer un récit plus complet de votre 
+onboarding_tutorial_page.dart:67: 'L’option autobiographie automatique s’appuie sur ce que vous écrivez pour construire un récit plus long et plus cohérent.',
+onboarding_tutorial_page.dart:75: 'Vous pouvez ajouter des amis, partager vos journées et vos souvenirs, et choisir ce que vous rendez visible selon vos préférences.',
+onboarding_tutorial_page.dart:78: 'Ajoutez des amis pour partager ce que vous voulez montrer, tout en gardant le contrôle sur votre confidentialité.',
+onboarding_tutorial_page.dart:86: 'Dans les paramètres, changez le thème, les cartes, l’IA et relancez ce tutoriel quand vous voulez.',
+onboarding_tutorial_page.dart:89: 'Les paramètres servent aussi à relancer le tutoriel ou à demander un redémarrage après certains changements.',
+onboarding_tutorial_page.dart:215: 'Quelques écrans pour comprendre les fonctions principales.',
+onboarding_tutorial_page.dart:288: 'Se connecter avec mon numéro',
+onboarding_tutorial_page.dart:311: 'Récupérer mon compte avec un numéro',
+profiluser_page.dart:465: 'Likes bloqués en raison du spam.',
+profiluser_page.dart:525: 'Personnes qui ont aimé ce profil',
+profiluser_page.dart:1141: child: Text("Impossible de charger le profil."),
+profiluser_page.dart:1211: 'Journées Épinglées',
+profiluser_page.dart:1220: 'Souvenirs Épinglés',
+profiluser_page.dart:1477: 'Mode Fidélité',
+profiluser_page.dart:1842: 'Aucune journée publiée aujourd\'hui.',
+profiluser_page.dart:1950: 'Précisez la raison (faux profil, harcèlement...)',
+profiluser_page.dart:1990: 'Profil signalé à la modération.',
+profiluser_page.dart:1999: SnackBar(content: Text('Erreur: $e'), backgroundColor: Colors.red),
+profiluser_page.dart:2015: 'Vous ne verrez plus les publications de cet utilisateur, et il ne pourra plus interagir avec votre profil.',
+profiluser_page.dart:2128: SnackBar(content: Text('Erreur : $e'), backgroundColor: Colors.red),
+profil_page.dart:29: 'fr': 'Français',
+profil_page.dart:34: 'pt': 'Português',
+profil_page.dart:45: 'ro': 'Română',
+profil_page.dart:47: 'tr': 'Türkçe',
+profil_page.dart:60: 'ca': 'Català',
+profil_page.dart:121: case 'français':
+profil_page.dart:136: case 'português':
+profil_page.dart:170: case 'română':
+profil_page.dart:176: case 'türkçe':
+profil_page.dart:215: case 'català':
+profil_page.dart:397: ).showSnackBar(SnackBar(content: Text('Erreur: $e')));
+profil_page.dart:421: 'Photo mise à jour !',
+profil_page.dart:503: 'Journée introuvable (peut-être supprimée).',
+profil_page.dart:520: 'Souvenir introuvable (peut-être supprimé).',
+profil_page.dart:530: ).showSnackBar(SnackBar(content: Text('Erreur: $e')));
+profil_page.dart:767: 'label': 'Jamais oublié',
+profil_page.dart:1018: 'Voir le détail',
+profil_page.dart:1029: 'Remplacer l\'épingle',
+profil_page.dart:1228: 'Éléments épinglés mis à jour !',
+profil_page.dart:1260: return 'Le ${DateFormat('d MMMM yyyy', 'fr').format(date)}';
+profil_page.dart:1307: 'Personnes qui ont aimé votre profil',
+profil_page.dart:1432: 'Achats restaurés avec succès ! ✨',
+profil_page.dart:1444: 'Aucun abonnement actif trouvé à restaurer.',
+profil_page.dart:1497: "Félicitations ! Vous êtes maintenant membre VIP ✨",
+profil_page.dart:1529: "Achat annulé ou erreur : $e",
+profil_page.dart:1784: 'Ajouter une bio')
+profil_page.dart:2054: 'IA basée sur mon ressenti',
+profil_page.dart:2067: 'IA basée sur ma qualité de journée',
+profil_page.dart:2105: 'Préférence IA mise à jour!',
+profil_page.dart:2262: 'Thème de l\'application',
+profil_page.dart:2274: 'Arrière-plan du profil public',
+profil_page.dart:2349: 'Journées',
+profil_page.dart:2361: 'Pour les Journées',
+profil_page.dart:2368: 'Ignore les couleurs locales définies dans les journées',
+profil_page.dart:2391: 'Ignore les couleurs locales définies dans les souvenirs',
+profil_page.dart:2593: 'Amis qui m\'ont accepté',
+profil_page.dart:2615: 'Réactions sur mes posts',
+profil_page.dart:2624: 'Memories (Ce jour-là)',
+profil_page.dart:2992: 'Impossible de mettre à jour personalizationPreferences dans Firestore',
+profil_page.dart:3016: 'Préférences et thème appliqués instantanément !',
+profil_page.dart:3054: 'Échec de la déconnexion: $e',
+profil_page.dart:3069: 'Supprimer mon compte ?',
+profil_page.dart:3073: 'Cette action est irréversible. Toutes vos journées, souvenirs, '
+profil_page.dart:3074: 'photos et votre autobiographie seront définitivement supprimés.',
+profil_page.dart:3086: 'Supprimer définitivement',
+profil_page.dart:3114: 'Suppression via Cloud Function non aboutie ($cfError), exécution client de secours.',
+profil_page.dart:3208: 'Pour des raisons de sécurité, veuillez vous reconnecter avant de supprimer votre compte.',
+profil_page.dart:3297: "Le pseudo doit contenir au moins 3 caractères.",
+profil_page.dart:3411: "Au moins 6 caractères requis.",
+profil_page.dart:3433: "Mot de passe mis à jour !",
+profil_page.dart:3496: "Un code de vérification vous sera envoyé par mail pour valider cette adresse.",
+profil_page.dart:3523: "Entrez le code à 6 chiffres envoyé à ${emailController.text.trim()}",
+profil_page.dart:3541: "Code de vérification",
+profil_page.dart:3598: "Adresse e-mail vérifiée et associée !",
+profil_page.dart:3630: "Vérifier")
+profil_page.dart:3690: 'Daytalia : Votre journal de vie personnel, enrichi par l\'IA.',
+profil_page.dart:3755: "Erreur de chargement des données: ${snapshot.error}",
+profil_page.dart:3775: 'Mes journées épinglées',
+profil_page.dart:3783: 'Mes souvenirs épinglés',
+profil_page.dart:3949: "Aucune adresse associée"),
+profil_page.dart:3991: 'Personnalisation des thèmes et cartes',
+profil_page.dart:4004: 'Tutoriel d\'intégration',
+profil_page.dart:4377: "Passer à Daytalia VIP"),
+profil_page.dart:4474: "Facturation annuelle, résiliable à tout moment",
+profil_page.dart:4488: "Sans engagement, résiliable à tout moment",
+profil_page.dart:4508: "Accès au meilleur modèle IA pour votre autobiographie.",
+profil_page.dart:4514: "Analyse IA illimitée de votre niveau de vie.",
+profil_page.dart:4520: "Génération d'autobiographie sans délai d'attente.",
+profil_page.dart:4532: "Dictée vocale intelligente avec structuration IA.",
+profil_page.dart:4538: "Sauvegarde automatique de vos journées en souvenirs.",
+profil_page.dart:4546: "Extraction et analyse illimitée de vos souvenirs.",
+profil_page.dart:4552: "Recherche de journées similaires.",
+profil_page.dart:4558: "Thèmes, couleurs, cartes et émojis exclusifs.",
+profil_page.dart:4600: "Confidentialité",
+profil_page.dart:4613: "Abonnement renouvelé automatiquement selon les conditions du store. Résiliable à tout moment.",
+profil_page.dart:4643: 'Gérer mon abonnement',
+profil_page.dart:4734: "Félicitations ! Vous êtes maintenant membre VIP ✨",
+profil_page.dart:4763: "Achat annulé ou erreur : $e",
+profil_page.dart:4786: 'Achats restaurés avec succès ! ✨')
+profil_page.dart:4790: 'Aucun abonnement actif trouvé à restaurer.'),
+souvenir_page.dart:142: "Suivre le paramètre global",
+souvenir_page.dart:269: "Analyse illimitée",
+souvenir_page.dart:303: "Chaque jour, votre premier souvenir est analysé par notre IA pour enrichir automatiquement votre autobiographie et affiner votre niveau de vie.\n
+souvenir_page.dart:649: 'Éléments intéressants extraits pour aujourd\'hui !',
+souvenir_page.dart:662: 'Limite quotidienne atteinte pour l\'extraction d\'éléments. Devenez VIP pour un accès illimité !',
+souvenir_page.dart:701: 'Souvenir sauvegardé !',
+souvenir_page.dart:820: Pour chaque élément, détermine une catégorie thématique générale (comme "amis", "travail", "famille", "loisirs", "santé", "voyage", "éducation", "
+souvenir_page.dart:826: "texte": "texte intéressant",
+souvenir_page.dart:828: "categorie": "catégorie thématique"
+souvenir_page.dart:936: '$elementsTraites éléments intéressants du souvenir ont été enregistrés.',
+souvenir_page.dart:941: 'Erreur globale lors de l\'enregistrement des éléments intéressants : $e',
+souvenir_page.dart:955: '[THEME_CLASSIFY] ── Début classification souvenir $souvenirId (${texte.length} chars) ──',
+souvenir_page.dart:967: - un sous-thème très précis et descriptif en 2-5 mots (ex: "relation difficile avec la mère", "nouveau travail et bonheur", "dispute amicale doulo
+souvenir_page.dart:974: "sous_theme": "relation difficile avec la mère",
+souvenir_page.dart:975: "extrait": "passage exact tiré du texte"
+souvenir_page.dart:987: '[THEME_CLASSIFY] Réponse brute IA: ${raw.length > 200 ? raw.substring(0, 200) : raw}',
+souvenir_page.dart:993: '[THEME_CLASSIFY] Impossible de trouver le JSON dans la réponse',
+souvenir_page.dart:1029: '[THEME_CLASSIFY] → thème="$theme" ($themeId) | sous-thème="$sousTheme" ($sousThemeId)',
+souvenir_page.dart:1088: '[THEME_CLASSIFY] ✓ $saved extraits enregistrés dans themes_biographiques (souvenir)',
+souvenir_page.dart:1218: "Décrivez ce moment précieux (tapez @ pour mentionner)...",
+souvenir_page.dart:1240: 'Veuillez décrire votre souvenir.';
+souvenir_page.dart:1326: 'Qualité',
+souvenir_page.dart:1382: 'Intensité',
+souvenir_page.dart:1549: "Aucune photo ajoutée.",
+souvenir_page.dart:1645: "Ajouter des photos",
+time_capsule_page.dart:75: 'Écrivez un message pour votre futur vous. Il restera secret et scellé jusqu\'à la date choisie.',
+time_capsule_page.dart:84: 'Que veux-tu dire à ton futur toi ? Tes espoirs, tes doutes...',
+time_capsule_page.dart:140: 'Veuillez écrire un message pour votre futur vous.',
+time_capsule_page.dart:164: 'Capsule scellée jusqu\'au $dateStr !',
+time_capsule_page.dart:232: 'Écrit le ${DateFormat('dd MMMM yyyy').format(createdAt)} • Prévue pour le ${DateFormat('dd MMMM yyyy').format(unlockDate)}',
+time_capsule_page.dart:358: 'Écrivez un message secret pour votre futur vous. Il restera verrouillé jusqu\'à la date que vous aurez choisie !',
+export_service.dart:15: 'Ã©': 'é',
+export_service.dart:16: 'Ã¨': 'è',
+export_service.dart:17: 'Ãª': 'ê',
+export_service.dart:19: 'Ã ': 'à',
+export_service.dart:20: 'Ã¢': 'â',
+export_service.dart:21: 'Ã®': 'î',
+export_service.dart:23: 'Ã´': 'ô',
+export_service.dart:24: 'Ã¹': 'ù',
+export_service.dart:25: 'Ã»': 'û',
+export_service.dart:26: 'Ã§': 'ç',
+export_service.dart:32: 'â€™': "'",
+export_service.dart:33: 'â€˜': "'",
+export_service.dart:34: 'â€“': "–",
+export_service.dart:35: 'â€”': "—",
+export_service.dart:36: 'â€¦': "…",
+export_service.dart:92: 'Mon Autobiographie',
+export_service.dart:109: 'Récit de vie rédigé sur Daytalia',
+legal_service.dart:36: content: Text('Impossible d\'ouvrir le lien : $url'),
+legal_service.dart:96: 'Politique de Confidentialité',
+legal_service.dart:100: 'Daytalia • Conformité RGPD',
+legal_service.dart:123: _buildMetaBadge(isDark, 'Dernière mise à jour : Mai 2024'),
+legal_service.dart:132: 'Le traitement des données est assuré par l\'équipe de développement de Daytalia.\nContact pour toute question relative à vos données : contact@da
+legal_service.dart:136: _buildSectionTitle('2. Données personnelles collectées', primaryColor),
+legal_service.dart:138: 'Nous collectons uniquement les données nécessaires au bon fonctionnement de l\'application :\n\n'
+legal_service.dart:139: '• Données de compte et d\'identification : Numéro de téléphone (utilisé exclusivement pour l\'authentification sécurisée par SMS), nom complet, n
+legal_service.dart:140: '• Contenus créés par l\'utilisateur (UGC) : Récits de journées, souvenirs, notes, commentaires, réactions, photographies importées et messages de
+legal_service.dart:141: '• Données audio et vocales : Les enregistrements lors de la dictée vocale sont transcrits en texte. Aucun enregistrement audio brut n\'est conser
+legal_service.dart:142: '• Contacts téléphoniques (Optionnel) : Avec consentement explicite, l\'application analyse les numéros de façon hachée et sécurisée pour retrouve
+legal_service.dart:143: '• Données d\'achats et abonnements : Statut de l\'abonnement VIP (géré par RevenueCat, App Store et Google Play). Nous n\'avons jamais accès à vo
+legal_service.dart:147: _buildSectionTitle('3. Finalités du traitement des données', primaryColor),
+legal_service.dart:149: 'Vos données sont collectées pour :\n'
+legal_service.dart:150: '• Vous permettre de créer, éditer et synchroniser votre journal personnel et vos souvenirs.\n'
+legal_service.dart:151: '• Générer automatiquement des synthèses et chapitres biographiques via nos algorithmes d\'IA.\n'
+legal_service.dart:152: '• Vous permettre d\'interagir avec vos amis et gérer votre niveau de confidentialité.\n'
+legal_service.dart:153: '• Envoyer des notifications relatives à l\'activité de votre compte.\n'
+legal_service.dart:154: '• Assurer la modération et la sécurité de la communauté (signalements, blocages).',
+legal_service.dart:160: '• Google Firebase : Authentification, base de données Firestore et stockage sécurisé.\n'
+legal_service.dart:161: '• RevenueCat : Gestion et validation des abonnements intégrés.\n'
+legal_service.dart:163: '• API d\'Intelligence Artificielle : Traitement textuel anonymisé pour l\'assistance à la rédaction de l\'autobiographie. Aucune donnée d\'entraî
+legal_service.dart:167: _buildSectionTitle('5. Durée de conservation des données', primaryColor),
+legal_service.dart:169: 'Vos données sont conservées tant que votre compte est actif. Si vous supprimez votre compte, l\'ensemble de vos données (profil, photos, journées
+legal_service.dart:173: _buildSectionTitle('6. Vos droits (Conformité RGPD)', primaryColor),
+legal_service.dart:175: '• Droit d\'accès et de rectification : Consultation et modification à tout moment.\n'
+legal_service.dart:176: '• Droit à l\'effacement ("Droit à l\'oubli") : Suppression complète via "Supprimer mon compte".\n'
+legal_service.dart:177: '• Droit à la limitation et d\'opposition : Gestion des partages et notifications.\n'
+legal_service.dart:178: '• Droit à la portabilité : Export des chapitres et données en format PDF/Word.',
+legal_service.dart:182: _buildSectionTitle('7. Sécurité des données', primaryColor),
+legal_service.dart:184: 'Toutes les communications sont chiffrées selon les protocoles HTTPS / TLS. Les accès à la base de données sont régis par des règles de sécurité F
+legal_service.dart:190: 'Pour exercer vos droits ou pour toute question relative à cette politique :\nEmail : contact@daytalia.com',
+legal_service.dart:295: 'Bienvenue sur Daytalia. En téléchargeant, installant ou utilisant l\'application mobile Daytalia, vous acceptez sans réserve d\'être lié par les 
+legal_service.dart:299: _buildSectionTitle('1. Admissibilité et Âge Minimum', primaryColor),
+legal_service.dart:301: 'L\'accès à l\'application est réservé aux personnes âgées d\'au moins 13 ans (ou l\'âge de consentement numérique en vigueur dans votre pays de r
+legal_service.dart:305: _buildSectionTitle('2. Règles de Conduite et Tolérance Zéro (UGC)', primaryColor),
+legal_service.dart:307: 'Daytalia propose des fonctionnalités communautaires (fil d\'actualité, commentaires, profils publics). Nous appliquons une politique de tolérance
+legal_service.dart:309: '• Tout contenu diffamatoire, injurieux, haineux, raciste, violent ou menaçant.\n'
+legal_service.dart:311: '• Tout acte de harcèlement, d\'intimidation ou d\'atteinte à la vie privée d\'autrui.\n'
+legal_service.dart:312: '• Tout spam, publicité non autorisée ou faux profil.\n\n'
+legal_service.dart:313: 'Sanctions : Tout contenu enfreignant ces règles sera supprimé sans préavis. Tout utilisateur enfreignant ces règles s\'expose à la suspension imm
+legal_service.dart:317: _buildSectionTitle('3. Modération, Signalement et Blocage', primaryColor),
+legal_service.dart:319: 'Conformément aux directives de l\'App Store et du Google Play Store :\n'
+legal_service.dart:321: '• Blocage : Tout utilisateur peut bloquer un autre utilisateur directement depuis son profil. Le blocage a pour effet immédiat de masquer l\'ense
+legal_service.dart:325: _buildSectionTitle('4. Fonctionnalités d\'Intelligence Artificielle', primaryColor),
+legal_service.dart:327: 'Daytalia intègre des outils d\'assistance IA pour reformuler vos récits, proposer des synthèses et composer des chapitres biographiques. L\'IA fo
+legal_service.dart:331: _buildSectionTitle('5. Abonnements VIP et Achats Intégrés', primaryColor),
+legal_service.dart:333: '• Paiement : Le montant de l\'abonnement est débité sur votre compte Apple ID ou Google Play lors de la confirmation d\'achat.\n'
+legal_service.dart:334: '• Renouvellement automatique : L\'abonnement est renouvelé automatiquement à moins d\'être désactivé au moins 24 heures avant la fin de la périod
+legal_service.dart:335: '• Gestion et Résiliation : Gérable à tout moment dans les réglages de votre compte App Store ou Google Play.\n'
+legal_service.dart:340: _buildSectionTitle('6. Propriété Intellectuelle et Droits d\'Auteur', primaryColor),
+legal_service.dart:342: 'Vos contenus : Vous conservez l\'entière propriété intellectuelle des textes, récits et photos que vous publiez sur Daytalia.\n'
+legal_service.dart:343: 'Nos contenus : La marque Daytalia, son design, son logo, ses illustrations et son code informatique sont la propriété exclusive de Daytalia.',
+legal_service.dart:347: _buildSectionTitle('7. Résiliation et Suppression de Compte', primaryColor),
+legal_service.dart:349: 'Vous pouvez initier vous-même la suppression complète et irréversible de votre compte directement dans l\'application via : Profil > Paramètres >
+legal_service.dart:353: _buildSectionTitle('8. Limitation de Responsabilité', primaryColor),
+legal_service.dart:355: 'Daytalia s\'efforce de maintenir un service accessible 24h/24 et 7j/7 mais ne saurait être tenu responsable des pannes de réseau ou de la perte d
+legal_service.dart:361: 'Les présentes conditions sont régies par le droit français. En cas de litige, les tribunaux compétents seront ceux du ressort de la cour d\'appel
+legal_service.dart:367: 'Pour toute question concernant les présentes conditions :\nEmail : contact@daytalia.com',
+rate_app_service.dart:201: 'Votre avis compte énormément ! Notez l\'application sur Google Play pour nous soutenir.',

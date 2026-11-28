@@ -313,6 +313,12 @@ String _resolveLanguageCode(String lang) {
     case 'català':
     case 'ca':
       return 'ca';
+    case '日本語':
+    case 'ja':
+      return 'ja';
+    case '한국어':
+    case 'ko':
+      return 'ko';
     default:
       return l;
   }

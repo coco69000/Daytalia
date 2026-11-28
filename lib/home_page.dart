@@ -1,3 +1,4 @@
+import 'package:flutter/scheduler.dart' show Ticker;
 // home_page.dart
 import 'ai_model_selector.dart';
 import 'package:image_picker/image_picker.dart';
@@ -141,127 +142,155 @@ class MovingContentCard extends StatefulWidget {
 
 class _MovingContentCardState extends State<MovingContentCard>
     with TickerProviderStateMixin, AutomaticKeepAliveClientMixin {
-  // --- Contrôleurs d'animation ---
-  late AnimationController _moveController;
-  late AnimationController _effectController;
+  // --- Contrôleurs ---
+  // Mouvement : Ticker basé sur le temps réel (indépendant du framerate)
+  late final Ticker _ticker;
+  Duration _lastTick = Duration.zero;
+  late final AnimationController _effectController;
+  late final AnimationController _entryController;
   late Animation<double> _effectAnimation;
+  late final Animation<double> _entryScale;
+  late final Animation<double> _entryFade;
 
-  // --- État du mouvement ---
-  double _positionX = 0.0, _positionY = 0.0;
+  // Notifie uniquement le sous-arbre animé (pas de setState à chaque frame)
+  final ValueNotifier<Offset> _position = ValueNotifier(Offset.zero);
+  final ValueNotifier<bool> _pressed = ValueNotifier(false);
+
+  // --- État du mouvement (pixels / seconde) ---
   double _velocityX = 0.0, _velocityY = 0.0;
 
-  // --- Dimensions (calculées) ---
+  // --- Dimensions ---
   Size _parentSize = Size.zero;
   Size _cardActualSize = Size.zero;
-  late double _cardWidth; // Largeur de base définie par le widget
+  late double _cardWidth;
   final GlobalKey _cardKey = GlobalKey();
+  ImageStream? _imageStream;
+  ImageStreamListener? _imageListener;
 
   // --- État de l'animation ---
   int _collisionCount = 0;
   final math.Random _random = math.Random();
   String _animationSpeed = 'normal';
   bool _isStaticMode = false;
+  bool _initialized = false;
+  bool _paused = false;
 
-  // Pour l'animation "flottant"
-  double _floatOffsetX = 0.0;
-  double _floatOffsetY = 0.0;
-
-  // Pour l'animation "changer"
+  // Pour "changer"
   Timer? _fadeTimer;
   bool _isFading = false;
 
   @override
   bool get wantKeepAlive => true;
 
+  double get _speedFactor {
+    switch (_animationSpeed) {
+      case 'lent':
+        return 0.6;
+      case 'rapide':
+        return 1.7;
+      default:
+        return 1.0;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     _setBaseCardSize();
 
-    // Initialisation des contrôleurs
-    _moveController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 50),
-    );
+    _ticker = createTicker(_onTick);
     _effectController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 2),
     );
-    _effectAnimation = Tween<double>(
-      begin: 0,
-      end: 0,
-    ).animate(_effectController);
+    _effectAnimation = const AlwaysStoppedAnimation<double>(0);
+
+    _entryController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 550),
+    );
+    _entryScale = Tween<double>(begin: 0.6, end: 1.0).animate(
+      CurvedAnimation(parent: _entryController, curve: Curves.easeOutBack),
+    );
+    _entryFade = CurvedAnimation(
+      parent: _entryController,
+      curve: const Interval(0.0, 0.6, curve: Curves.easeOut),
+    );
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        _updateDimensionsAndInitialize();
-      }
+      if (mounted) _updateDimensionsAndInitialize();
     });
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // On résout la vraie taille du PNG dès qu'on a le contexte
     _resolveImageSize();
   }
 
   @override
   void didUpdateWidget(covariant MovingContentCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.size != oldWidget.size) {
-      _setBaseCardSize();
-    }
-    // Si l'image change, on recalcule ses dimensions exactes
-    if (widget.design != oldWidget.design ||
-        widget.color != oldWidget.color ||
-        widget.size != oldWidget.size) {
+    final sizeChanged = widget.size != oldWidget.size;
+    if (sizeChanged) _setBaseCardSize();
+    if (sizeChanged ||
+        widget.design != oldWidget.design ||
+        widget.color != oldWidget.color) {
       _resolveImageSize();
     }
+
+    // Le parent a changé de taille (rotation écran, clavier...) : on recadre
+    final newParent = widget.parentConstraints.biggest;
+    if (_initialized && newParent != _parentSize) {
+      _parentSize = newParent;
+      _clampPosition();
+    }
+
     if (widget.animationType != oldWidget.animationType) {
       _initializeAnimations();
     }
   }
 
   void _resolveImageSize() {
-    final imageProvider = AssetImage(
-      _getImagePath(widget.design, widget.color),
-    );
-    final config = createLocalImageConfiguration(context);
-    imageProvider
-        .resolve(config)
-        .addListener(
-          ImageStreamListener((ImageInfo info, bool _) {
-            if (mounted) {
-              final double aspect = info.image.width / info.image.height;
-              setState(() {
-                // On définit la taille exacte de l'image basée sur son vrai ratio
-                _cardActualSize = Size(_cardWidth, _cardWidth / aspect);
-              });
-            }
-          }),
-        );
+    final provider = AssetImage(_getImagePath(widget.design, widget.color));
+    final stream = provider.resolve(createLocalImageConfiguration(context));
+    if (stream.key == _imageStream?.key) return;
+    _disposeImageListener();
+    _imageStream = stream;
+    _imageListener = ImageStreamListener((ImageInfo info, bool _) {
+      if (!mounted || info.image.height == 0) return;
+      final double aspect = info.image.width / info.image.height;
+      _cardActualSize = Size(_cardWidth, _cardWidth / aspect);
+      if (_initialized) _clampPosition();
+      if (mounted) setState(() {});
+    }, onError: (_, __) {});
+    stream.addListener(_imageListener!);
+  }
+
+  void _disposeImageListener() {
+    if (_imageListener != null) {
+      _imageStream?.removeListener(_imageListener!);
+    }
+    _imageListener = null;
+    _imageStream = null;
   }
 
   // =========================================================================
-  // --- 1. GESTION DES DIMENSIONS ET DE L'INITIALISATION ---
+  // --- 1. DIMENSIONS ET INITIALISATION ---
   // =========================================================================
 
-  void _updateDimensionsAndInitialize() async {
+  Future<void> _updateDimensionsAndInitialize() async {
     if (!mounted) return;
-
     _parentSize = widget.parentConstraints.biggest;
-
-    // Fallback de sécurité si l'image met du temps à se résoudre
     if (_cardActualSize == Size.zero) {
       _cardActualSize = Size(_cardWidth, _cardWidth);
     }
-
     _setRandomInitialPosition();
     await _loadAnimationSettings();
+    if (!mounted) return;
+    _initialized = true;
     _initializeAnimations();
-
-    _moveController.addListener(_tick);
+    _entryController.forward();
   }
 
   void _setBaseCardSize() {
@@ -283,210 +312,205 @@ class _MovingContentCardState extends State<MovingContentCard>
 
   Future<void> _loadAnimationSettings() async {
     try {
-      SharedPreferences prefs = await SharedPreferences.getInstance();
+      final prefs = await SharedPreferences.getInstance();
       if (!mounted) return;
       _animationSpeed = prefs.getString('animationSpeed') ?? 'normal';
     } catch (e) {
-      print('Erreur de chargement des paramètres d\'animation : $e');
+      debugPrint('Erreur de chargement des paramètres d\'animation : $e');
     }
   }
 
   void _initializeAnimations() {
-    _loadAnimationSettings().then((_) {
-      if (mounted) {
-        _moveController.duration = _getSpeedDuration();
-        if (widget.animationType == 'pulsation' || widget.animationType == 'flottant') {
-          _effectController.duration = _getEffectDuration();
-        }
-      }
-    });
-    _moveController.duration = _getSpeedDuration();
+    if (!mounted) return;
     _effectController.stop();
     _fadeTimer?.cancel();
+    _isFading = false;
     _isStaticMode = false;
-
-    _effectController.removeListener(_updateFloatOffset);
 
     switch (widget.animationType) {
       case 'rotation':
-        // Rotation d'un tour complet (360°) déclenchée uniquement à l'impact
-        _effectController.duration = const Duration(milliseconds: 650);
-        _effectAnimation = Tween<double>(
-          begin: 0.0,
-          end: 2 * math.pi,
-        ).animate(
-          CurvedAnimation(parent: _effectController, curve: Curves.easeOutCubic),
+        // Tour complet déclenché à l'impact, avec un léger "pop"
+        _effectController.duration = const Duration(milliseconds: 700);
+        _effectController.value = 0;
+        _effectAnimation = Tween<double>(begin: 0.0, end: 2 * math.pi).animate(
+          CurvedAnimation(
+            parent: _effectController,
+            curve: Curves.easeInOutCubic,
+          ),
         );
-        // NE PAS lancer _effectController.repeat() ici : la carte reste fixe
         break;
       case 'pulsation':
         _effectController.duration = _getEffectDuration();
-        _effectAnimation = Tween<double>(begin: 0.85, end: 1.15).animate(
-          CurvedAnimation(parent: _effectController, curve: Curves.easeInOut),
+        _effectAnimation = Tween<double>(begin: 0.93, end: 1.07).animate(
+          CurvedAnimation(parent: _effectController, curve: Curves.easeInOutSine),
         );
         _effectController.repeat(reverse: true);
         break;
       case 'flottant':
-        _effectController.duration = _getEffectDuration();
+        _effectController.duration = _getEffectDuration() * 2;
         _effectAnimation = Tween<double>(begin: 0, end: 2 * math.pi).animate(
           CurvedAnimation(parent: _effectController, curve: Curves.linear),
         );
-        _effectController.addListener(_updateFloatOffset);
         _effectController.repeat();
         break;
       case 'changer':
         _isStaticMode = true;
-        _effectAnimation = Tween<double>(
-          begin: 1.0,
-          end: 1.0,
-        ).animate(_effectController);
+        _effectController.value = 0;
+        _effectAnimation = const AlwaysStoppedAnimation<double>(1.0);
         _scheduleRandomFade();
         break;
       case 'rebondissant':
       default:
-        _effectAnimation = Tween<double>(
-          begin: 0,
-          end: 0,
-        ).animate(_effectController);
+        _effectAnimation = const AlwaysStoppedAnimation<double>(0);
     }
 
-    if (!_isStaticMode) {
-      if (!_moveController.isAnimating) {
-        _moveController.repeat();
-      }
-    } else {
-      _moveController.stop();
+    _lastTick = Duration.zero;
+    if (_isStaticMode || _paused) {
+      if (_ticker.isActive) _ticker.stop();
+    } else if (!_ticker.isActive) {
+      _ticker.start();
     }
+    if (mounted) setState(() {});
   }
 
   // =========================================================================
-  // --- 2. BOUCLE D'ANIMATION PRINCIPALE ET LOGIQUE DE DÉPLACEMENT ---
+  // --- 2. BOUCLE PRINCIPALE (delta-time) ---
   // =========================================================================
 
-  void _tick() {
+  void _onTick(Duration elapsed) {
     if (!mounted || _isStaticMode || _parentSize == Size.zero) return;
+    if (_lastTick == Duration.zero) {
+      _lastTick = elapsed;
+      return;
+    }
+    // dt plafonné : évite les "sauts" après un freeze ou un retour d'arrière-plan
+    final double dt =
+        ((elapsed - _lastTick).inMicroseconds / 1e6).clamp(0.0, 0.05);
+    _lastTick = elapsed;
 
-    final double nextX = _positionX + _velocityX;
-    final double nextY = _positionY + _velocityY;
-
-    final Map<String, double> result = _handleBoundaryCollisions(nextX, nextY);
-
-    setState(() {
-      _positionX = result['x']!;
-      _positionY = result['y']!;
-      _velocityX = result['vx']!;
-      _velocityY = result['vy']!;
-    });
+    final pos = _position.value;
+    final result = _handleBoundaryCollisions(
+      pos.dx + _velocityX * dt * _speedFactor,
+      pos.dy + _velocityY * dt * _speedFactor,
+    );
+    _velocityX = result[2];
+    _velocityY = result[3];
+    _position.value = Offset(result[0], result[1]);
   }
 
   // =========================================================================
-  // --- 3. GESTION DES COLLISIONS AVEC LES BORDS ---
+  // --- 3. COLLISIONS ---
   // =========================================================================
 
-  Map<String, double> _handleBoundaryCollisions(
-    double proposedX,
-    double proposedY,
-  ) {
-    double correctedX = proposedX;
-    double correctedY = proposedY;
-    double newVx = _velocityX;
-    double newVy = _velocityY;
-    bool hasCollided = false;
-
-    final cardWidth = _getEffectiveWidth();
-    final cardHeight = _getEffectiveHeight();
-    final isFloating = widget.animationType == 'flottant';
-    final currentFloatOffsetX = isFloating ? _floatOffsetX : 0.0;
-    final currentFloatOffsetY = isFloating ? _floatOffsetY : 0.0;
-
-    if (cardHeight <= 0) {
-      return {'x': correctedX, 'y': correctedY, 'vx': newVx, 'vy': newVy};
-    }
-
-    final effectiveLeft = proposedX + currentFloatOffsetX;
-    final effectiveRight = effectiveLeft + cardWidth;
-    final effectiveTop = proposedY + currentFloatOffsetY;
-    final effectiveBottom = effectiveTop + cardHeight;
-
-    if (effectiveLeft < 0) {
-      correctedX = -currentFloatOffsetX;
-      newVx = _velocityX.abs();
-      hasCollided = true;
-    } else if (effectiveRight > _parentSize.width) {
-      correctedX = _parentSize.width - cardWidth - currentFloatOffsetX;
-      newVx = -_velocityX.abs();
-      hasCollided = true;
-    }
-
-    if (effectiveTop < 0) {
-      correctedY = -currentFloatOffsetY;
-      newVy = _velocityY.abs();
-      hasCollided = true;
-    } else if (effectiveBottom > _parentSize.height) {
-      correctedY = _parentSize.height - cardHeight - currentFloatOffsetY;
-      newVy = -_velocityY.abs();
-      hasCollided = true;
-    }
-
-    if (hasCollided) {
-      _handleCollisionEvent();
-    }
-
-    return {'x': correctedX, 'y': correctedY, 'vx': newVx, 'vy': newVy};
+  Offset _floatOffset() {
+    if (widget.animationType != 'flottant') return Offset.zero;
+    final v = _effectAnimation.value;
+    return Offset(math.sin(v) * 15, math.cos(v * 2) * 10);
   }
 
-  void _updateFloatOffset() {
-    if (mounted) {
-      setState(() {
-        _floatOffsetX = math.sin(_effectAnimation.value) * 15;
-        _floatOffsetY = math.cos(_effectAnimation.value * 2) * 10;
-      });
+  double _pulseScale() =>
+      widget.animationType == 'pulsation' ? _effectAnimation.value : 1.0;
+
+  Size get _baseSize => Size(
+    _cardActualSize.width > 0 ? _cardActualSize.width : _cardWidth,
+    _cardActualSize.height > 0 ? _cardActualSize.height : _cardWidth,
+  );
+
+  /// Retourne [x, y, vx, vy]
+  List<double> _handleBoundaryCollisions(double x, double y) {
+    double vx = _velocityX, vy = _velocityY;
+    bool collided = false;
+
+    // Marge due à l'échelle (pulsation) et au flottement
+    final scale = _pulseScale();
+    final size = _baseSize;
+    final extraX = (size.width * (scale - 1)) / 2;
+    final extraY = (size.height * (scale - 1)) / 2;
+    final f = _floatOffset();
+    final marginL = math.max(0.0, extraX) + math.max(0.0, -f.dx);
+    final marginR = math.max(0.0, extraX) + math.max(0.0, f.dx);
+    final marginT = math.max(0.0, extraY) + math.max(0.0, -f.dy);
+    final marginB = math.max(0.0, extraY) + math.max(0.0, f.dy);
+
+    final minX = marginL;
+    final maxX = _parentSize.width - size.width - marginR;
+    final minY = marginT;
+    final maxY = _parentSize.height - size.height - marginB;
+
+    if (maxX <= minX) {
+      x = math.max(0.0, (_parentSize.width - size.width) / 2);
+      vx = 0;
+    } else if (x < minX) {
+      x = minX;
+      vx = vx.abs();
+      collided = true;
+    } else if (x > maxX) {
+      x = maxX;
+      vx = -vx.abs();
+      collided = true;
     }
+
+    if (maxY <= minY) {
+      y = math.max(0.0, (_parentSize.height - size.height) / 2);
+      vy = 0;
+    } else if (y < minY) {
+      y = minY;
+      vy = vy.abs();
+      collided = true;
+    } else if (y > maxY) {
+      y = maxY;
+      vy = -vy.abs();
+      collided = true;
+    }
+
+    if (collided) _handleCollisionEvent();
+    return [x, y, vx, vy];
+  }
+
+  void _clampPosition() {
+    final size = _baseSize;
+    final maxX = math.max(0.0, _parentSize.width - size.width);
+    final maxY = math.max(0.0, _parentSize.height - size.height);
+    final p = _position.value;
+    _position.value = Offset(p.dx.clamp(0.0, maxX), p.dy.clamp(0.0, maxY));
   }
 
   void _setRandomInitialPosition() {
     if (_parentSize == Size.zero) return;
-    final double cardW =
-        _cardActualSize.width > 0 ? _cardActualSize.width : _cardWidth;
-    final double cardH =
-        _cardActualSize.height > 0 ? _cardActualSize.height : _cardWidth;
-
+    final size = _baseSize;
     final double margin = widget.animationType == 'flottant' ? 20 : 5;
-    final double availableWidth = _parentSize.width - cardW - (2 * margin);
-    final double availableHeight = _parentSize.height - cardH - (2 * margin);
+    final double availableWidth = _parentSize.width - size.width - (2 * margin);
+    final double availableHeight =
+        _parentSize.height - size.height - (2 * margin);
 
+    double x = _position.value.dx, y = _position.value.dy;
     if (availableWidth > 0 && availableHeight > 0) {
-      _positionX = margin + _random.nextDouble() * availableWidth;
-      _positionY = margin + _random.nextDouble() * availableHeight;
+      x = margin + _random.nextDouble() * availableWidth;
+      y = margin + _random.nextDouble() * availableHeight;
+    } else {
+      x = math.max(0.0, (_parentSize.width - size.width) / 2);
+      y = math.max(0.0, (_parentSize.height - size.height) / 2);
     }
+    _position.value = Offset(x, y);
 
-    _velocityX = (_random.nextDouble() - 0.5) * 3.5;
-    _velocityY = (_random.nextDouble() - 0.5) * 3.5;
-    if (_velocityX.abs() < 1.0) _velocityX = _velocityX.sign * 1.0;
-    if (_velocityY.abs() < 1.0) _velocityY = _velocityY.sign * 1.0;
+    // Vitesse en px/s, direction aléatoire, vitesse minimale garantie
+    final angle = _random.nextDouble() * 2 * math.pi;
+    final speed = 70 + _random.nextDouble() * 40;
+    _velocityX = math.cos(angle) * speed;
+    _velocityY = math.sin(angle) * speed;
+    if (_velocityX.abs() < 35) _velocityX = (_velocityX < 0 ? -1 : 1) * 35;
+    if (_velocityY.abs() < 35) _velocityY = (_velocityY < 0 ? -1 : 1) * 35;
   }
 
   void _handleCollisionEvent() {
-    // Si l'animation est "rotation", seule CETTE carte tourne à l'impact
-    if (widget.animationType == 'rotation') {
+    if (widget.animationType == 'rotation' && !_effectController.isAnimating) {
       _effectController.forward(from: 0.0);
     }
     widget.onSendToBack();
     _collisionCount++;
     if (_collisionCount >= 3) {
-      widget.onReplaceRequest();
       _collisionCount = 0;
-    }
-  }
-
-  Duration _getSpeedDuration() {
-    switch (_animationSpeed) {
-      case 'lent':
-        return const Duration(milliseconds: 80);
-      case 'rapide':
-        return const Duration(milliseconds: 30);
-      default:
-        return const Duration(milliseconds: 50);
+      widget.onReplaceRequest();
     }
   }
 
@@ -495,153 +519,174 @@ class _MovingContentCardState extends State<MovingContentCard>
       case 'lent':
         return const Duration(milliseconds: 3000);
       case 'rapide':
-        return const Duration(milliseconds: 1000);
+        return const Duration(milliseconds: 1200);
       default:
         return const Duration(milliseconds: 2000);
     }
   }
 
-  double _getEffectiveWidth() {
-    final baseWidth =
-        _cardActualSize.width > 0 ? _cardActualSize.width : _cardWidth;
-    if (widget.animationType == 'pulsation' && _effectController.isAnimating) {
-      return baseWidth * _effectAnimation.value;
-    }
-    return baseWidth;
-  }
-
-  double _getEffectiveHeight() {
-    final baseHeight =
-        _cardActualSize.height > 0 ? _cardActualSize.height : _cardWidth;
-    if (widget.animationType == 'pulsation' && _effectController.isAnimating) {
-      return baseHeight * _effectAnimation.value;
-    }
-    return baseHeight;
-  }
+  // =========================================================================
+  // --- 4. MODE "CHANGER" (fondu / téléportation / fondu) ---
+  // =========================================================================
 
   void _scheduleRandomFade() {
     if (widget.animationType != 'changer') return;
     _fadeTimer?.cancel();
-    final delaySeconds = 5 + _random.nextInt(10);
-    _fadeTimer = Timer(Duration(seconds: delaySeconds), _startFadeAnimation);
+    _fadeTimer = Timer(
+      Duration(seconds: 5 + _random.nextInt(10)),
+      _startFadeAnimation,
+    );
   }
 
-  void _startFadeAnimation() {
+  Future<void> _startFadeAnimation() async {
     if (!mounted || _isFading || widget.animationType != 'changer') return;
     _isFading = true;
-    _effectController.duration = const Duration(milliseconds: 800);
+    _effectController.duration = const Duration(milliseconds: 700);
+
     _effectAnimation = Tween<double>(begin: 1.0, end: 0.0).animate(
       CurvedAnimation(parent: _effectController, curve: Curves.easeInOut),
     );
-    _effectController.forward(from: 0).whenComplete(() {
+    await _effectController.forward(from: 0);
+    if (!mounted || widget.animationType != 'changer') return;
+
+    _setRandomInitialPosition();
+    await Future.delayed(const Duration(milliseconds: 120));
+    if (!mounted || widget.animationType != 'changer') return;
+
+    _effectAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _effectController, curve: Curves.easeInOut),
+    );
+    await _effectController.forward(from: 0);
+    if (!mounted || widget.animationType != 'changer') return;
+
+    _isFading = false;
+    _scheduleRandomFade();
+  }
+
+  // =========================================================================
+  // --- 5. BUILD ---
+  // =========================================================================
+
+  Future<void> _handleTap() async {
+    final onTap = widget.onTap;
+    if (onTap == null) return;
+    _paused = true;
+    if (_ticker.isActive) _ticker.stop();
+    _effectController.stop();
+    try {
+      onTap();
+    } finally {
+      // Reprend après un court délai pour laisser la navigation s'installer
+      await Future.delayed(const Duration(milliseconds: 250));
       if (mounted) {
-        _setRandomInitialPosition();
-        Future.delayed(const Duration(milliseconds: 100), () {
-          if (mounted && widget.animationType == 'changer') {
-            _effectAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-              CurvedAnimation(
-                parent: _effectController,
-                curve: Curves.easeInOut,
-              ),
-            );
-            _effectController.forward(from: 0).whenComplete(() {
-              _isFading = false;
-              _scheduleRandomFade();
-            });
-          }
-        });
+        _paused = false;
+        _initializeAnimations();
       }
-    });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
 
+    final card = RepaintBoundary(
+      child: GestureDetector(
+        onLongPress: widget.onLongPress,
+        onTapDown: (_) => _pressed.value = true,
+        onTapUp: (_) => _pressed.value = false,
+        onTapCancel: () => _pressed.value = false,
+        onTap: widget.onTap == null ? null : _handleTap,
+        child: ValueListenableBuilder<bool>(
+          valueListenable: _pressed,
+          builder:
+              (context, pressed, child) => AnimatedScale(
+                scale: pressed ? 0.96 : 1.0,
+                duration: const Duration(milliseconds: 120),
+                curve: Curves.easeOut,
+                child: child,
+              ),
+          child: Stack(
+            key: _cardKey,
+            alignment: Alignment.center,
+            children: [
+              Image.asset(
+                _getImagePath(widget.design, widget.color),
+                width: _cardWidth,
+                fit: BoxFit.contain,
+                gaplessPlayback: true,
+                filterQuality: FilterQuality.medium,
+                errorBuilder:
+                    (context, error, stackTrace) => Container(
+                      width: _cardWidth,
+                      height: _cardWidth,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade200,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Icon(
+                        Icons.broken_image,
+                        color: Colors.grey.shade400,
+                        size: 40,
+                      ),
+                    ),
+              ),
+              Positioned.fill(
+                child: Padding(
+                  padding: EdgeInsets.all(_cardWidth / 6),
+                  child: widget.contentBuilder(context, widget.data),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
     return AnimatedBuilder(
-      animation: Listenable.merge([_moveController, _effectController]),
+      animation: Listenable.merge([_position, _effectController, _entryController]),
+      child: card,
       builder: (context, child) {
-        Widget transformedChild;
-        double finalLeft = _positionX;
-        double finalTop = _positionY;
+        Widget c = child!;
+        Offset pos = _position.value;
 
         switch (widget.animationType) {
           case 'rotation':
-            transformedChild = Transform.rotate(
+            final t = _effectController.value;
+            // petit "pop" pendant le tour
+            final pop = 1.0 + 0.08 * math.sin(t * math.pi);
+            c = Transform.rotate(
               angle: _effectAnimation.value,
-              child: child,
+              child: Transform.scale(scale: pop, child: c),
             );
             break;
           case 'pulsation':
-            transformedChild = Transform.scale(
-              scale: _effectAnimation.value,
-              alignment: Alignment.center,
-              child: child,
-            );
+            c = Transform.scale(scale: _effectAnimation.value, child: c);
             break;
           case 'flottant':
-            finalLeft += _floatOffsetX;
-            finalTop += _floatOffsetY;
-            transformedChild = child!;
-            break;
-          case 'changer':
-            transformedChild = Opacity(
-              opacity: _effectAnimation.value,
-              child: child,
+            pos += _floatOffset();
+            // légère inclinaison pour un effet plus organique
+            c = Transform.rotate(
+              angle: math.sin(_effectAnimation.value) * 0.025,
+              child: c,
             );
             break;
-          default:
-            transformedChild = child!;
+          case 'changer':
+            final o = _effectAnimation.value.clamp(0.0, 1.0);
+            c = Opacity(
+              opacity: o,
+              child: Transform.scale(scale: 0.92 + 0.08 * o, child: c),
+            );
+            break;
         }
 
-        return Positioned(
-          left: finalLeft,
-          top: finalTop,
-          child: transformedChild,
+        // Animation d'apparition
+        c = Opacity(
+          opacity: _entryFade.value.clamp(0.0, 1.0),
+          child: Transform.scale(scale: _entryScale.value, child: c),
         );
+
+        return Positioned(left: pos.dx, top: pos.dy, child: c);
       },
-      child: GestureDetector(
-        onLongPress: widget.onLongPress,
-        onTap:
-            widget.onTap == null
-                ? null
-                : () async {
-                  _effectController.stop();
-                  _moveController.stop();
-                  widget.onTap!();
-                  if (mounted) _initializeAnimations();
-                },
-        child: Stack(
-          key: _cardKey,
-          alignment: Alignment.center,
-          children: [
-            Image.asset(
-              _getImagePath(widget.design, widget.color),
-              width: _cardWidth,
-              // La hauteur n'est plus forcée ici pour respecter le vrai ratio de l'image.
-              fit: BoxFit.contain,
-              errorBuilder: (context, error, stackTrace) {
-                return Container(
-                  width: _cardWidth,
-                  height: _cardWidth,
-                  color: Colors.grey.shade200,
-                  child: Icon(
-                    Icons.broken_image,
-                    color: Colors.grey.shade400,
-                    size: 40,
-                  ),
-                );
-              },
-            ),
-            Positioned.fill(
-              child: Padding(
-                padding: EdgeInsets.all(_cardWidth / 6),
-                child: widget.contentBuilder(context, widget.data),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -654,10 +699,12 @@ class _MovingContentCardState extends State<MovingContentCard>
   @override
   void dispose() {
     _fadeTimer?.cancel();
-    _moveController.removeListener(_tick);
-    _moveController.dispose();
-    _effectController.removeListener(_updateFloatOffset);
+    _disposeImageListener();
+    _ticker.dispose();
     _effectController.dispose();
+    _entryController.dispose();
+    _position.dispose();
+    _pressed.dispose();
     super.dispose();
   }
 }

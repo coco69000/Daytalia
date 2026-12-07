@@ -679,5 +679,40 @@
   "ratingVeryGood": "Ļoti labi",
   "monthlyAverageMsg": "Vidējais rādītājs par {month}: {average}/100 - {qualification}",
   "noRatingForMonth": "Nav vērtējuma par {month}.",
-  "inviteSmsMessage": "Čau! Pievienojies man Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia"
+  "inviteSmsMessage": "Čau! Pievienojies man Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia",
+  "appColorTitle": "Lietotnes krāsa",
+  "appColorSubtitle": "Zilā un Violetā ir bezmaksas. Pārējās krāsas ir pieejamas Premium lietotājiem.",
+  "appColorBlue": "Zila",
+  "appColorViolet": "Violeta",
+  "appColorEmerald": "Smaragda",
+  "appColorRose": "Rozā",
+  "appColorTurquoise": "Tirkīza",
+  "appColorIndigo": "Indigo",
+  "appColorAmber": "Dzintara",
+  "appColorCoral": "Koraļļu",
+  "appColorBurgundy": "Bordo",
+  "defaultTag": "Noklus.",
+  "monthlyAiAnalysis": "Mēneša MI analīze",
+  "monthlyAiAnalysisPremium": "Mēneša MI analīze (Premium)",
+  "refreshAiAnalysis": "Atjaunot MI analīzi",
+  "similarShortBtn": "Līdzīgas",
+  "chaptersCount": "{count} nodaļa(s)",
+  "@chaptersCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "continueLiveDay": "Turpināt (tiešraidē)",
+  "dayAlreadyPublishedToday": "Diena šodien jau publicēta (nākamā 00:00)",
+  "liveDayInProgressHint": "Tiešraides diena turpinās (rediģējama līdz 00:00)",
+  "liveDayEndedMidnight": "Pusnakts ir pagājusi, šī tiešraides diena ir beigusies.",
+  "dayAlreadyPublishedComeBackMidnight": "Tu jau publicēji savu dienu šodien. Atgriezies pusnaktī!",
+  "aiEnhancementInProgress": "Notiek MI uzlabošana...",
+  "premiumColorsFeature": "Premium krāsas",
+  "premiumEmojisFeature": "Premium emocijzīmes",
+  "onlyUnusedStories": "Tikai vēl neizmantoti stāsti",
+  "onlyUnusedStoriesHint": "Noņemiet atzīmi, lai iedvesmotos arī no vecākiem stāstiem",
+  "invalidEmailError": "Lūdzu, ievadiet derīgu e-pasta adresi."
 }

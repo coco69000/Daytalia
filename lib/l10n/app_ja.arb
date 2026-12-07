@@ -679,5 +679,40 @@
   "ratingVeryGood": "とても良い",
   "monthlyAverageMsg": "{month}の平均：{average}/100 - {qualification}",
   "noRatingForMonth": "{month}の評価はありません。",
-  "inviteSmsMessage": "こんにちは！Daytaliaで一緒に楽しもう：https://play.google.com/store/apps/details?id=com.parrel.daytalia"
+  "inviteSmsMessage": "こんにちは！Daytaliaで一緒に楽しもう：https://play.google.com/store/apps/details?id=com.parrel.daytalia",
+  "appColorTitle": "アプリのカラー",
+  "appColorSubtitle": "ブルーとバイオレットは無料です。その他のカラーはプレミアム会員限定です。",
+  "appColorBlue": "ブルー",
+  "appColorViolet": "バイオレット",
+  "appColorEmerald": "エメラルド",
+  "appColorRose": "ローズ",
+  "appColorTurquoise": "ターコイズ",
+  "appColorIndigo": "インディゴ",
+  "appColorAmber": "アンバー",
+  "appColorCoral": "コーラル",
+  "appColorBurgundy": "ボルドー",
+  "defaultTag": "デフォルト",
+  "monthlyAiAnalysis": "月間AI分析",
+  "monthlyAiAnalysisPremium": "月間AI分析（プレミアム）",
+  "refreshAiAnalysis": "AI分析を更新",
+  "similarShortBtn": "類似",
+  "chaptersCount": "{count}章",
+  "@chaptersCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "continueLiveDay": "続ける（ライブ）",
+  "dayAlreadyPublishedToday": "今日はすでに投稿済みです（次回は0:00）",
+  "liveDayInProgressHint": "ライブ日記が進行中（0:00まで編集可能）",
+  "liveDayEndedMidnight": "0時を過ぎたため、このライブ日記は終了しました。",
+  "dayAlreadyPublishedComeBackMidnight": "今日はすでに投稿済みです。0時以降にまたお越しください！",
+  "aiEnhancementInProgress": "AIによる改善を実行中...",
+  "premiumColorsFeature": "プレミアムカラー",
+  "premiumEmojisFeature": "プレミアム絵文字",
+  "onlyUnusedStories": "未使用の記録のみ",
+  "onlyUnusedStoriesHint": "チェックを外すと過去の記録も参考にします（重複なし）",
+  "invalidEmailError": "有効なメールアドレスを入力してください。"
 }

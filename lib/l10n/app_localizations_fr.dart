@@ -2227,4 +2227,96 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get inviteSmsMessage =>
       'Salut ! Rejoins-moi sur Daytalia : https://play.google.com/store/apps/details?id=com.parrel.daytalia';
+
+  @override
+  String get appColorTitle => 'Couleur de l\'application';
+
+  @override
+  String get appColorSubtitle =>
+      'Bleu et Violet sont gratuits. Les autres couleurs sont réservées aux membres Premium.';
+
+  @override
+  String get appColorBlue => 'Bleu';
+
+  @override
+  String get appColorViolet => 'Violet';
+
+  @override
+  String get appColorEmerald => 'Émeraude';
+
+  @override
+  String get appColorRose => 'Rose';
+
+  @override
+  String get appColorTurquoise => 'Turquoise';
+
+  @override
+  String get appColorIndigo => 'Indigo';
+
+  @override
+  String get appColorAmber => 'Ambre';
+
+  @override
+  String get appColorCoral => 'Corail';
+
+  @override
+  String get appColorBurgundy => 'Bordeaux';
+
+  @override
+  String get defaultTag => 'Défaut';
+
+  @override
+  String get monthlyAiAnalysis => 'Analyse IA du mois';
+
+  @override
+  String get monthlyAiAnalysisPremium => 'Analyse IA du mois (Premium)';
+
+  @override
+  String get refreshAiAnalysis => 'Actualiser l\'analyse IA';
+
+  @override
+  String get similarShortBtn => 'Similaires';
+
+  @override
+  String chaptersCount(Object count) {
+    return '$count chapitre(s)';
+  }
+
+  @override
+  String get continueLiveDay => 'Continuer (en direct)';
+
+  @override
+  String get dayAlreadyPublishedToday =>
+      'Journée déjà publiée aujourd\'hui (prochaine à 00h)';
+
+  @override
+  String get liveDayInProgressHint =>
+      'Journée en direct en cours (modifiable jusqu\'à 00h)';
+
+  @override
+  String get liveDayEndedMidnight =>
+      'Minuit est passé, cette journée en direct est terminée.';
+
+  @override
+  String get dayAlreadyPublishedComeBackMidnight =>
+      'Vous avez déjà publié votre journée aujourd\'hui. Revenez à 00h !';
+
+  @override
+  String get aiEnhancementInProgress => 'Amélioration IA en cours...';
+
+  @override
+  String get premiumColorsFeature => 'Couleurs Premium';
+
+  @override
+  String get premiumEmojisFeature => 'Emojis Premium';
+
+  @override
+  String get onlyUnusedStories => 'Uniquement les récits non encore utilisés';
+
+  @override
+  String get onlyUnusedStoriesHint =>
+      'Décochez pour vous inspirer aussi d\'anciens récits (sans les répéter)';
+
+  @override
+  String get invalidEmailError => 'Veuillez entrer une adresse e-mail valide.';
 }

@@ -679,5 +679,40 @@
   "ratingVeryGood": "Mycket bra",
   "monthlyAverageMsg": "Genomsnitt för {month}: {average}/100 - {qualification}",
   "noRatingForMonth": "Inget betyg för {month}.",
-  "inviteSmsMessage": "Hej! Gå med mig på Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia"
+  "inviteSmsMessage": "Hej! Gå med mig på Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia",
+  "appColorTitle": "Appfärg",
+  "appColorSubtitle": "Blå och Violett är gratis. Övriga färger är för Premium-medlemmar.",
+  "appColorBlue": "Blå",
+  "appColorViolet": "Violett",
+  "appColorEmerald": "Smaragd",
+  "appColorRose": "Rosa",
+  "appColorTurquoise": "Turkos",
+  "appColorIndigo": "Indigo",
+  "appColorAmber": "Bärnsten",
+  "appColorCoral": "Korall",
+  "appColorBurgundy": "Vinröd",
+  "defaultTag": "Standard",
+  "monthlyAiAnalysis": "Månatlig AI-analys",
+  "monthlyAiAnalysisPremium": "Månatlig AI-analys (Premium)",
+  "refreshAiAnalysis": "Uppdatera AI-analys",
+  "similarShortBtn": "Liknande",
+  "chaptersCount": "{count} kapitel",
+  "@chaptersCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "continueLiveDay": "Fortsätt (live)",
+  "dayAlreadyPublishedToday": "Dagen redan publicerad idag (nästa kl. 00:00)",
+  "liveDayInProgressHint": "Live-dag pågår (redigerbar till 00:00)",
+  "liveDayEndedMidnight": "Midnatt har passerat, denna live-dag är avslutad.",
+  "dayAlreadyPublishedComeBackMidnight": "Du har redan publicerat din dag idag. Kom tillbaka vid midnatt!",
+  "aiEnhancementInProgress": "AI-förbättring pågår...",
+  "premiumColorsFeature": "Premium-färger",
+  "premiumEmojisFeature": "Premium-emojis",
+  "onlyUnusedStories": "Endast oanvända berättelser",
+  "onlyUnusedStoriesHint": "Avmarkera för att även inkludera äldre berättelser (utan upprepning)",
+  "invalidEmailError": "Ange en giltig e-postadress."
 }

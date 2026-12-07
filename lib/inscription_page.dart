@@ -546,7 +546,12 @@ class _InscriptionPageState extends State<InscriptionPage> {
     final email = _emailController.text.trim().toLowerCase();
     if (email.isEmpty || !email.contains('@')) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Veuillez entrer une adresse e-mail valide.')),
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context)?.invalidEmailError ??
+                'Veuillez entrer une adresse e-mail valide.',
+          ),
+        ),
       );
       return;
     }

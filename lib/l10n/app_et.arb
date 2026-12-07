@@ -679,5 +679,40 @@
   "ratingVeryGood": "Väga hea",
   "monthlyAverageMsg": "Kuu {month} keskmine: {average}/100 - {qualification}",
   "noRatingForMonth": "Kuu {month} kohta hinne puudub.",
-  "inviteSmsMessage": "Hei! Liitu minuga Daytalias: https://play.google.com/store/apps/details?id=com.parrel.daytalia"
+  "inviteSmsMessage": "Hei! Liitu minuga Daytalias: https://play.google.com/store/apps/details?id=com.parrel.daytalia",
+  "appColorTitle": "Rakenduse värv",
+  "appColorSubtitle": "Sinine ja Lilla on tasuta. Teised värvid on Premium-liikmetele.",
+  "appColorBlue": "Sinine",
+  "appColorViolet": "Lilla",
+  "appColorEmerald": "Smaragd",
+  "appColorRose": "Roosa",
+  "appColorTurquoise": "Türkiis",
+  "appColorIndigo": "Indigo",
+  "appColorAmber": "Merevaik",
+  "appColorCoral": "Korall",
+  "appColorBurgundy": "Bordoo",
+  "defaultTag": "Vaikimisi",
+  "monthlyAiAnalysis": "Kuu AI-analüüs",
+  "monthlyAiAnalysisPremium": "Kuu AI-analüüs (Premium)",
+  "refreshAiAnalysis": "Värskenda AI-analüüsi",
+  "similarShortBtn": "Sarnased",
+  "chaptersCount": "{count} peatükk(i)",
+  "@chaptersCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "continueLiveDay": "Jätka (otse)",
+  "dayAlreadyPublishedToday": "Päev on täna juba avaldatud (järgmine kell 00:00)",
+  "liveDayInProgressHint": "Otsepäev käib (muudetav kuni 00:00)",
+  "liveDayEndedMidnight": "Kesköö on möödas, see otsepäev on lõppenud.",
+  "dayAlreadyPublishedComeBackMidnight": "Oled oma päeva täna juba avaldanud. Tule keskööl tagasi!",
+  "aiEnhancementInProgress": "AI täiustamine käib...",
+  "premiumColorsFeature": "Premium värvid",
+  "premiumEmojisFeature": "Premium emotikonid",
+  "onlyUnusedStories": "Ainult kasutamata lood",
+  "onlyUnusedStoriesHint": "Eemalda linnuke, et ammutada inspiratsiooni ka vanematest lugudest",
+  "invalidEmailError": "Palun sisesta kehtiv e-posti aadress."
 }

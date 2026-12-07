@@ -679,5 +679,40 @@
   "ratingVeryGood": "Веома добро",
   "monthlyAverageMsg": "Просек за {month}: {average}/100 - {qualification}",
   "noRatingForMonth": "Нема оцене за {month}.",
-  "inviteSmsMessage": "Ћао! Придружи ми се на Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia"
+  "inviteSmsMessage": "Ћао! Придружи ми се на Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia",
+  "appColorTitle": "Боја апликације",
+  "appColorSubtitle": "Плава и Љубичаста су бесплатне. Остале боје су за Premium чланове.",
+  "appColorBlue": "Плава",
+  "appColorViolet": "Љубичаста",
+  "appColorEmerald": "Смарагдна",
+  "appColorRose": "Ружичаста",
+  "appColorTurquoise": "Тиркизна",
+  "appColorIndigo": "Индиго",
+  "appColorAmber": "Ћилибар",
+  "appColorCoral": "Корална",
+  "appColorBurgundy": "Бордо",
+  "defaultTag": "Подраз.",
+  "monthlyAiAnalysis": "Месечна АИ анализа",
+  "monthlyAiAnalysisPremium": "Месечна АИ анализа (Premium)",
+  "refreshAiAnalysis": "Освежи АИ анализу",
+  "similarShortBtn": "Слични",
+  "chaptersCount": "{count} поглавље(а)",
+  "@chaptersCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "continueLiveDay": "Настави (уживо)",
+  "dayAlreadyPublishedToday": "Дан је већ објављен данас (следећи у 00:00)",
+  "liveDayInProgressHint": "Дан уживо у току (измена до 00:00)",
+  "liveDayEndedMidnight": "Поноћ је прошла, овај дан уживо је завршен.",
+  "dayAlreadyPublishedComeBackMidnight": "Већ сте објавили данашњи дан. Вратите се у поноћ!",
+  "aiEnhancementInProgress": "АИ побољшање у току...",
+  "premiumColorsFeature": "Premium боје",
+  "premiumEmojisFeature": "Premium емоџији",
+  "onlyUnusedStories": "Само неискоришћене приче",
+  "onlyUnusedStoriesHint": "Одзначите да бисте укључили и старије приче (без понављања)",
+  "invalidEmailError": "Унесите важећу имејл адресу."
 }

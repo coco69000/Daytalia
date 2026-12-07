@@ -2205,4 +2205,95 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String get inviteSmsMessage =>
       'Szia! Csatlakozz hozzám a Daytalia alkalmazásban: https://play.google.com/store/apps/details?id=com.parrel.daytalia';
+
+  @override
+  String get appColorTitle => 'Alkalmazás színe';
+
+  @override
+  String get appColorSubtitle =>
+      'A Kék és a Lila ingyenes. A többi szín Premium tagoknak érhető el.';
+
+  @override
+  String get appColorBlue => 'Kék';
+
+  @override
+  String get appColorViolet => 'Lila';
+
+  @override
+  String get appColorEmerald => 'Smaragd';
+
+  @override
+  String get appColorRose => 'Rózsaszín';
+
+  @override
+  String get appColorTurquoise => 'Türkiz';
+
+  @override
+  String get appColorIndigo => 'Indigó';
+
+  @override
+  String get appColorAmber => 'Borostyán';
+
+  @override
+  String get appColorCoral => 'Korall';
+
+  @override
+  String get appColorBurgundy => 'Bordó';
+
+  @override
+  String get defaultTag => 'Alapért.';
+
+  @override
+  String get monthlyAiAnalysis => 'Havi AI-elemzés';
+
+  @override
+  String get monthlyAiAnalysisPremium => 'Havi AI-elemzés (Premium)';
+
+  @override
+  String get refreshAiAnalysis => 'AI-elemzés frissítése';
+
+  @override
+  String get similarShortBtn => 'Hasonló';
+
+  @override
+  String chaptersCount(Object count) {
+    return '$count fejezet';
+  }
+
+  @override
+  String get continueLiveDay => 'Folytatás (élő)';
+
+  @override
+  String get dayAlreadyPublishedToday =>
+      'A mai nap már közzétéve (következő 00:00-kor)';
+
+  @override
+  String get liveDayInProgressHint =>
+      'Élő nap folyamatban (00:00-ig szerkeszthető)';
+
+  @override
+  String get liveDayEndedMidnight => 'Elmúlt éjfél, ez az élő nap véget ért.';
+
+  @override
+  String get dayAlreadyPublishedComeBackMidnight =>
+      'Ma már közzétetted a napodat. Gyere vissza éjfélkor!';
+
+  @override
+  String get aiEnhancementInProgress => 'AI-javítás folyamatban...';
+
+  @override
+  String get premiumColorsFeature => 'Premium színek';
+
+  @override
+  String get premiumEmojisFeature => 'Premium emojik';
+
+  @override
+  String get onlyUnusedStories => 'Csak még nem használt történetek';
+
+  @override
+  String get onlyUnusedStoriesHint =>
+      'Vedd ki a pipát, hogy régebbi történetekből is merítsen (ismétlés nélkül)';
+
+  @override
+  String get invalidEmailError => 'Kérjük, adj meg egy érvényes e-mail címet.';
 }

@@ -96,7 +96,10 @@ class _SouvenirPageState extends State<SouvenirPage> {
                     return GestureDetector(
                       onTap: () {
                         if (isPremium && !_isVip) {
-                          showVipPromotionPopup(context, 'Couleurs Premium');
+                          showVipPromotionPopup(
+                    context,
+                    AppLocalizations.of(context)?.premiumColorsFeature ?? 'Couleurs Premium',
+                  );
                         } else {
                           setState(() => _selectedCardColor = key);
                           Navigator.pop(context);

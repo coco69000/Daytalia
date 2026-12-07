@@ -2202,4 +2202,95 @@ class AppLocalizationsBs extends AppLocalizations {
   @override
   String get inviteSmsMessage =>
       'Ćao! Pridruži mi se na Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia';
+
+  @override
+  String get appColorTitle => 'Boja aplikacije';
+
+  @override
+  String get appColorSubtitle =>
+      'Plava i Ljubičasta su besplatne. Ostale boje su rezervisane za Premium članove.';
+
+  @override
+  String get appColorBlue => 'Plava';
+
+  @override
+  String get appColorViolet => 'Ljubičasta';
+
+  @override
+  String get appColorEmerald => 'Smaragdna';
+
+  @override
+  String get appColorRose => 'Ružičasta';
+
+  @override
+  String get appColorTurquoise => 'Tirkizna';
+
+  @override
+  String get appColorIndigo => 'Indigo';
+
+  @override
+  String get appColorAmber => 'Ćilibar';
+
+  @override
+  String get appColorCoral => 'Koralna';
+
+  @override
+  String get appColorBurgundy => 'Bordo';
+
+  @override
+  String get defaultTag => 'Zadano';
+
+  @override
+  String get monthlyAiAnalysis => 'Mjesečna AI analiza';
+
+  @override
+  String get monthlyAiAnalysisPremium => 'Mjesečna AI analiza (Premium)';
+
+  @override
+  String get refreshAiAnalysis => 'Osvježi AI analizu';
+
+  @override
+  String get similarShortBtn => 'Slično';
+
+  @override
+  String chaptersCount(Object count) {
+    return '$count poglavlje(a)';
+  }
+
+  @override
+  String get continueLiveDay => 'Nastavi (uživo)';
+
+  @override
+  String get dayAlreadyPublishedToday =>
+      'Dan je već objavljen danas (sljedeći u 00:00)';
+
+  @override
+  String get liveDayInProgressHint => 'Dan uživo u toku (uređivanje do 00:00)';
+
+  @override
+  String get liveDayEndedMidnight =>
+      'Ponoć je prošla, ovaj dan uživo je završen.';
+
+  @override
+  String get dayAlreadyPublishedComeBackMidnight =>
+      'Već ste objavili današnji dan. Vratite se u ponoć!';
+
+  @override
+  String get aiEnhancementInProgress => 'AI poboljšanje u toku...';
+
+  @override
+  String get premiumColorsFeature => 'Premium boje';
+
+  @override
+  String get premiumEmojisFeature => 'Premium emojiji';
+
+  @override
+  String get onlyUnusedStories => 'Samo neiskorištene priče';
+
+  @override
+  String get onlyUnusedStoriesHint =>
+      'Odznačite za inspiraciju i iz starijih priča (bez ponavljanja)';
+
+  @override
+  String get invalidEmailError => 'Unesite važeću adresu e-pošte.';
 }

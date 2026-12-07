@@ -679,5 +679,40 @@
   "ratingVeryGood": "Bardzo dobrze",
   "monthlyAverageMsg": "Średnia za {month}: {average}/100 - {qualification}",
   "noRatingForMonth": "Brak oceny za {month}.",
-  "inviteSmsMessage": "Hej! Dołącz do mnie w Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia"
+  "inviteSmsMessage": "Hej! Dołącz do mnie w Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia",
+  "appColorTitle": "Kolor aplikacji",
+  "appColorSubtitle": "Niebieski i Fioletowy są darmowe. Pozostałe kolory są dostępne w wersji Premium.",
+  "appColorBlue": "Niebieski",
+  "appColorViolet": "Fioletowy",
+  "appColorEmerald": "Szmaragdowy",
+  "appColorRose": "Różowy",
+  "appColorTurquoise": "Turkusowy",
+  "appColorIndigo": "Indygo",
+  "appColorAmber": "Bursztynowy",
+  "appColorCoral": "Koralowy",
+  "appColorBurgundy": "Bordowy",
+  "defaultTag": "Domyślny",
+  "monthlyAiAnalysis": "Miesięczna analiza AI",
+  "monthlyAiAnalysisPremium": "Miesięczna analiza AI (Premium)",
+  "refreshAiAnalysis": "Odśwież analizę AI",
+  "similarShortBtn": "Podobne",
+  "chaptersCount": "{count} rozdz.",
+  "@chaptersCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "continueLiveDay": "Kontynuuj (na żywo)",
+  "dayAlreadyPublishedToday": "Dzień już dziś opublikowany (następny o 00:00)",
+  "liveDayInProgressHint": "Dzień na żywo w toku (edycja do 00:00)",
+  "liveDayEndedMidnight": "Minęła północ, ten dzień na żywo został zakończony.",
+  "dayAlreadyPublishedComeBackMidnight": "Opublikowałeś już dzisiejszy dzień. Wróć o północy!",
+  "aiEnhancementInProgress": "Ulepszanie AI w toku...",
+  "premiumColorsFeature": "Kolory Premium",
+  "premiumEmojisFeature": "Emoji Premium",
+  "onlyUnusedStories": "Tylko nieużyte wpisy",
+  "onlyUnusedStoriesHint": "Odznacz, aby korzystać także ze starszych wpisów (bez powtarzania)",
+  "invalidEmailError": "Wprowadź prawidłowy adres e-mail."
 }

@@ -2200,4 +2200,95 @@ class AppLocalizationsCs extends AppLocalizations {
   @override
   String get inviteSmsMessage =>
       'Ahoj! Přidej se ke mně na Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia';
+
+  @override
+  String get appColorTitle => 'Barva aplikace';
+
+  @override
+  String get appColorSubtitle =>
+      'Modrá a Fialová jsou zdarma. Ostatní barvy jsou vyhrazeny pro Premium členy.';
+
+  @override
+  String get appColorBlue => 'Modrá';
+
+  @override
+  String get appColorViolet => 'Fialová';
+
+  @override
+  String get appColorEmerald => 'Smaragdová';
+
+  @override
+  String get appColorRose => 'Růžová';
+
+  @override
+  String get appColorTurquoise => 'Tyrkysová';
+
+  @override
+  String get appColorIndigo => 'Indigo';
+
+  @override
+  String get appColorAmber => 'Jantarová';
+
+  @override
+  String get appColorCoral => 'Korálová';
+
+  @override
+  String get appColorBurgundy => 'Vínová';
+
+  @override
+  String get defaultTag => 'Výchozí';
+
+  @override
+  String get monthlyAiAnalysis => 'Měsíční AI analýza';
+
+  @override
+  String get monthlyAiAnalysisPremium => 'Měsíční AI analýza (Premium)';
+
+  @override
+  String get refreshAiAnalysis => 'Obnovit AI analýzu';
+
+  @override
+  String get similarShortBtn => 'Podobné';
+
+  @override
+  String chaptersCount(Object count) {
+    return '$count kapitol(y)';
+  }
+
+  @override
+  String get continueLiveDay => 'Pokračovat (živě)';
+
+  @override
+  String get dayAlreadyPublishedToday =>
+      'Den již dnes publikován (další v 00:00)';
+
+  @override
+  String get liveDayInProgressHint =>
+      'Živý den probíhá (lze upravovat do 00:00)';
+
+  @override
+  String get liveDayEndedMidnight => 'Půlnoc minula, tento živý den skončil.';
+
+  @override
+  String get dayAlreadyPublishedComeBackMidnight =>
+      'Dnešní den jste již publikovali. Vraťte se o půlnoci!';
+
+  @override
+  String get aiEnhancementInProgress => 'Probíhá vylepšení AI...';
+
+  @override
+  String get premiumColorsFeature => 'Premium barvy';
+
+  @override
+  String get premiumEmojisFeature => 'Premium emoji';
+
+  @override
+  String get onlyUnusedStories => 'Pouze dosud nepoužité zápisy';
+
+  @override
+  String get onlyUnusedStoriesHint =>
+      'Zrušte zaškrtnutí pro inspiraci i ze starších zápisů (bez opakování)';
+
+  @override
+  String get invalidEmailError => 'Zadejte prosím platnou e-mailovou adresu.';
 }

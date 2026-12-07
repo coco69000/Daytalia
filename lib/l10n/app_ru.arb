@@ -679,5 +679,40 @@
   "ratingVeryGood": "Очень хорошо",
   "monthlyAverageMsg": "Средняя оценка за {month}: {average}/100 - {qualification}",
   "noRatingForMonth": "Нет оценки за {month}.",
-  "inviteSmsMessage": "Привет! Присоединяйся ко мне в Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia"
+  "inviteSmsMessage": "Привет! Присоединяйся ко мне в Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia",
+  "appColorTitle": "Цвет приложения",
+  "appColorSubtitle": "Синий и Фиолетовый бесплатны. Остальные цвета доступны только для Premium.",
+  "appColorBlue": "Синий",
+  "appColorViolet": "Фиолетовый",
+  "appColorEmerald": "Изумрудный",
+  "appColorRose": "Розовый",
+  "appColorTurquoise": "Бирюзовый",
+  "appColorIndigo": "Индиго",
+  "appColorAmber": "Янтарный",
+  "appColorCoral": "Коралловый",
+  "appColorBurgundy": "Бордовый",
+  "defaultTag": "По умолчанию",
+  "monthlyAiAnalysis": "ИИ-анализ месяца",
+  "monthlyAiAnalysisPremium": "ИИ-анализ месяца (Premium)",
+  "refreshAiAnalysis": "Обновить ИИ-анализ",
+  "similarShortBtn": "Похожие",
+  "chaptersCount": "{count} гл.",
+  "@chaptersCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "continueLiveDay": "Продолжить (в эфире)",
+  "dayAlreadyPublishedToday": "День уже опубликован сегодня (следующий в 00:00)",
+  "liveDayInProgressHint": "Идёт день в реальном времени (доступно до 00:00)",
+  "liveDayEndedMidnight": "Полночь прошла, этот день в реальном времени завершён.",
+  "dayAlreadyPublishedComeBackMidnight": "Вы уже опубликовали сегодняшний день. Возвращайтесь в полночь!",
+  "aiEnhancementInProgress": "ИИ-улучшение...",
+  "premiumColorsFeature": "Premium цвета",
+  "premiumEmojisFeature": "Premium эмодзи",
+  "onlyUnusedStories": "Только неиспользованные записи",
+  "onlyUnusedStoriesHint": "Снимите галочку, чтобы учитывать и старые записи (без повторений)",
+  "invalidEmailError": "Введите корректный адрес электронной почты."
 }

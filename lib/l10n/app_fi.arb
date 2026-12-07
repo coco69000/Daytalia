@@ -679,5 +679,40 @@
   "ratingVeryGood": "Erittäin hyvä",
   "monthlyAverageMsg": "Keskiarvo kuukaudelle {month}: {average}/100 - {qualification}",
   "noRatingForMonth": "Ei arviota kuukaudelle {month}.",
-  "inviteSmsMessage": "Hei! Liity seuraani Daytaliassa: https://play.google.com/store/apps/details?id=com.parrel.daytalia"
+  "inviteSmsMessage": "Hei! Liity seuraani Daytaliassa: https://play.google.com/store/apps/details?id=com.parrel.daytalia",
+  "appColorTitle": "Sovelluksen väri",
+  "appColorSubtitle": "Sininen ja Violetti ovat ilmaisia. Muut värit ovat Premium-jäsenille.",
+  "appColorBlue": "Sininen",
+  "appColorViolet": "Violetti",
+  "appColorEmerald": "Smaragdi",
+  "appColorRose": "Ruusu",
+  "appColorTurquoise": "Turkoosi",
+  "appColorIndigo": "Indigo",
+  "appColorAmber": "Meripihka",
+  "appColorCoral": "Koralli",
+  "appColorBurgundy": "Viininpunainen",
+  "defaultTag": "Oletus",
+  "monthlyAiAnalysis": "Kuukauden tekoälyanalyysi",
+  "monthlyAiAnalysisPremium": "Kuukauden tekoälyanalyysi (Premium)",
+  "refreshAiAnalysis": "Päivitä tekoälyanalyysi",
+  "similarShortBtn": "Samankaltaiset",
+  "chaptersCount": "{count} luku(a)",
+  "@chaptersCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "continueLiveDay": "Jatka (live)",
+  "dayAlreadyPublishedToday": "Päivä julkaistu jo tänään (seuraava klo 00:00)",
+  "liveDayInProgressHint": "Live-päivä käynnissä (muokattavissa klo 00:00 asti)",
+  "liveDayEndedMidnight": "Keskiyö on mennyt, tämä live-päivä on päättynyt.",
+  "dayAlreadyPublishedComeBackMidnight": "Olet jo julkaissut päiväsi tänään. Palaa keskiyöllä!",
+  "aiEnhancementInProgress": "Tekoälyparannus käynnissä...",
+  "premiumColorsFeature": "Premium-värit",
+  "premiumEmojisFeature": "Premium-emojit",
+  "onlyUnusedStories": "Vain käyttämättömät tarinat",
+  "onlyUnusedStoriesHint": "Poista valinta käyttääksesi myös vanhempia tarinoita (toistamatta)",
+  "invalidEmailError": "Anna kelvollinen sähköpostiosoite."
 }

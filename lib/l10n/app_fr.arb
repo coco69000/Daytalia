@@ -856,5 +856,40 @@
       }
     }
   },
-  "inviteSmsMessage": "Salut ! Rejoins-moi sur Daytalia : https://play.google.com/store/apps/details?id=com.parrel.daytalia"
+  "inviteSmsMessage": "Salut ! Rejoins-moi sur Daytalia : https://play.google.com/store/apps/details?id=com.parrel.daytalia",
+  "appColorTitle": "Couleur de l'application",
+  "appColorSubtitle": "Bleu et Violet sont gratuits. Les autres couleurs sont réservées aux membres Premium.",
+  "appColorBlue": "Bleu",
+  "appColorViolet": "Violet",
+  "appColorEmerald": "Émeraude",
+  "appColorRose": "Rose",
+  "appColorTurquoise": "Turquoise",
+  "appColorIndigo": "Indigo",
+  "appColorAmber": "Ambre",
+  "appColorCoral": "Corail",
+  "appColorBurgundy": "Bordeaux",
+  "defaultTag": "Défaut",
+  "monthlyAiAnalysis": "Analyse IA du mois",
+  "monthlyAiAnalysisPremium": "Analyse IA du mois (Premium)",
+  "refreshAiAnalysis": "Actualiser l'analyse IA",
+  "similarShortBtn": "Similaires",
+  "chaptersCount": "{count} chapitre(s)",
+  "@chaptersCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "continueLiveDay": "Continuer (en direct)",
+  "dayAlreadyPublishedToday": "Journée déjà publiée aujourd'hui (prochaine à 00h)",
+  "liveDayInProgressHint": "Journée en direct en cours (modifiable jusqu'à 00h)",
+  "liveDayEndedMidnight": "Minuit est passé, cette journée en direct est terminée.",
+  "dayAlreadyPublishedComeBackMidnight": "Vous avez déjà publié votre journée aujourd'hui. Revenez à 00h !",
+  "aiEnhancementInProgress": "Amélioration IA en cours...",
+  "premiumColorsFeature": "Couleurs Premium",
+  "premiumEmojisFeature": "Emojis Premium",
+  "onlyUnusedStories": "Uniquement les récits non encore utilisés",
+  "onlyUnusedStoriesHint": "Décochez pour vous inspirer aussi d'anciens récits (sans les répéter)",
+  "invalidEmailError": "Veuillez entrer une adresse e-mail valide."
 }

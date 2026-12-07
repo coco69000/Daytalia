@@ -679,5 +679,40 @@
   "ratingVeryGood": "Heel goed",
   "monthlyAverageMsg": "Gemiddelde voor {month}: {average}/100 - {qualification}",
   "noRatingForMonth": "Geen beoordeling voor {month}.",
-  "inviteSmsMessage": "Hé! Doe mee op Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia"
+  "inviteSmsMessage": "Hé! Doe mee op Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia",
+  "appColorTitle": "App-kleur",
+  "appColorSubtitle": "Blauw en Violet zijn gratis. Andere kleuren zijn voorbehouden aan Premium-leden.",
+  "appColorBlue": "Blauw",
+  "appColorViolet": "Violet",
+  "appColorEmerald": "Smaragd",
+  "appColorRose": "Roze",
+  "appColorTurquoise": "Turkoois",
+  "appColorIndigo": "Indigo",
+  "appColorAmber": "Amber",
+  "appColorCoral": "Koraal",
+  "appColorBurgundy": "Bordeaux",
+  "defaultTag": "Standaard",
+  "monthlyAiAnalysis": "Maandelijkse AI-analyse",
+  "monthlyAiAnalysisPremium": "Maandelijkse AI-analyse (Premium)",
+  "refreshAiAnalysis": "AI-analyse vernieuwen",
+  "similarShortBtn": "Vergelijkbaar",
+  "chaptersCount": "{count} hoofdstuk(ken)",
+  "@chaptersCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "continueLiveDay": "Doorgaan (live)",
+  "dayAlreadyPublishedToday": "Dag vandaag al gepubliceerd (volgende om 00:00)",
+  "liveDayInProgressHint": "Live-dag bezig (bewerkbaar tot 00:00)",
+  "liveDayEndedMidnight": "Middernacht is voorbij, deze live-dag is beëindigd.",
+  "dayAlreadyPublishedComeBackMidnight": "Je hebt je dag vandaag al gepubliceerd. Kom om middernacht terug!",
+  "aiEnhancementInProgress": "AI-verbetering bezig...",
+  "premiumColorsFeature": "Premium kleuren",
+  "premiumEmojisFeature": "Premium emoji's",
+  "onlyUnusedStories": "Alleen nog niet gebruikte verhalen",
+  "onlyUnusedStoriesHint": "Vink uit om ook oudere verhalen te gebruiken (zonder herhaling)",
+  "invalidEmailError": "Voer een geldig e-mailadres in."
 }

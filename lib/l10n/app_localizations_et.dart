@@ -2199,4 +2199,95 @@ class AppLocalizationsEt extends AppLocalizations {
   @override
   String get inviteSmsMessage =>
       'Hei! Liitu minuga Daytalias: https://play.google.com/store/apps/details?id=com.parrel.daytalia';
+
+  @override
+  String get appColorTitle => 'Rakenduse värv';
+
+  @override
+  String get appColorSubtitle =>
+      'Sinine ja Lilla on tasuta. Teised värvid on Premium-liikmetele.';
+
+  @override
+  String get appColorBlue => 'Sinine';
+
+  @override
+  String get appColorViolet => 'Lilla';
+
+  @override
+  String get appColorEmerald => 'Smaragd';
+
+  @override
+  String get appColorRose => 'Roosa';
+
+  @override
+  String get appColorTurquoise => 'Türkiis';
+
+  @override
+  String get appColorIndigo => 'Indigo';
+
+  @override
+  String get appColorAmber => 'Merevaik';
+
+  @override
+  String get appColorCoral => 'Korall';
+
+  @override
+  String get appColorBurgundy => 'Bordoo';
+
+  @override
+  String get defaultTag => 'Vaikimisi';
+
+  @override
+  String get monthlyAiAnalysis => 'Kuu AI-analüüs';
+
+  @override
+  String get monthlyAiAnalysisPremium => 'Kuu AI-analüüs (Premium)';
+
+  @override
+  String get refreshAiAnalysis => 'Värskenda AI-analüüsi';
+
+  @override
+  String get similarShortBtn => 'Sarnased';
+
+  @override
+  String chaptersCount(Object count) {
+    return '$count peatükk(i)';
+  }
+
+  @override
+  String get continueLiveDay => 'Jätka (otse)';
+
+  @override
+  String get dayAlreadyPublishedToday =>
+      'Päev on täna juba avaldatud (järgmine kell 00:00)';
+
+  @override
+  String get liveDayInProgressHint => 'Otsepäev käib (muudetav kuni 00:00)';
+
+  @override
+  String get liveDayEndedMidnight =>
+      'Kesköö on möödas, see otsepäev on lõppenud.';
+
+  @override
+  String get dayAlreadyPublishedComeBackMidnight =>
+      'Oled oma päeva täna juba avaldanud. Tule keskööl tagasi!';
+
+  @override
+  String get aiEnhancementInProgress => 'AI täiustamine käib...';
+
+  @override
+  String get premiumColorsFeature => 'Premium värvid';
+
+  @override
+  String get premiumEmojisFeature => 'Premium emotikonid';
+
+  @override
+  String get onlyUnusedStories => 'Ainult kasutamata lood';
+
+  @override
+  String get onlyUnusedStoriesHint =>
+      'Eemalda linnuke, et ammutada inspiratsiooni ka vanematest lugudest';
+
+  @override
+  String get invalidEmailError => 'Palun sisesta kehtiv e-posti aadress.';
 }

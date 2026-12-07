@@ -2224,4 +2224,96 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get inviteSmsMessage =>
       'Ciao! Unisciti a me su Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia';
+
+  @override
+  String get appColorTitle => 'Colore dell\'app';
+
+  @override
+  String get appColorSubtitle =>
+      'Blu e Viola sono gratuiti. Gli altri colori sono riservati ai membri Premium.';
+
+  @override
+  String get appColorBlue => 'Blu';
+
+  @override
+  String get appColorViolet => 'Viola';
+
+  @override
+  String get appColorEmerald => 'Smeraldo';
+
+  @override
+  String get appColorRose => 'Rosa';
+
+  @override
+  String get appColorTurquoise => 'Turchese';
+
+  @override
+  String get appColorIndigo => 'Indaco';
+
+  @override
+  String get appColorAmber => 'Ambra';
+
+  @override
+  String get appColorCoral => 'Corallo';
+
+  @override
+  String get appColorBurgundy => 'Bordeaux';
+
+  @override
+  String get defaultTag => 'Predefinito';
+
+  @override
+  String get monthlyAiAnalysis => 'Analisi IA del mese';
+
+  @override
+  String get monthlyAiAnalysisPremium => 'Analisi IA del mese (Premium)';
+
+  @override
+  String get refreshAiAnalysis => 'Aggiorna analisi IA';
+
+  @override
+  String get similarShortBtn => 'Simili';
+
+  @override
+  String chaptersCount(Object count) {
+    return '$count capitolo/i';
+  }
+
+  @override
+  String get continueLiveDay => 'Continua (dal vivo)';
+
+  @override
+  String get dayAlreadyPublishedToday =>
+      'Giornata già pubblicata oggi (prossima alle 00:00)';
+
+  @override
+  String get liveDayInProgressHint =>
+      'Giornata dal vivo in corso (modificabile fino alle 00:00)';
+
+  @override
+  String get liveDayEndedMidnight =>
+      'È passata mezzanotte, questa giornata dal vivo è terminata.';
+
+  @override
+  String get dayAlreadyPublishedComeBackMidnight =>
+      'Hai già pubblicato la tua giornata oggi. Torna a mezzanotte!';
+
+  @override
+  String get aiEnhancementInProgress => 'Miglioramento IA in corso...';
+
+  @override
+  String get premiumColorsFeature => 'Colori Premium';
+
+  @override
+  String get premiumEmojisFeature => 'Emoji Premium';
+
+  @override
+  String get onlyUnusedStories => 'Solo racconti non ancora utilizzati';
+
+  @override
+  String get onlyUnusedStoriesHint =>
+      'Deseleziona per trarre ispirazione anche da racconti precedenti (senza ripeterli)';
+
+  @override
+  String get invalidEmailError => 'Inserisci un indirizzo email valido.';
 }

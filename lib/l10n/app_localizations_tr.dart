@@ -2196,4 +2196,96 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get inviteSmsMessage =>
       'Selam! Daytalia\'da bana katıl: https://play.google.com/store/apps/details?id=com.parrel.daytalia';
+
+  @override
+  String get appColorTitle => 'Uygulama rengi';
+
+  @override
+  String get appColorSubtitle =>
+      'Mavi ve Mor ücretsizdir. Diğer renkler Premium üyelere özeldir.';
+
+  @override
+  String get appColorBlue => 'Mavi';
+
+  @override
+  String get appColorViolet => 'Mor';
+
+  @override
+  String get appColorEmerald => 'Zümrüt';
+
+  @override
+  String get appColorRose => 'Gül';
+
+  @override
+  String get appColorTurquoise => 'Turkuaz';
+
+  @override
+  String get appColorIndigo => 'Çivit';
+
+  @override
+  String get appColorAmber => 'Kehribar';
+
+  @override
+  String get appColorCoral => 'Mercan';
+
+  @override
+  String get appColorBurgundy => 'Bordo';
+
+  @override
+  String get defaultTag => 'Varsayılan';
+
+  @override
+  String get monthlyAiAnalysis => 'Aylık Yapay Zeka Analizi';
+
+  @override
+  String get monthlyAiAnalysisPremium => 'Aylık Yapay Zeka Analizi (Premium)';
+
+  @override
+  String get refreshAiAnalysis => 'Yapay Zeka analizini yenile';
+
+  @override
+  String get similarShortBtn => 'Benzer';
+
+  @override
+  String chaptersCount(Object count) {
+    return '$count bölüm';
+  }
+
+  @override
+  String get continueLiveDay => 'Devam et (canlı)';
+
+  @override
+  String get dayAlreadyPublishedToday =>
+      'Bugünkü gün zaten paylaşıldı (sonraki 00:00\'da)';
+
+  @override
+  String get liveDayInProgressHint =>
+      'Canlı gün devam ediyor (00:00\'a kadar düzenlenebilir)';
+
+  @override
+  String get liveDayEndedMidnight =>
+      'Gece yarısı geçti, bu canlı gün sona erdi.';
+
+  @override
+  String get dayAlreadyPublishedComeBackMidnight =>
+      'Bugünkü gününü zaten paylaştın. Gece yarısı tekrar gel!';
+
+  @override
+  String get aiEnhancementInProgress => 'Yapay zeka iyileştirmesi sürüyor...';
+
+  @override
+  String get premiumColorsFeature => 'Premium Renkler';
+
+  @override
+  String get premiumEmojisFeature => 'Premium Emojiler';
+
+  @override
+  String get onlyUnusedStories => 'Yalnızca henüz kullanılmamış anılar';
+
+  @override
+  String get onlyUnusedStoriesHint =>
+      'Eski anılardan da ilham almak için işareti kaldırın (tekrarlamadan)';
+
+  @override
+  String get invalidEmailError => 'Lütfen geçerli bir e-posta adresi girin.';
 }

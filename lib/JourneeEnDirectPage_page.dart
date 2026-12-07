@@ -176,7 +176,10 @@ void _showColorPickerDialog() {
                   onTap: () {
                     if (isLocked) {
                       // Afficher popup VIP si verrouillé
-                      showVipPromotionPopup(context, 'Couleurs Premium');
+                      showVipPromotionPopup(
+                        context,
+                        AppLocalizations.of(context)?.premiumColorsFeature ?? 'Couleurs Premium',
+                      );
                     } else {
                       setState(() => _selectedCardColor = key);
                       Navigator.pop(context);
@@ -481,8 +484,11 @@ Future<void> _processVipTextWithAI(String rawText) async {
           editDate.day == now.day;
       if (!isSameDay) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Minuit est passé, cette journée en direct est terminée."),
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context)?.liveDayEndedMidnight ??
+                  "Minuit est passé, cette journée en direct est terminée.",
+            ),
             backgroundColor: Colors.orange,
           ),
         );
@@ -502,8 +508,11 @@ Future<void> _processVipTextWithAI(String rawText) async {
       if (existingSnap.docs.any((d) => d.data()['note'] != null)) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text("Vous avez déjà publié votre journée aujourd'hui. Revenez à 00h !"),
+            SnackBar(
+              content: Text(
+                AppLocalizations.of(context)?.dayAlreadyPublishedComeBackMidnight ??
+                    "Vous avez déjà publié votre journée aujourd'hui. Revenez à 00h !",
+              ),
               backgroundColor: Colors.orange,
             ),
           );
@@ -693,9 +702,13 @@ Future<void> _processVipTextWithAI(String rawText) async {
                 margin: const EdgeInsets.symmetric(vertical: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1E1E2E) : Colors.indigo.shade50,
+                  color: isDark
+                      ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.15)
+                      : Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: isDark ? Colors.indigo.shade900 : Colors.indigo.shade200),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.35),
+                  ),
                 ),
                 child: Row(
                   children: [
@@ -704,7 +717,10 @@ Future<void> _processVipTextWithAI(String rawText) async {
                     Expanded(
                       child: Text(
                         AppLocalizations.of(context)?.dictationInProgress ?? "Dictée en cours... Vous pouvez relire votre texte ci-dessus.",
-                        style: TextStyle(fontSize: 12, color: isDark ? Colors.indigo.shade200 : Colors.indigo),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: isDark ? Colors.white : Theme.of(context).colorScheme.primary,
+                        ),
                       ),
                     ),
                     TextButton(

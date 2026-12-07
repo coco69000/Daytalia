@@ -2221,7 +2221,7 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
             ),
             const SizedBox(width: 4),
             Text(
-              'Similaires',
+              AppLocalizations.of(context)?.similarShortBtn ?? 'Similaires',
               style: TextStyle(
                 color: _isVip ? Theme.of(context).colorScheme.primary : Colors.grey.shade600,
                 fontWeight: FontWeight.bold,
@@ -4217,7 +4217,7 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
                                   ),
                                   onPressed: () => _republierJournee(journee),
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.indigo,
+                                    backgroundColor: Theme.of(context).colorScheme.primary,
                                     foregroundColor: Colors.white,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(20),
@@ -7729,7 +7729,7 @@ class _CommentsSectionState extends State<CommentsSection> {
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
-                                'Moi',
+                                AppLocalizations.of(context)?.meUser ?? 'Moi',
                                 style: TextStyle(
                                   fontSize: 10,
                                   color: Theme.of(context).colorScheme.primary,

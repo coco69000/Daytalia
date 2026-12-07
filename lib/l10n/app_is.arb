@@ -679,5 +679,40 @@
   "ratingVeryGood": "Mjög gott",
   "monthlyAverageMsg": "Meðaltal fyrir {month}: {average}/100 - {qualification}",
   "noRatingForMonth": "Engin einkunn fyrir {month}.",
-  "inviteSmsMessage": "Hæ! Vertu með mér á Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia"
+  "inviteSmsMessage": "Hæ! Vertu með mér á Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia",
+  "appColorTitle": "Litur forrits",
+  "appColorSubtitle": "Blár og Fjólublár eru ókeypis. Aðrir litir eru fyrir Premium meðlimi.",
+  "appColorBlue": "Blár",
+  "appColorViolet": "Fjólublár",
+  "appColorEmerald": "Smaragður",
+  "appColorRose": "Bleikur",
+  "appColorTurquoise": "Túrkís",
+  "appColorIndigo": "Indígó",
+  "appColorAmber": "Raf",
+  "appColorCoral": "Kórall",
+  "appColorBurgundy": "Vínrauður",
+  "defaultTag": "Sjálfgefið",
+  "monthlyAiAnalysis": "Mánaðarleg gervigreindargreining",
+  "monthlyAiAnalysisPremium": "Mánaðarleg gervigreindargreining (Premium)",
+  "refreshAiAnalysis": "Uppfæra AI-greiningu",
+  "similarShortBtn": "Svipað",
+  "chaptersCount": "{count} kafli/kaflar",
+  "@chaptersCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "continueLiveDay": "Halda áfram (í beinni)",
+  "dayAlreadyPublishedToday": "Dagur þegar birtur í dag (næsti á miðnætti)",
+  "liveDayInProgressHint": "Dagur í beinni í gangi (breytanlegt til miðnættis)",
+  "liveDayEndedMidnight": "Miðnætti er liðið, þessum degi í beinni er lokið.",
+  "dayAlreadyPublishedComeBackMidnight": "Þú hefur þegar birt daginn þinn í dag. Komdu aftur á miðnætti!",
+  "aiEnhancementInProgress": "Gervigreindarbæting í gangi...",
+  "premiumColorsFeature": "Premium litir",
+  "premiumEmojisFeature": "Premium tjákn",
+  "onlyUnusedStories": "Aðeins ónotaðar sögur",
+  "onlyUnusedStoriesHint": "Taktu hakið af til að sækja einnig innblástur í eldri sögur",
+  "invalidEmailError": "Vinsamlegast sláðu inn gilt netfang."
 }

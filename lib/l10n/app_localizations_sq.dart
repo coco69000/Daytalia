@@ -2222,4 +2222,97 @@ class AppLocalizationsSq extends AppLocalizations {
   @override
   String get inviteSmsMessage =>
       'Përshëndetje! Bashkohu me mua në Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia';
+
+  @override
+  String get appColorTitle => 'Ngjyra e aplikacionit';
+
+  @override
+  String get appColorSubtitle =>
+      'Blu dhe Vjollcë janë falas. Ngjyrat e tjera janë të rezervuara për anëtarët Premium.';
+
+  @override
+  String get appColorBlue => 'Blu';
+
+  @override
+  String get appColorViolet => 'Vjollcë';
+
+  @override
+  String get appColorEmerald => 'Smerald';
+
+  @override
+  String get appColorRose => 'Rozë';
+
+  @override
+  String get appColorTurquoise => 'Bruztë';
+
+  @override
+  String get appColorIndigo => 'Indigo';
+
+  @override
+  String get appColorAmber => 'Qelibar';
+
+  @override
+  String get appColorCoral => 'Koral';
+
+  @override
+  String get appColorBurgundy => 'Bordo';
+
+  @override
+  String get defaultTag => 'Parazgjedhur';
+
+  @override
+  String get monthlyAiAnalysis => 'Analiza mujore me AI';
+
+  @override
+  String get monthlyAiAnalysisPremium => 'Analiza mujore me AI (Premium)';
+
+  @override
+  String get refreshAiAnalysis => 'Rifresko analizën AI';
+
+  @override
+  String get similarShortBtn => 'Të ngjashme';
+
+  @override
+  String chaptersCount(Object count) {
+    return '$count kapitull(uj)';
+  }
+
+  @override
+  String get continueLiveDay => 'Vazhdo (drejtpërdrejt)';
+
+  @override
+  String get dayAlreadyPublishedToday =>
+      'Dita është publikuar sot (tjetra në 00:00)';
+
+  @override
+  String get liveDayInProgressHint =>
+      'Ditë drejtpërdrejt në progres (ndryshohet deri në 00:00)';
+
+  @override
+  String get liveDayEndedMidnight =>
+      'Mesnata kaloi, kjo ditë drejtpërdrejt përfundoi.';
+
+  @override
+  String get dayAlreadyPublishedComeBackMidnight =>
+      'E keni publikuar tashmë ditën tuaj sot. Kthehuni në mesnatë!';
+
+  @override
+  String get aiEnhancementInProgress => 'Përmirësimi me AI në proces...';
+
+  @override
+  String get premiumColorsFeature => 'Ngjyra Premium';
+
+  @override
+  String get premiumEmojisFeature => 'Emoji Premium';
+
+  @override
+  String get onlyUnusedStories => 'Vetëm rrëfime të papërdorura ende';
+
+  @override
+  String get onlyUnusedStoriesHint =>
+      'Hiqni shenjën për t\'u frymëzuar edhe nga rrëfime më të vjetra';
+
+  @override
+  String get invalidEmailError =>
+      'Ju lutemi shkruani një adresë email të vlefshme.';
 }

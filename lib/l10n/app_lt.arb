@@ -679,5 +679,40 @@
   "ratingVeryGood": "Labai gerai",
   "monthlyAverageMsg": "{month} vidurkis: {average}/100 - {qualification}",
   "noRatingForMonth": "Nėra įvertinimo už {month}.",
-  "inviteSmsMessage": "Labas! Prisijunk prie manęs „Daytalia“: https://play.google.com/store/apps/details?id=com.parrel.daytalia"
+  "inviteSmsMessage": "Labas! Prisijunk prie manęs „Daytalia“: https://play.google.com/store/apps/details?id=com.parrel.daytalia",
+  "appColorTitle": "Programėlės spalva",
+  "appColorSubtitle": "Mėlyna ir Violetinė yra nemokamos. Kitos spalvos skirtos Premium nariams.",
+  "appColorBlue": "Mėlyna",
+  "appColorViolet": "Violetinė",
+  "appColorEmerald": "Smaragdinė",
+  "appColorRose": "Rožinė",
+  "appColorTurquoise": "Turkio",
+  "appColorIndigo": "Indigo",
+  "appColorAmber": "Gintarinė",
+  "appColorCoral": "Koralinė",
+  "appColorBurgundy": "Bordo",
+  "defaultTag": "Numatyta",
+  "monthlyAiAnalysis": "Mėnesio DI analizė",
+  "monthlyAiAnalysisPremium": "Mėnesio DI analizė (Premium)",
+  "refreshAiAnalysis": "Atnaujinti DI analizę",
+  "similarShortBtn": "Panašios",
+  "chaptersCount": "{count} skyr.",
+  "@chaptersCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "continueLiveDay": "Tęsti (tiesiogiai)",
+  "dayAlreadyPublishedToday": "Diena šiandien jau paskelbta (kita 00:00)",
+  "liveDayInProgressHint": "Tiesioginė diena vyksta (redaguojama iki 00:00)",
+  "liveDayEndedMidnight": "Vidurnaktis praėjo, ši tiesioginė diena baigėsi.",
+  "dayAlreadyPublishedComeBackMidnight": "Šiandienos dieną jau paskelbėte. Grįžkite vidurnaktį!",
+  "aiEnhancementInProgress": "Vyksta DI tobulinimas...",
+  "premiumColorsFeature": "Premium spalvos",
+  "premiumEmojisFeature": "Premium jaustukai",
+  "onlyUnusedStories": "Tik dar nepanaudotos istorijos",
+  "onlyUnusedStoriesHint": "Atžymėkite, kad pasisemtumėte įkvėpimo ir iš senesnių istorijų",
+  "invalidEmailError": "Įveskite galiojantį el. pašto adresą."
 }

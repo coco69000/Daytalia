@@ -679,5 +679,40 @@
   "ratingVeryGood": "Çok iyi",
   "monthlyAverageMsg": "{month} ortalaması: {average}/100 - {qualification}",
   "noRatingForMonth": "{month} için puan yok.",
-  "inviteSmsMessage": "Selam! Daytalia'da bana katıl: https://play.google.com/store/apps/details?id=com.parrel.daytalia"
+  "inviteSmsMessage": "Selam! Daytalia'da bana katıl: https://play.google.com/store/apps/details?id=com.parrel.daytalia",
+  "appColorTitle": "Uygulama rengi",
+  "appColorSubtitle": "Mavi ve Mor ücretsizdir. Diğer renkler Premium üyelere özeldir.",
+  "appColorBlue": "Mavi",
+  "appColorViolet": "Mor",
+  "appColorEmerald": "Zümrüt",
+  "appColorRose": "Gül",
+  "appColorTurquoise": "Turkuaz",
+  "appColorIndigo": "Çivit",
+  "appColorAmber": "Kehribar",
+  "appColorCoral": "Mercan",
+  "appColorBurgundy": "Bordo",
+  "defaultTag": "Varsayılan",
+  "monthlyAiAnalysis": "Aylık Yapay Zeka Analizi",
+  "monthlyAiAnalysisPremium": "Aylık Yapay Zeka Analizi (Premium)",
+  "refreshAiAnalysis": "Yapay Zeka analizini yenile",
+  "similarShortBtn": "Benzer",
+  "chaptersCount": "{count} bölüm",
+  "@chaptersCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "continueLiveDay": "Devam et (canlı)",
+  "dayAlreadyPublishedToday": "Bugünkü gün zaten paylaşıldı (sonraki 00:00'da)",
+  "liveDayInProgressHint": "Canlı gün devam ediyor (00:00'a kadar düzenlenebilir)",
+  "liveDayEndedMidnight": "Gece yarısı geçti, bu canlı gün sona erdi.",
+  "dayAlreadyPublishedComeBackMidnight": "Bugünkü gününü zaten paylaştın. Gece yarısı tekrar gel!",
+  "aiEnhancementInProgress": "Yapay zeka iyileştirmesi sürüyor...",
+  "premiumColorsFeature": "Premium Renkler",
+  "premiumEmojisFeature": "Premium Emojiler",
+  "onlyUnusedStories": "Yalnızca henüz kullanılmamış anılar",
+  "onlyUnusedStoriesHint": "Eski anılardan da ilham almak için işareti kaldırın (tekrarlamadan)",
+  "invalidEmailError": "Lütfen geçerli bir e-posta adresi girin."
 }

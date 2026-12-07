@@ -679,5 +679,40 @@
   "ratingVeryGood": "Muy bien",
   "monthlyAverageMsg": "Media de {month}: {average}/100 - {qualification}",
   "noRatingForMonth": "Sin puntuación para {month}.",
-  "inviteSmsMessage": "¡Hola! Únete a mí en Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia"
+  "inviteSmsMessage": "¡Hola! Únete a mí en Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia",
+  "appColorTitle": "Color de la aplicación",
+  "appColorSubtitle": "Azul y Violeta son gratis. Los demás colores son exclusivos para miembros Premium.",
+  "appColorBlue": "Azul",
+  "appColorViolet": "Violeta",
+  "appColorEmerald": "Esmeralda",
+  "appColorRose": "Rosa",
+  "appColorTurquoise": "Turquesa",
+  "appColorIndigo": "Índigo",
+  "appColorAmber": "Ámbar",
+  "appColorCoral": "Coral",
+  "appColorBurgundy": "Burdeos",
+  "defaultTag": "Predeterminado",
+  "monthlyAiAnalysis": "Análisis IA del mes",
+  "monthlyAiAnalysisPremium": "Análisis IA del mes (Premium)",
+  "refreshAiAnalysis": "Actualizar análisis IA",
+  "similarShortBtn": "Similares",
+  "chaptersCount": "{count} capítulo(s)",
+  "@chaptersCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "continueLiveDay": "Continuar (en vivo)",
+  "dayAlreadyPublishedToday": "Día ya publicado hoy (próximo a las 00h)",
+  "liveDayInProgressHint": "Día en vivo en curso (editable hasta las 00h)",
+  "liveDayEndedMidnight": "Pasó la medianoche, este día en vivo ha terminado.",
+  "dayAlreadyPublishedComeBackMidnight": "Ya publicaste tu día hoy. ¡Vuelve a medianoche!",
+  "aiEnhancementInProgress": "Mejora de IA en curso...",
+  "premiumColorsFeature": "Colores Premium",
+  "premiumEmojisFeature": "Emojis Premium",
+  "onlyUnusedStories": "Solo relatos aún no utilizados",
+  "onlyUnusedStoriesHint": "Desmarca para inspirarte también en relatos antiguos (sin repetirlos)",
+  "invalidEmailError": "Por favor, introduce una dirección de correo válida."
 }

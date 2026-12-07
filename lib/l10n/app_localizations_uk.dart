@@ -2205,4 +2205,96 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get inviteSmsMessage =>
       'Привіт! Приєднуйся до мене в Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia';
+
+  @override
+  String get appColorTitle => 'Колір застосунку';
+
+  @override
+  String get appColorSubtitle =>
+      'Синій і Фіолетовий безкоштовні. Інші кольори доступні лише для Premium.';
+
+  @override
+  String get appColorBlue => 'Синій';
+
+  @override
+  String get appColorViolet => 'Фіолетовий';
+
+  @override
+  String get appColorEmerald => 'Смарагдовий';
+
+  @override
+  String get appColorRose => 'Рожевий';
+
+  @override
+  String get appColorTurquoise => 'Бірюзовий';
+
+  @override
+  String get appColorIndigo => 'Індиго';
+
+  @override
+  String get appColorAmber => 'Бурштиновий';
+
+  @override
+  String get appColorCoral => 'Кораловий';
+
+  @override
+  String get appColorBurgundy => 'Бордовий';
+
+  @override
+  String get defaultTag => 'За замовч.';
+
+  @override
+  String get monthlyAiAnalysis => 'ШІ-аналіз місяця';
+
+  @override
+  String get monthlyAiAnalysisPremium => 'ШІ-аналіз місяця (Premium)';
+
+  @override
+  String get refreshAiAnalysis => 'Оновити ШІ-аналіз';
+
+  @override
+  String get similarShortBtn => 'Схожі';
+
+  @override
+  String chaptersCount(Object count) {
+    return '$count розд.';
+  }
+
+  @override
+  String get continueLiveDay => 'Продовжити (наживо)';
+
+  @override
+  String get dayAlreadyPublishedToday =>
+      'День уже опубліковано сьогодні (наступний о 00:00)';
+
+  @override
+  String get liveDayInProgressHint =>
+      'День наживо триває (редагування до 00:00)';
+
+  @override
+  String get liveDayEndedMidnight =>
+      'Північ минула, цей день наживо завершено.';
+
+  @override
+  String get dayAlreadyPublishedComeBackMidnight =>
+      'Ви вже опублікували сьогоднішній день. Повертайтесь опівночі!';
+
+  @override
+  String get aiEnhancementInProgress => 'ШІ-покращення триває...';
+
+  @override
+  String get premiumColorsFeature => 'Кольори Premium';
+
+  @override
+  String get premiumEmojisFeature => 'Емодзі Premium';
+
+  @override
+  String get onlyUnusedStories => 'Лише невикористані записи';
+
+  @override
+  String get onlyUnusedStoriesHint =>
+      'Зніміть позначку, щоб надихатися й старішими записами (без повторень)';
+
+  @override
+  String get invalidEmailError => 'Введіть дійсну електронну адресу.';
 }

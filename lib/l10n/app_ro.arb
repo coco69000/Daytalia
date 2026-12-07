@@ -679,5 +679,40 @@
   "ratingVeryGood": "Foarte bine",
   "monthlyAverageMsg": "Media pentru {month}: {average}/100 - {qualification}",
   "noRatingForMonth": "Nicio evaluare pentru {month}.",
-  "inviteSmsMessage": "Salut! Alătură-te mie pe Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia"
+  "inviteSmsMessage": "Salut! Alătură-te mie pe Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia",
+  "appColorTitle": "Culoarea aplicației",
+  "appColorSubtitle": "Albastru și Violet sunt gratuite. Celelalte culori sunt rezervate membrilor Premium.",
+  "appColorBlue": "Albastru",
+  "appColorViolet": "Violet",
+  "appColorEmerald": "Smarald",
+  "appColorRose": "Roz",
+  "appColorTurquoise": "Turcoaz",
+  "appColorIndigo": "Indigo",
+  "appColorAmber": "Chihlimbar",
+  "appColorCoral": "Coral",
+  "appColorBurgundy": "Bordo",
+  "defaultTag": "Implicit",
+  "monthlyAiAnalysis": "Analiză AI lunară",
+  "monthlyAiAnalysisPremium": "Analiză AI lunară (Premium)",
+  "refreshAiAnalysis": "Actualizează analiza AI",
+  "similarShortBtn": "Similare",
+  "chaptersCount": "{count} capitol(e)",
+  "@chaptersCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "continueLiveDay": "Continuă (live)",
+  "dayAlreadyPublishedToday": "Ziua a fost deja publicată azi (următoarea la 00:00)",
+  "liveDayInProgressHint": "Zi live în curs (editabilă până la 00:00)",
+  "liveDayEndedMidnight": "A trecut miezul nopții, această zi live s-a încheiat.",
+  "dayAlreadyPublishedComeBackMidnight": "Ai publicat deja ziua de azi. Revino la miezul nopții!",
+  "aiEnhancementInProgress": "Îmbunătățire AI în curs...",
+  "premiumColorsFeature": "Culori Premium",
+  "premiumEmojisFeature": "Emoji Premium",
+  "onlyUnusedStories": "Doar relatările nefolosite încă",
+  "onlyUnusedStoriesHint": "Debifează pentru a te inspira și din relatări mai vechi (fără repetare)",
+  "invalidEmailError": "Te rugăm să introduci o adresă de e-mail validă."
 }

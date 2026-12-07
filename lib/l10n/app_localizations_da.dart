@@ -2192,4 +2192,96 @@ class AppLocalizationsDa extends AppLocalizations {
   @override
   String get inviteSmsMessage =>
       'Hej! Vær med på Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia';
+
+  @override
+  String get appColorTitle => 'App-farve';
+
+  @override
+  String get appColorSubtitle =>
+      'Blå og Violet er gratis. Andre farver er forbeholdt Premium-medlemmer.';
+
+  @override
+  String get appColorBlue => 'Blå';
+
+  @override
+  String get appColorViolet => 'Violet';
+
+  @override
+  String get appColorEmerald => 'Smaragd';
+
+  @override
+  String get appColorRose => 'Rosa';
+
+  @override
+  String get appColorTurquoise => 'Turkis';
+
+  @override
+  String get appColorIndigo => 'Indigo';
+
+  @override
+  String get appColorAmber => 'Rav';
+
+  @override
+  String get appColorCoral => 'Koral';
+
+  @override
+  String get appColorBurgundy => 'Bordeaux';
+
+  @override
+  String get defaultTag => 'Standard';
+
+  @override
+  String get monthlyAiAnalysis => 'Månedlig AI-analyse';
+
+  @override
+  String get monthlyAiAnalysisPremium => 'Månedlig AI-analyse (Premium)';
+
+  @override
+  String get refreshAiAnalysis => 'Opdater AI-analyse';
+
+  @override
+  String get similarShortBtn => 'Lignende';
+
+  @override
+  String chaptersCount(Object count) {
+    return '$count kapitel(er)';
+  }
+
+  @override
+  String get continueLiveDay => 'Fortsæt (live)';
+
+  @override
+  String get dayAlreadyPublishedToday =>
+      'Dag allerede udgivet i dag (næste kl. 00:00)';
+
+  @override
+  String get liveDayInProgressHint =>
+      'Live-dag i gang (kan redigeres indtil 00:00)';
+
+  @override
+  String get liveDayEndedMidnight =>
+      'Midnat er passeret, denne live-dag er afsluttet.';
+
+  @override
+  String get dayAlreadyPublishedComeBackMidnight =>
+      'Du har allerede udgivet din dag i dag. Kom tilbage ved midnat!';
+
+  @override
+  String get aiEnhancementInProgress => 'AI-forbedring i gang...';
+
+  @override
+  String get premiumColorsFeature => 'Premium-farver';
+
+  @override
+  String get premiumEmojisFeature => 'Premium-emojis';
+
+  @override
+  String get onlyUnusedStories => 'Kun ubrugte historier';
+
+  @override
+  String get onlyUnusedStoriesHint =>
+      'Fjern markeringen for også at bruge ældre historier (uden gentagelse)';
+
+  @override
+  String get invalidEmailError => 'Indtast venligst en gyldig e-mailadresse.';
 }

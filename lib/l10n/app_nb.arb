@@ -679,5 +679,40 @@
   "ratingVeryGood": "Veldig bra",
   "monthlyAverageMsg": "Gjennomsnitt for {month}: {average}/100 - {qualification}",
   "noRatingForMonth": "Ingen vurdering for {month}.",
-  "inviteSmsMessage": "Hei! Bli med meg på Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia"
+  "inviteSmsMessage": "Hei! Bli med meg på Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia",
+  "appColorTitle": "Appfarge",
+  "appColorSubtitle": "Blå og Fiolett er gratis. Andre farger er forbeholdt Premium-medlemmer.",
+  "appColorBlue": "Blå",
+  "appColorViolet": "Fiolett",
+  "appColorEmerald": "Smaragd",
+  "appColorRose": "Rosa",
+  "appColorTurquoise": "Turkis",
+  "appColorIndigo": "Indigo",
+  "appColorAmber": "Rav",
+  "appColorCoral": "Korall",
+  "appColorBurgundy": "Burgunder",
+  "defaultTag": "Standard",
+  "monthlyAiAnalysis": "Månedlig AI-analyse",
+  "monthlyAiAnalysisPremium": "Månedlig AI-analyse (Premium)",
+  "refreshAiAnalysis": "Oppdater AI-analyse",
+  "similarShortBtn": "Lignende",
+  "chaptersCount": "{count} kapittel(er)",
+  "@chaptersCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "continueLiveDay": "Fortsett (direkte)",
+  "dayAlreadyPublishedToday": "Dag allerede publisert i dag (neste kl. 00:00)",
+  "liveDayInProgressHint": "Direktedag pågår (kan redigeres til 00:00)",
+  "liveDayEndedMidnight": "Midnatt har passert, denne direktedagen er avsluttet.",
+  "dayAlreadyPublishedComeBackMidnight": "Du har allerede publisert dagen din i dag. Kom tilbake ved midnatt!",
+  "aiEnhancementInProgress": "AI-forbedring pågår...",
+  "premiumColorsFeature": "Premium-farger",
+  "premiumEmojisFeature": "Premium-emojier",
+  "onlyUnusedStories": "Kun ubrukte historier",
+  "onlyUnusedStoriesHint": "Fjern avkryssing for også å bruke eldre historier (uten gjentakelse)",
+  "invalidEmailError": "Vennligst oppgi en gyldig e-postadresse."
 }

@@ -607,7 +607,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                   ),
                                 ),
                                 IconButton(
-                                  tooltip: 'Modifier',
+                                  tooltip: AppLocalizations.of(context)?.edit ?? 'Modifier',
                                   icon: Icon(
                                     Icons.edit_outlined,
                                     color: Theme.of(ctx).colorScheme.primary,
@@ -847,7 +847,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                   ),
                                 ),
                                 IconButton(
-                                  tooltip: 'Modifier',
+                                  tooltip: AppLocalizations.of(context)?.edit ?? 'Modifier',
                                   icon: Icon(
                                     Icons.edit_outlined,
                                     color: Theme.of(ctx).colorScheme.primary,
@@ -2281,7 +2281,8 @@ class _ProfilePageState extends State<ProfilePage> {
                     const Divider(height: 24),
 
                     _buildSectionTitle(
-                      'Couleur de l\'application',
+                      AppLocalizations.of(context)?.appColorTitle ??
+                          'Couleur de l\'application',
                       textColor,
                     ),
                     _buildAppColorSelection(
@@ -2729,16 +2730,44 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  String _localizedAppColorLabel(BuildContext context, AppColorThemeOption option) {
+    final l10n = AppLocalizations.of(context);
+    switch (option.key) {
+      case 'bleu':
+        return l10n?.appColorBlue ?? option.label;
+      case 'violet':
+        return l10n?.appColorViolet ?? option.label;
+      case 'emeraude':
+        return l10n?.appColorEmerald ?? option.label;
+      case 'rose':
+        return l10n?.appColorRose ?? option.label;
+      case 'turquoise':
+        return l10n?.appColorTurquoise ?? option.label;
+      case 'indigo':
+        return l10n?.appColorIndigo ?? option.label;
+      case 'ambre':
+        return l10n?.appColorAmber ?? option.label;
+      case 'corail':
+        return l10n?.appColorCoral ?? option.label;
+      case 'bordeaux':
+        return l10n?.appColorBurgundy ?? option.label;
+      default:
+        return option.label;
+    }
+  }
+
   Widget _buildAppColorSelection({
     required String selectedAppColor,
     required ValueChanged<String> onChanged,
     required bool isDarkMode,
   }) {
+    final l10n = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Bleu et Violet sont gratuits. Les autres couleurs sont réservées aux membres Premium.',
+          l10n?.appColorSubtitle ??
+              'Bleu et Violet sont gratuits. Les autres couleurs sont réservées aux membres Premium.',
           style: TextStyle(
             fontSize: 12,
             color: isDarkMode ? Colors.grey[400] : Colors.grey[600],
@@ -2852,7 +2881,9 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      option.key == 'bleu' ? '${option.label}\n(Défaut)' : option.label,
+                      option.key == 'bleu'
+                          ? '${_localizedAppColorLabel(context, option)}\n(${l10n?.defaultTag ?? 'Défaut'})'
+                          : _localizedAppColorLabel(context, option),
                       textAlign: TextAlign.center,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,

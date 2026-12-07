@@ -679,5 +679,40 @@
   "ratingVeryGood": "Velmi dobré",
   "monthlyAverageMsg": "Průměr za {month}: {average}/100 - {qualification}",
   "noRatingForMonth": "Žádné hodnocení za {month}.",
-  "inviteSmsMessage": "Ahoj! Přidej se ke mně na Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia"
+  "inviteSmsMessage": "Ahoj! Přidej se ke mně na Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia",
+  "appColorTitle": "Barva aplikace",
+  "appColorSubtitle": "Modrá a Fialová jsou zdarma. Ostatní barvy jsou vyhrazeny pro Premium členy.",
+  "appColorBlue": "Modrá",
+  "appColorViolet": "Fialová",
+  "appColorEmerald": "Smaragdová",
+  "appColorRose": "Růžová",
+  "appColorTurquoise": "Tyrkysová",
+  "appColorIndigo": "Indigo",
+  "appColorAmber": "Jantarová",
+  "appColorCoral": "Korálová",
+  "appColorBurgundy": "Vínová",
+  "defaultTag": "Výchozí",
+  "monthlyAiAnalysis": "Měsíční AI analýza",
+  "monthlyAiAnalysisPremium": "Měsíční AI analýza (Premium)",
+  "refreshAiAnalysis": "Obnovit AI analýzu",
+  "similarShortBtn": "Podobné",
+  "chaptersCount": "{count} kapitol(y)",
+  "@chaptersCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "continueLiveDay": "Pokračovat (živě)",
+  "dayAlreadyPublishedToday": "Den již dnes publikován (další v 00:00)",
+  "liveDayInProgressHint": "Živý den probíhá (lze upravovat do 00:00)",
+  "liveDayEndedMidnight": "Půlnoc minula, tento živý den skončil.",
+  "dayAlreadyPublishedComeBackMidnight": "Dnešní den jste již publikovali. Vraťte se o půlnoci!",
+  "aiEnhancementInProgress": "Probíhá vylepšení AI...",
+  "premiumColorsFeature": "Premium barvy",
+  "premiumEmojisFeature": "Premium emoji",
+  "onlyUnusedStories": "Pouze dosud nepoužité zápisy",
+  "onlyUnusedStoriesHint": "Zrušte zaškrtnutí pro inspiraci i ze starších zápisů (bez opakování)",
+  "invalidEmailError": "Zadejte prosím platnou e-mailovou adresu."
 }

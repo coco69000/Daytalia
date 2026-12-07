@@ -679,5 +679,40 @@
   "ratingVeryGood": "Sehr gut",
   "monthlyAverageMsg": "Durchschnitt für {month}: {average}/100 - {qualification}",
   "noRatingForMonth": "Keine Bewertung für {month}.",
-  "inviteSmsMessage": "Hey! Mach mit bei Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia"
+  "inviteSmsMessage": "Hey! Mach mit bei Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia",
+  "appColorTitle": "App-Farbe",
+  "appColorSubtitle": "Blau und Violett sind kostenlos. Andere Farben sind Premium-Mitgliedern vorbehalten.",
+  "appColorBlue": "Blau",
+  "appColorViolet": "Violett",
+  "appColorEmerald": "Smaragd",
+  "appColorRose": "Rosa",
+  "appColorTurquoise": "Türkis",
+  "appColorIndigo": "Indigo",
+  "appColorAmber": "Bernstein",
+  "appColorCoral": "Koralle",
+  "appColorBurgundy": "Bordeaux",
+  "defaultTag": "Standard",
+  "monthlyAiAnalysis": "Monatliche KI-Analyse",
+  "monthlyAiAnalysisPremium": "Monatliche KI-Analyse (Premium)",
+  "refreshAiAnalysis": "KI-Analyse aktualisieren",
+  "similarShortBtn": "Ähnliche",
+  "chaptersCount": "{count} Kapitel",
+  "@chaptersCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "continueLiveDay": "Fortsetzen (live)",
+  "dayAlreadyPublishedToday": "Tag heute bereits veröffentlicht (nächster um 00:00)",
+  "liveDayInProgressHint": "Live-Tag läuft (bis 00:00 bearbeitbar)",
+  "liveDayEndedMidnight": "Mitternacht ist vorbei, dieser Live-Tag ist beendet.",
+  "dayAlreadyPublishedComeBackMidnight": "Du hast deinen Tag heute bereits veröffentlicht. Komm um Mitternacht wieder!",
+  "aiEnhancementInProgress": "KI-Verbesserung läuft...",
+  "premiumColorsFeature": "Premium-Farben",
+  "premiumEmojisFeature": "Premium-Emojis",
+  "onlyUnusedStories": "Nur noch nicht verwendete Einträge",
+  "onlyUnusedStoriesHint": "Deaktivieren, um auch ältere Einträge einzubeziehen (ohne Wiederholung)",
+  "invalidEmailError": "Bitte gib eine gültige E-Mail-Adresse ein."
 }

@@ -1937,7 +1937,8 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
             ],
           ),
           Text(
-            '${_chaptersData.length} chapitre(s)',
+            AppLocalizations.of(context)?.chaptersCount(_chaptersData.length) ??
+                '${_chaptersData.length} chapitre(s)',
             style: TextStyle(
               fontSize: 13,
               color: secondary,
@@ -2810,13 +2811,15 @@ class _ThemeSelectionDialogState extends State<_ThemeSelectionDialog> {
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               dense: true,
-              title: const Text(
-                'Uniquement les récits non encore utilisés',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              title: Text(
+                AppLocalizations.of(context)?.onlyUnusedStories ??
+                    'Uniquement les récits non encore utilisés',
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
               ),
-              subtitle: const Text(
-                'Décochez pour vous inspirer aussi d\'anciens récits (sans les répéter)',
-                style: TextStyle(fontSize: 11),
+              subtitle: Text(
+                AppLocalizations.of(context)?.onlyUnusedStoriesHint ??
+                    'Décochez pour vous inspirer aussi d\'anciens récits (sans les répéter)',
+                style: const TextStyle(fontSize: 11),
               ),
               value: _onlyUnused,
               onChanged: (v) => setState(() => _onlyUnused = v ?? true),

@@ -679,5 +679,40 @@
   "ratingVeryGood": "Shumë mirë",
   "monthlyAverageMsg": "Mesatarja për {month}: {average}/100 - {qualification}",
   "noRatingForMonth": "Asnjë vlerësim për {month}.",
-  "inviteSmsMessage": "Përshëndetje! Bashkohu me mua në Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia"
+  "inviteSmsMessage": "Përshëndetje! Bashkohu me mua në Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia",
+  "appColorTitle": "Ngjyra e aplikacionit",
+  "appColorSubtitle": "Blu dhe Vjollcë janë falas. Ngjyrat e tjera janë të rezervuara për anëtarët Premium.",
+  "appColorBlue": "Blu",
+  "appColorViolet": "Vjollcë",
+  "appColorEmerald": "Smerald",
+  "appColorRose": "Rozë",
+  "appColorTurquoise": "Bruztë",
+  "appColorIndigo": "Indigo",
+  "appColorAmber": "Qelibar",
+  "appColorCoral": "Koral",
+  "appColorBurgundy": "Bordo",
+  "defaultTag": "Parazgjedhur",
+  "monthlyAiAnalysis": "Analiza mujore me AI",
+  "monthlyAiAnalysisPremium": "Analiza mujore me AI (Premium)",
+  "refreshAiAnalysis": "Rifresko analizën AI",
+  "similarShortBtn": "Të ngjashme",
+  "chaptersCount": "{count} kapitull(uj)",
+  "@chaptersCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "continueLiveDay": "Vazhdo (drejtpërdrejt)",
+  "dayAlreadyPublishedToday": "Dita është publikuar sot (tjetra në 00:00)",
+  "liveDayInProgressHint": "Ditë drejtpërdrejt në progres (ndryshohet deri në 00:00)",
+  "liveDayEndedMidnight": "Mesnata kaloi, kjo ditë drejtpërdrejt përfundoi.",
+  "dayAlreadyPublishedComeBackMidnight": "E keni publikuar tashmë ditën tuaj sot. Kthehuni në mesnatë!",
+  "aiEnhancementInProgress": "Përmirësimi me AI në proces...",
+  "premiumColorsFeature": "Ngjyra Premium",
+  "premiumEmojisFeature": "Emoji Premium",
+  "onlyUnusedStories": "Vetëm rrëfime të papërdorura ende",
+  "onlyUnusedStoriesHint": "Hiqni shenjën për t'u frymëzuar edhe nga rrëfime më të vjetra",
+  "invalidEmailError": "Ju lutemi shkruani një adresë email të vlefshme."
 }

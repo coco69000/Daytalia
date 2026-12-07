@@ -21,6 +21,8 @@ import 'app_localizations_hr.dart';
 import 'app_localizations_hu.dart';
 import 'app_localizations_is.dart';
 import 'app_localizations_it.dart';
+import 'app_localizations_ja.dart';
+import 'app_localizations_ko.dart';
 import 'app_localizations_lt.dart';
 import 'app_localizations_lv.dart';
 import 'app_localizations_mk.dart';
@@ -140,6 +142,8 @@ abstract class AppLocalizations {
     Locale('hu'),
     Locale('is'),
     Locale('it'),
+    Locale('ja'),
+    Locale('ko'),
     Locale('lt'),
     Locale('lv'),
     Locale('mk'),
@@ -4237,6 +4241,174 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Salut ! Rejoins-moi sur Daytalia : https://play.google.com/store/apps/details?id=com.parrel.daytalia'**
   String get inviteSmsMessage;
+
+  /// No description provided for @appColorTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Couleur de l\'application'**
+  String get appColorTitle;
+
+  /// No description provided for @appColorSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bleu et Violet sont gratuits. Les autres couleurs sont réservées aux membres Premium.'**
+  String get appColorSubtitle;
+
+  /// No description provided for @appColorBlue.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bleu'**
+  String get appColorBlue;
+
+  /// No description provided for @appColorViolet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Violet'**
+  String get appColorViolet;
+
+  /// No description provided for @appColorEmerald.
+  ///
+  /// In fr, this message translates to:
+  /// **'Émeraude'**
+  String get appColorEmerald;
+
+  /// No description provided for @appColorRose.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rose'**
+  String get appColorRose;
+
+  /// No description provided for @appColorTurquoise.
+  ///
+  /// In fr, this message translates to:
+  /// **'Turquoise'**
+  String get appColorTurquoise;
+
+  /// No description provided for @appColorIndigo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Indigo'**
+  String get appColorIndigo;
+
+  /// No description provided for @appColorAmber.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ambre'**
+  String get appColorAmber;
+
+  /// No description provided for @appColorCoral.
+  ///
+  /// In fr, this message translates to:
+  /// **'Corail'**
+  String get appColorCoral;
+
+  /// No description provided for @appColorBurgundy.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bordeaux'**
+  String get appColorBurgundy;
+
+  /// No description provided for @defaultTag.
+  ///
+  /// In fr, this message translates to:
+  /// **'Défaut'**
+  String get defaultTag;
+
+  /// No description provided for @monthlyAiAnalysis.
+  ///
+  /// In fr, this message translates to:
+  /// **'Analyse IA du mois'**
+  String get monthlyAiAnalysis;
+
+  /// No description provided for @monthlyAiAnalysisPremium.
+  ///
+  /// In fr, this message translates to:
+  /// **'Analyse IA du mois (Premium)'**
+  String get monthlyAiAnalysisPremium;
+
+  /// No description provided for @refreshAiAnalysis.
+  ///
+  /// In fr, this message translates to:
+  /// **'Actualiser l\'analyse IA'**
+  String get refreshAiAnalysis;
+
+  /// No description provided for @similarShortBtn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Similaires'**
+  String get similarShortBtn;
+
+  /// No description provided for @chaptersCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} chapitre(s)'**
+  String chaptersCount(Object count);
+
+  /// No description provided for @continueLiveDay.
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer (en direct)'**
+  String get continueLiveDay;
+
+  /// No description provided for @dayAlreadyPublishedToday.
+  ///
+  /// In fr, this message translates to:
+  /// **'Journée déjà publiée aujourd\'hui (prochaine à 00h)'**
+  String get dayAlreadyPublishedToday;
+
+  /// No description provided for @liveDayInProgressHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Journée en direct en cours (modifiable jusqu\'à 00h)'**
+  String get liveDayInProgressHint;
+
+  /// No description provided for @liveDayEndedMidnight.
+  ///
+  /// In fr, this message translates to:
+  /// **'Minuit est passé, cette journée en direct est terminée.'**
+  String get liveDayEndedMidnight;
+
+  /// No description provided for @dayAlreadyPublishedComeBackMidnight.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous avez déjà publié votre journée aujourd\'hui. Revenez à 00h !'**
+  String get dayAlreadyPublishedComeBackMidnight;
+
+  /// No description provided for @aiEnhancementInProgress.
+  ///
+  /// In fr, this message translates to:
+  /// **'Amélioration IA en cours...'**
+  String get aiEnhancementInProgress;
+
+  /// No description provided for @premiumColorsFeature.
+  ///
+  /// In fr, this message translates to:
+  /// **'Couleurs Premium'**
+  String get premiumColorsFeature;
+
+  /// No description provided for @premiumEmojisFeature.
+  ///
+  /// In fr, this message translates to:
+  /// **'Emojis Premium'**
+  String get premiumEmojisFeature;
+
+  /// No description provided for @onlyUnusedStories.
+  ///
+  /// In fr, this message translates to:
+  /// **'Uniquement les récits non encore utilisés'**
+  String get onlyUnusedStories;
+
+  /// No description provided for @onlyUnusedStoriesHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Décochez pour vous inspirer aussi d\'anciens récits (sans les répéter)'**
+  String get onlyUnusedStoriesHint;
+
+  /// No description provided for @invalidEmailError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Veuillez entrer une adresse e-mail valide.'**
+  String get invalidEmailError;
 }
 
 class _AppLocalizationsDelegate
@@ -4266,6 +4438,8 @@ class _AppLocalizationsDelegate
     'hu',
     'is',
     'it',
+    'ja',
+    'ko',
     'lt',
     'lv',
     'mk',
@@ -4323,6 +4497,10 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
       return AppLocalizationsIs();
     case 'it':
       return AppLocalizationsIt();
+    case 'ja':
+      return AppLocalizationsJa();
+    case 'ko':
+      return AppLocalizationsKo();
     case 'lt':
       return AppLocalizationsLt();
     case 'lv':

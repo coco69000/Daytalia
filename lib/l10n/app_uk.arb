@@ -679,5 +679,40 @@
   "ratingVeryGood": "Дуже добре",
   "monthlyAverageMsg": "Середня оцінка за {month}: {average}/100 - {qualification}",
   "noRatingForMonth": "Немає оцінки за {month}.",
-  "inviteSmsMessage": "Привіт! Приєднуйся до мене в Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia"
+  "inviteSmsMessage": "Привіт! Приєднуйся до мене в Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia",
+  "appColorTitle": "Колір застосунку",
+  "appColorSubtitle": "Синій і Фіолетовий безкоштовні. Інші кольори доступні лише для Premium.",
+  "appColorBlue": "Синій",
+  "appColorViolet": "Фіолетовий",
+  "appColorEmerald": "Смарагдовий",
+  "appColorRose": "Рожевий",
+  "appColorTurquoise": "Бірюзовий",
+  "appColorIndigo": "Індиго",
+  "appColorAmber": "Бурштиновий",
+  "appColorCoral": "Кораловий",
+  "appColorBurgundy": "Бордовий",
+  "defaultTag": "За замовч.",
+  "monthlyAiAnalysis": "ШІ-аналіз місяця",
+  "monthlyAiAnalysisPremium": "ШІ-аналіз місяця (Premium)",
+  "refreshAiAnalysis": "Оновити ШІ-аналіз",
+  "similarShortBtn": "Схожі",
+  "chaptersCount": "{count} розд.",
+  "@chaptersCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "continueLiveDay": "Продовжити (наживо)",
+  "dayAlreadyPublishedToday": "День уже опубліковано сьогодні (наступний о 00:00)",
+  "liveDayInProgressHint": "День наживо триває (редагування до 00:00)",
+  "liveDayEndedMidnight": "Північ минула, цей день наживо завершено.",
+  "dayAlreadyPublishedComeBackMidnight": "Ви вже опублікували сьогоднішній день. Повертайтесь опівночі!",
+  "aiEnhancementInProgress": "ШІ-покращення триває...",
+  "premiumColorsFeature": "Кольори Premium",
+  "premiumEmojisFeature": "Емодзі Premium",
+  "onlyUnusedStories": "Лише невикористані записи",
+  "onlyUnusedStoriesHint": "Зніміть позначку, щоб надихатися й старішими записами (без повторень)",
+  "invalidEmailError": "Введіть дійсну електронну адресу."
 }

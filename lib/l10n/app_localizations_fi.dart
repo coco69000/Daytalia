@@ -2205,4 +2205,96 @@ class AppLocalizationsFi extends AppLocalizations {
   @override
   String get inviteSmsMessage =>
       'Hei! Liity seuraani Daytaliassa: https://play.google.com/store/apps/details?id=com.parrel.daytalia';
+
+  @override
+  String get appColorTitle => 'Sovelluksen väri';
+
+  @override
+  String get appColorSubtitle =>
+      'Sininen ja Violetti ovat ilmaisia. Muut värit ovat Premium-jäsenille.';
+
+  @override
+  String get appColorBlue => 'Sininen';
+
+  @override
+  String get appColorViolet => 'Violetti';
+
+  @override
+  String get appColorEmerald => 'Smaragdi';
+
+  @override
+  String get appColorRose => 'Ruusu';
+
+  @override
+  String get appColorTurquoise => 'Turkoosi';
+
+  @override
+  String get appColorIndigo => 'Indigo';
+
+  @override
+  String get appColorAmber => 'Meripihka';
+
+  @override
+  String get appColorCoral => 'Koralli';
+
+  @override
+  String get appColorBurgundy => 'Viininpunainen';
+
+  @override
+  String get defaultTag => 'Oletus';
+
+  @override
+  String get monthlyAiAnalysis => 'Kuukauden tekoälyanalyysi';
+
+  @override
+  String get monthlyAiAnalysisPremium => 'Kuukauden tekoälyanalyysi (Premium)';
+
+  @override
+  String get refreshAiAnalysis => 'Päivitä tekoälyanalyysi';
+
+  @override
+  String get similarShortBtn => 'Samankaltaiset';
+
+  @override
+  String chaptersCount(Object count) {
+    return '$count luku(a)';
+  }
+
+  @override
+  String get continueLiveDay => 'Jatka (live)';
+
+  @override
+  String get dayAlreadyPublishedToday =>
+      'Päivä julkaistu jo tänään (seuraava klo 00:00)';
+
+  @override
+  String get liveDayInProgressHint =>
+      'Live-päivä käynnissä (muokattavissa klo 00:00 asti)';
+
+  @override
+  String get liveDayEndedMidnight =>
+      'Keskiyö on mennyt, tämä live-päivä on päättynyt.';
+
+  @override
+  String get dayAlreadyPublishedComeBackMidnight =>
+      'Olet jo julkaissut päiväsi tänään. Palaa keskiyöllä!';
+
+  @override
+  String get aiEnhancementInProgress => 'Tekoälyparannus käynnissä...';
+
+  @override
+  String get premiumColorsFeature => 'Premium-värit';
+
+  @override
+  String get premiumEmojisFeature => 'Premium-emojit';
+
+  @override
+  String get onlyUnusedStories => 'Vain käyttämättömät tarinat';
+
+  @override
+  String get onlyUnusedStoriesHint =>
+      'Poista valinta käyttääksesi myös vanhempia tarinoita (toistamatta)';
+
+  @override
+  String get invalidEmailError => 'Anna kelvollinen sähköpostiosoite.';
 }

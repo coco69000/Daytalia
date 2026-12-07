@@ -2203,4 +2203,96 @@ class AppLocalizationsLt extends AppLocalizations {
   @override
   String get inviteSmsMessage =>
       'Labas! Prisijunk prie manęs „Daytalia“: https://play.google.com/store/apps/details?id=com.parrel.daytalia';
+
+  @override
+  String get appColorTitle => 'Programėlės spalva';
+
+  @override
+  String get appColorSubtitle =>
+      'Mėlyna ir Violetinė yra nemokamos. Kitos spalvos skirtos Premium nariams.';
+
+  @override
+  String get appColorBlue => 'Mėlyna';
+
+  @override
+  String get appColorViolet => 'Violetinė';
+
+  @override
+  String get appColorEmerald => 'Smaragdinė';
+
+  @override
+  String get appColorRose => 'Rožinė';
+
+  @override
+  String get appColorTurquoise => 'Turkio';
+
+  @override
+  String get appColorIndigo => 'Indigo';
+
+  @override
+  String get appColorAmber => 'Gintarinė';
+
+  @override
+  String get appColorCoral => 'Koralinė';
+
+  @override
+  String get appColorBurgundy => 'Bordo';
+
+  @override
+  String get defaultTag => 'Numatyta';
+
+  @override
+  String get monthlyAiAnalysis => 'Mėnesio DI analizė';
+
+  @override
+  String get monthlyAiAnalysisPremium => 'Mėnesio DI analizė (Premium)';
+
+  @override
+  String get refreshAiAnalysis => 'Atnaujinti DI analizę';
+
+  @override
+  String get similarShortBtn => 'Panašios';
+
+  @override
+  String chaptersCount(Object count) {
+    return '$count skyr.';
+  }
+
+  @override
+  String get continueLiveDay => 'Tęsti (tiesiogiai)';
+
+  @override
+  String get dayAlreadyPublishedToday =>
+      'Diena šiandien jau paskelbta (kita 00:00)';
+
+  @override
+  String get liveDayInProgressHint =>
+      'Tiesioginė diena vyksta (redaguojama iki 00:00)';
+
+  @override
+  String get liveDayEndedMidnight =>
+      'Vidurnaktis praėjo, ši tiesioginė diena baigėsi.';
+
+  @override
+  String get dayAlreadyPublishedComeBackMidnight =>
+      'Šiandienos dieną jau paskelbėte. Grįžkite vidurnaktį!';
+
+  @override
+  String get aiEnhancementInProgress => 'Vyksta DI tobulinimas...';
+
+  @override
+  String get premiumColorsFeature => 'Premium spalvos';
+
+  @override
+  String get premiumEmojisFeature => 'Premium jaustukai';
+
+  @override
+  String get onlyUnusedStories => 'Tik dar nepanaudotos istorijos';
+
+  @override
+  String get onlyUnusedStoriesHint =>
+      'Atžymėkite, kad pasisemtumėte įkvėpimo ir iš senesnių istorijų';
+
+  @override
+  String get invalidEmailError => 'Įveskite galiojantį el. pašto adresą.';
 }

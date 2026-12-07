@@ -679,5 +679,40 @@
   "ratingVeryGood": "Very good",
   "monthlyAverageMsg": "Average for {month}: {average}/100 - {qualification}",
   "noRatingForMonth": "No rating for {month}.",
-  "inviteSmsMessage": "Hey! Join me on Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia"
+  "inviteSmsMessage": "Hey! Join me on Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia",
+  "appColorTitle": "App color",
+  "appColorSubtitle": "Blue and Violet are free. Other colors are reserved for Premium members.",
+  "appColorBlue": "Blue",
+  "appColorViolet": "Violet",
+  "appColorEmerald": "Emerald",
+  "appColorRose": "Rose",
+  "appColorTurquoise": "Turquoise",
+  "appColorIndigo": "Indigo",
+  "appColorAmber": "Amber",
+  "appColorCoral": "Coral",
+  "appColorBurgundy": "Burgundy",
+  "defaultTag": "Default",
+  "monthlyAiAnalysis": "Monthly AI analysis",
+  "monthlyAiAnalysisPremium": "Monthly AI analysis (Premium)",
+  "refreshAiAnalysis": "Refresh AI analysis",
+  "similarShortBtn": "Similar",
+  "chaptersCount": "{count} chapter(s)",
+  "@chaptersCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "continueLiveDay": "Continue (live)",
+  "dayAlreadyPublishedToday": "Day already published today (next at midnight)",
+  "liveDayInProgressHint": "Live day in progress (editable until midnight)",
+  "liveDayEndedMidnight": "Midnight has passed, this live day has ended.",
+  "dayAlreadyPublishedComeBackMidnight": "You have already published your day today. Come back at midnight!",
+  "aiEnhancementInProgress": "AI enhancement in progress...",
+  "premiumColorsFeature": "Premium Colors",
+  "premiumEmojisFeature": "Premium Emojis",
+  "onlyUnusedStories": "Only unused stories",
+  "onlyUnusedStoriesHint": "Uncheck to also draw inspiration from older stories (without repeating them)",
+  "invalidEmailError": "Please enter a valid email address."
 }

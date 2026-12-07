@@ -247,8 +247,13 @@ class _RateAppDialogState extends State<_RateAppDialog> {
                     onPressed: _isSubmitting ? null : widget.onLater,
                     style: ElevatedButton.styleFrom(
                       backgroundColor:
-                          isDark ? const Color(0xFF27272A) : Colors.blue.shade50,
-                      foregroundColor: isDark ? Colors.white : Colors.blue.shade700,
+                          isDark
+                              ? const Color(0xFF27272A)
+                              : Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
+                      foregroundColor:
+                          isDark
+                              ? Colors.white
+                              : Theme.of(context).colorScheme.primary,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),

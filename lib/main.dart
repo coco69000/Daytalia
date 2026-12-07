@@ -1269,7 +1269,8 @@ class _HomeBarrePageState extends State<HomeBarrePage>
                       if (hasConfirmedToday) ...[
                         const SizedBox(height: 6),
                         Text(
-                          'Journée déjà publiée aujourd\'hui (prochaine à 00h)',
+                          AppLocalizations.of(context)?.dayAlreadyPublishedToday ??
+                              'Journée déjà publiée aujourd\'hui (prochaine à 00h)',
                           style: TextStyle(
                             fontSize: 12,
                             color: Colors.grey.shade500,
@@ -1279,7 +1280,8 @@ class _HomeBarrePageState extends State<HomeBarrePage>
                       ] else if (liveJournee != null) ...[
                         const SizedBox(height: 6),
                         Text(
-                          'Journée en direct en cours (modifiable jusqu\'à 00h)',
+                          AppLocalizations.of(context)?.liveDayInProgressHint ??
+                              'Journée en direct en cours (modifiable jusqu\'à 00h)',
                           style: TextStyle(
                             fontSize: 12,
                             color: primaryColor,
@@ -1335,7 +1337,8 @@ class _HomeBarrePageState extends State<HomeBarrePage>
                             child: _buildOptionButton(
                               icon: Icons.live_tv,
                               label: liveJournee != null
-                                  ? 'Continuer (en direct)'
+                                  ? (AppLocalizations.of(context)?.continueLiveDay ??
+                                      'Continuer (en direct)')
                                   : (AppLocalizations.of(context)?.liveDay ??
                                       'Journée en direct'),
                               enabled: canUseLiveDay,

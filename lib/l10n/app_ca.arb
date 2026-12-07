@@ -679,5 +679,40 @@
   "ratingVeryGood": "Molt bé",
   "monthlyAverageMsg": "Mitjana per a {month}: {average}/100 - {qualification}",
   "noRatingForMonth": "Cap valoració per a {month}.",
-  "inviteSmsMessage": "Hola! Uneix-te a mi a Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia"
+  "inviteSmsMessage": "Hola! Uneix-te a mi a Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia",
+  "appColorTitle": "Color de l'aplicació",
+  "appColorSubtitle": "Blau i Violeta són gratuïts. La resta de colors són exclusius per a membres Premium.",
+  "appColorBlue": "Blau",
+  "appColorViolet": "Violeta",
+  "appColorEmerald": "Maragda",
+  "appColorRose": "Rosa",
+  "appColorTurquoise": "Turquesa",
+  "appColorIndigo": "Índigo",
+  "appColorAmber": "Ambre",
+  "appColorCoral": "Corall",
+  "appColorBurgundy": "Bordeus",
+  "defaultTag": "Per defecte",
+  "monthlyAiAnalysis": "Anàlisi IA del mes",
+  "monthlyAiAnalysisPremium": "Anàlisi IA del mes (Premium)",
+  "refreshAiAnalysis": "Actualitzar l'anàlisi IA",
+  "similarShortBtn": "Similars",
+  "chaptersCount": "{count} capítol(s)",
+  "@chaptersCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "continueLiveDay": "Continuar (en directe)",
+  "dayAlreadyPublishedToday": "Dia ja publicat avui (proper a les 00h)",
+  "liveDayInProgressHint": "Dia en directe en curs (editable fins a les 00h)",
+  "liveDayEndedMidnight": "Ha passat la mitjanit, aquest dia en directe ha acabat.",
+  "dayAlreadyPublishedComeBackMidnight": "Ja has publicat el teu dia avui. Torna a mitjanit!",
+  "aiEnhancementInProgress": "Millora IA en curs...",
+  "premiumColorsFeature": "Colors Premium",
+  "premiumEmojisFeature": "Emojis Premium",
+  "onlyUnusedStories": "Només relats encara no utilitzats",
+  "onlyUnusedStoriesHint": "Desmarca per inspirar-te també en relats antics (sense repetir-los)",
+  "invalidEmailError": "Introdueix una adreça electrònica vàlida."
 }

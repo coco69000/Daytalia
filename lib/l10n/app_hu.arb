@@ -679,5 +679,40 @@
   "ratingVeryGood": "Nagyon jó",
   "monthlyAverageMsg": "{month} havi átlag: {average}/100 - {qualification}",
   "noRatingForMonth": "Nincs értékelés ehhez a hónaphoz: {month}.",
-  "inviteSmsMessage": "Szia! Csatlakozz hozzám a Daytalia alkalmazásban: https://play.google.com/store/apps/details?id=com.parrel.daytalia"
+  "inviteSmsMessage": "Szia! Csatlakozz hozzám a Daytalia alkalmazásban: https://play.google.com/store/apps/details?id=com.parrel.daytalia",
+  "appColorTitle": "Alkalmazás színe",
+  "appColorSubtitle": "A Kék és a Lila ingyenes. A többi szín Premium tagoknak érhető el.",
+  "appColorBlue": "Kék",
+  "appColorViolet": "Lila",
+  "appColorEmerald": "Smaragd",
+  "appColorRose": "Rózsaszín",
+  "appColorTurquoise": "Türkiz",
+  "appColorIndigo": "Indigó",
+  "appColorAmber": "Borostyán",
+  "appColorCoral": "Korall",
+  "appColorBurgundy": "Bordó",
+  "defaultTag": "Alapért.",
+  "monthlyAiAnalysis": "Havi AI-elemzés",
+  "monthlyAiAnalysisPremium": "Havi AI-elemzés (Premium)",
+  "refreshAiAnalysis": "AI-elemzés frissítése",
+  "similarShortBtn": "Hasonló",
+  "chaptersCount": "{count} fejezet",
+  "@chaptersCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "continueLiveDay": "Folytatás (élő)",
+  "dayAlreadyPublishedToday": "A mai nap már közzétéve (következő 00:00-kor)",
+  "liveDayInProgressHint": "Élő nap folyamatban (00:00-ig szerkeszthető)",
+  "liveDayEndedMidnight": "Elmúlt éjfél, ez az élő nap véget ért.",
+  "dayAlreadyPublishedComeBackMidnight": "Ma már közzétetted a napodat. Gyere vissza éjfélkor!",
+  "aiEnhancementInProgress": "AI-javítás folyamatban...",
+  "premiumColorsFeature": "Premium színek",
+  "premiumEmojisFeature": "Premium emojik",
+  "onlyUnusedStories": "Csak még nem használt történetek",
+  "onlyUnusedStoriesHint": "Vedd ki a pipát, hogy régebbi történetekből is merítsen (ismétlés nélkül)",
+  "invalidEmailError": "Kérjük, adj meg egy érvényes e-mail címet."
 }

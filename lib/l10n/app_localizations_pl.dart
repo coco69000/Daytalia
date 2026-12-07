@@ -2213,4 +2213,95 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get inviteSmsMessage =>
       'Hej! Dołącz do mnie w Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia';
+
+  @override
+  String get appColorTitle => 'Kolor aplikacji';
+
+  @override
+  String get appColorSubtitle =>
+      'Niebieski i Fioletowy są darmowe. Pozostałe kolory są dostępne w wersji Premium.';
+
+  @override
+  String get appColorBlue => 'Niebieski';
+
+  @override
+  String get appColorViolet => 'Fioletowy';
+
+  @override
+  String get appColorEmerald => 'Szmaragdowy';
+
+  @override
+  String get appColorRose => 'Różowy';
+
+  @override
+  String get appColorTurquoise => 'Turkusowy';
+
+  @override
+  String get appColorIndigo => 'Indygo';
+
+  @override
+  String get appColorAmber => 'Bursztynowy';
+
+  @override
+  String get appColorCoral => 'Koralowy';
+
+  @override
+  String get appColorBurgundy => 'Bordowy';
+
+  @override
+  String get defaultTag => 'Domyślny';
+
+  @override
+  String get monthlyAiAnalysis => 'Miesięczna analiza AI';
+
+  @override
+  String get monthlyAiAnalysisPremium => 'Miesięczna analiza AI (Premium)';
+
+  @override
+  String get refreshAiAnalysis => 'Odśwież analizę AI';
+
+  @override
+  String get similarShortBtn => 'Podobne';
+
+  @override
+  String chaptersCount(Object count) {
+    return '$count rozdz.';
+  }
+
+  @override
+  String get continueLiveDay => 'Kontynuuj (na żywo)';
+
+  @override
+  String get dayAlreadyPublishedToday =>
+      'Dzień już dziś opublikowany (następny o 00:00)';
+
+  @override
+  String get liveDayInProgressHint => 'Dzień na żywo w toku (edycja do 00:00)';
+
+  @override
+  String get liveDayEndedMidnight =>
+      'Minęła północ, ten dzień na żywo został zakończony.';
+
+  @override
+  String get dayAlreadyPublishedComeBackMidnight =>
+      'Opublikowałeś już dzisiejszy dzień. Wróć o północy!';
+
+  @override
+  String get aiEnhancementInProgress => 'Ulepszanie AI w toku...';
+
+  @override
+  String get premiumColorsFeature => 'Kolory Premium';
+
+  @override
+  String get premiumEmojisFeature => 'Emoji Premium';
+
+  @override
+  String get onlyUnusedStories => 'Tylko nieużyte wpisy';
+
+  @override
+  String get onlyUnusedStoriesHint =>
+      'Odznacz, aby korzystać także ze starszych wpisów (bez powtarzania)';
+
+  @override
+  String get invalidEmailError => 'Wprowadź prawidłowy adres e-mail.';
 }

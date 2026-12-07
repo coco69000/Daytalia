@@ -2220,4 +2220,97 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String get inviteSmsMessage =>
       'Salut! Alătură-te mie pe Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia';
+
+  @override
+  String get appColorTitle => 'Culoarea aplicației';
+
+  @override
+  String get appColorSubtitle =>
+      'Albastru și Violet sunt gratuite. Celelalte culori sunt rezervate membrilor Premium.';
+
+  @override
+  String get appColorBlue => 'Albastru';
+
+  @override
+  String get appColorViolet => 'Violet';
+
+  @override
+  String get appColorEmerald => 'Smarald';
+
+  @override
+  String get appColorRose => 'Roz';
+
+  @override
+  String get appColorTurquoise => 'Turcoaz';
+
+  @override
+  String get appColorIndigo => 'Indigo';
+
+  @override
+  String get appColorAmber => 'Chihlimbar';
+
+  @override
+  String get appColorCoral => 'Coral';
+
+  @override
+  String get appColorBurgundy => 'Bordo';
+
+  @override
+  String get defaultTag => 'Implicit';
+
+  @override
+  String get monthlyAiAnalysis => 'Analiză AI lunară';
+
+  @override
+  String get monthlyAiAnalysisPremium => 'Analiză AI lunară (Premium)';
+
+  @override
+  String get refreshAiAnalysis => 'Actualizează analiza AI';
+
+  @override
+  String get similarShortBtn => 'Similare';
+
+  @override
+  String chaptersCount(Object count) {
+    return '$count capitol(e)';
+  }
+
+  @override
+  String get continueLiveDay => 'Continuă (live)';
+
+  @override
+  String get dayAlreadyPublishedToday =>
+      'Ziua a fost deja publicată azi (următoarea la 00:00)';
+
+  @override
+  String get liveDayInProgressHint =>
+      'Zi live în curs (editabilă până la 00:00)';
+
+  @override
+  String get liveDayEndedMidnight =>
+      'A trecut miezul nopții, această zi live s-a încheiat.';
+
+  @override
+  String get dayAlreadyPublishedComeBackMidnight =>
+      'Ai publicat deja ziua de azi. Revino la miezul nopții!';
+
+  @override
+  String get aiEnhancementInProgress => 'Îmbunătățire AI în curs...';
+
+  @override
+  String get premiumColorsFeature => 'Culori Premium';
+
+  @override
+  String get premiumEmojisFeature => 'Emoji Premium';
+
+  @override
+  String get onlyUnusedStories => 'Doar relatările nefolosite încă';
+
+  @override
+  String get onlyUnusedStoriesHint =>
+      'Debifează pentru a te inspira și din relatări mai vechi (fără repetare)';
+
+  @override
+  String get invalidEmailError =>
+      'Te rugăm să introduci o adresă de e-mail validă.';
 }

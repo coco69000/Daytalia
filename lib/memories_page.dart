@@ -503,7 +503,10 @@ class _MemoriesPageState extends State<MemoriesPage>
     if (!mounted) return;
 
     if (!_isVip) {
-      showVipPromotionPopup(context, 'Analyse IA du mois');
+      showVipPromotionPopup(
+        context,
+        AppLocalizations.of(context)?.monthlyAiAnalysis ?? 'Analyse IA du mois',
+      );
       return;
     }
 
@@ -536,7 +539,10 @@ class _MemoriesPageState extends State<MemoriesPage>
       await _loadVipStatus();
       if (!mounted) return;
       if (!_isVip) {
-        showVipPromotionPopup(context, 'Analyse IA du mois');
+        showVipPromotionPopup(
+          context,
+          AppLocalizations.of(context)?.monthlyAiAnalysis ?? 'Analyse IA du mois',
+        );
         return;
       }
     }
@@ -627,7 +633,9 @@ class _MemoriesPageState extends State<MemoriesPage>
         _updateAverageRatingDisplay();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Erreur lors de l\'analyse IA : $e'),
+            content: Text(
+              '${AppLocalizations.of(context)?.errorPrefix ?? "Erreur : "}$e',
+            ),
             backgroundColor: Colors.red,
           ),
         );
@@ -767,8 +775,8 @@ class _MemoriesPageState extends State<MemoriesPage>
                                     ),
                                     IconButton(
                                       tooltip: _isVip
-                                          ? 'Analyse IA du mois'
-                                          : 'Analyse IA du mois (Premium)',
+                                          ? (AppLocalizations.of(context)?.monthlyAiAnalysis ?? 'Analyse IA du mois')
+                                          : (AppLocalizations.of(context)?.monthlyAiAnalysisPremium ?? 'Analyse IA du mois (Premium)'),
                                       icon: Stack(
                                         clipBehavior: Clip.none,
                                         children: [
@@ -874,7 +882,7 @@ class _MemoriesPageState extends State<MemoriesPage>
                                             size: 18,
                                             color: Theme.of(context).colorScheme.primary,
                                           ),
-                                          tooltip: 'Actualiser l\'analyse IA',
+                                          tooltip: AppLocalizations.of(context)?.refreshAiAnalysis ?? 'Actualiser l\'analyse IA',
                                           padding: EdgeInsets.zero,
                                           constraints: const BoxConstraints(
                                             minWidth: 32,
@@ -1522,7 +1530,7 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
                       actions: [
                         TextButton(
                           onPressed: () => Navigator.pop(ctx),
-                          child: const Text('Fermer'),
+                          child: Text(AppLocalizations.of(context)?.close ?? 'Fermer'),
                         ),
                       ],
                     ),

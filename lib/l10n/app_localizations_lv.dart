@@ -2203,4 +2203,96 @@ class AppLocalizationsLv extends AppLocalizations {
   @override
   String get inviteSmsMessage =>
       'Čau! Pievienojies man Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia';
+
+  @override
+  String get appColorTitle => 'Lietotnes krāsa';
+
+  @override
+  String get appColorSubtitle =>
+      'Zilā un Violetā ir bezmaksas. Pārējās krāsas ir pieejamas Premium lietotājiem.';
+
+  @override
+  String get appColorBlue => 'Zila';
+
+  @override
+  String get appColorViolet => 'Violeta';
+
+  @override
+  String get appColorEmerald => 'Smaragda';
+
+  @override
+  String get appColorRose => 'Rozā';
+
+  @override
+  String get appColorTurquoise => 'Tirkīza';
+
+  @override
+  String get appColorIndigo => 'Indigo';
+
+  @override
+  String get appColorAmber => 'Dzintara';
+
+  @override
+  String get appColorCoral => 'Koraļļu';
+
+  @override
+  String get appColorBurgundy => 'Bordo';
+
+  @override
+  String get defaultTag => 'Noklus.';
+
+  @override
+  String get monthlyAiAnalysis => 'Mēneša MI analīze';
+
+  @override
+  String get monthlyAiAnalysisPremium => 'Mēneša MI analīze (Premium)';
+
+  @override
+  String get refreshAiAnalysis => 'Atjaunot MI analīzi';
+
+  @override
+  String get similarShortBtn => 'Līdzīgas';
+
+  @override
+  String chaptersCount(Object count) {
+    return '$count nodaļa(s)';
+  }
+
+  @override
+  String get continueLiveDay => 'Turpināt (tiešraidē)';
+
+  @override
+  String get dayAlreadyPublishedToday =>
+      'Diena šodien jau publicēta (nākamā 00:00)';
+
+  @override
+  String get liveDayInProgressHint =>
+      'Tiešraides diena turpinās (rediģējama līdz 00:00)';
+
+  @override
+  String get liveDayEndedMidnight =>
+      'Pusnakts ir pagājusi, šī tiešraides diena ir beigusies.';
+
+  @override
+  String get dayAlreadyPublishedComeBackMidnight =>
+      'Tu jau publicēji savu dienu šodien. Atgriezies pusnaktī!';
+
+  @override
+  String get aiEnhancementInProgress => 'Notiek MI uzlabošana...';
+
+  @override
+  String get premiumColorsFeature => 'Premium krāsas';
+
+  @override
+  String get premiumEmojisFeature => 'Premium emocijzīmes';
+
+  @override
+  String get onlyUnusedStories => 'Tikai vēl neizmantoti stāsti';
+
+  @override
+  String get onlyUnusedStoriesHint =>
+      'Noņemiet atzīmi, lai iedvesmotos arī no vecākiem stāstiem';
+
+  @override
+  String get invalidEmailError => 'Lūdzu, ievadiet derīgu e-pasta adresi.';
 }

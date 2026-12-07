@@ -347,7 +347,10 @@ class _JourneePageState extends State<JourneePage> {
             return GestureDetector(
               onTap: () {
                 if (isPremium && !_isVip) {
-                  showVipPromotionPopup(context, 'Couleurs Premium');
+                  showVipPromotionPopup(
+                    context,
+                    AppLocalizations.of(context)?.premiumColorsFeature ?? 'Couleurs Premium',
+                  );
                 } else {
                   setState(() => _selectedCardColor = key);
                   Navigator.pop(context);
@@ -440,7 +443,10 @@ class _JourneePageState extends State<JourneePage> {
                 return GestureDetector(
                   onTap: () {
                     if (isVipEmoji && !_isVip) {
-                      showVipPromotionPopup(context, 'Emojis Premium');
+                      showVipPromotionPopup(
+                        context,
+                        AppLocalizations.of(context)?.premiumEmojisFeature ?? 'Emojis Premium',
+                      );
                     } else {
                       setState(() => _selectedEmoji = isSelected ? null : emoji);
                       Navigator.pop(context);
@@ -1885,9 +1891,13 @@ Texte à analyser : $texte''',
       margin: const EdgeInsets.symmetric(vertical: 8),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: isDarkMode ? const Color(0xFF1E2638) : Colors.indigo.shade50,
+        color: isDarkMode
+            ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.15)
+            : Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.indigo.withOpacity(0.4)),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.4),
+        ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.15),
@@ -1899,10 +1909,13 @@ Texte à analyser : $texte''',
       child: Row(
         children: [
           if (_isVipProcessing)
-            const SizedBox(
+            SizedBox(
               width: 24,
               height: 24,
-              child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.indigo),
+              child: CircularProgressIndicator(
+                strokeWidth: 2.5,
+                color: Theme.of(context).colorScheme.primary,
+              ),
             )
           else
             const Icon(Icons.mic, color: Colors.redAccent, size: 24),
@@ -1910,13 +1923,14 @@ Texte à analyser : $texte''',
           Expanded(
             child: Text(
               _isVipProcessing
-                  ? "Amélioration IA en cours..."
+                  ? (AppLocalizations.of(context)?.aiEnhancementInProgress ??
+                      "Amélioration IA en cours...")
                   : (AppLocalizations.of(context)?.dictationInProgress ??
                       "Dictée en cours... Vous pouvez relire votre texte."),
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
-                color: isDarkMode ? Colors.white : Colors.indigo.shade900,
+                color: isDarkMode ? Colors.white : Theme.of(context).colorScheme.primary,
               ),
             ),
           ),
@@ -1926,7 +1940,7 @@ Texte à analyser : $texte''',
                 _toggleListening();
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.indigo,
+                backgroundColor: Theme.of(context).colorScheme.primary,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -2145,7 +2159,9 @@ Texte à analyser : $texte''',
             ),
             const Spacer(),
             Text(
-              _estPublic ? 'Public' : 'Privé',
+              _estPublic
+                  ? (AppLocalizations.of(context)?.publicLabel ?? 'Public')
+                  : (AppLocalizations.of(context)?.privateLabel ?? 'Privé'),
               style: TextStyle(color: isDarkMode ? Colors.white : Colors.black),
             ),
             Switch(

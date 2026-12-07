@@ -679,5 +679,40 @@
   "ratingVeryGood": "Много добре",
   "monthlyAverageMsg": "Средно за {month}: {average}/100 - {qualification}",
   "noRatingForMonth": "Няма оценка за {month}.",
-  "inviteSmsMessage": "Здравей! Присъедини се към мен в Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia"
+  "inviteSmsMessage": "Здравей! Присъедини се към мен в Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia",
+  "appColorTitle": "Цвят на приложението",
+  "appColorSubtitle": "Синьо и Виолетово са безплатни. Останалите цветове са за Premium членове.",
+  "appColorBlue": "Синьо",
+  "appColorViolet": "Виолетово",
+  "appColorEmerald": "Изумруд",
+  "appColorRose": "Розово",
+  "appColorTurquoise": "Тюркоаз",
+  "appColorIndigo": "Индиго",
+  "appColorAmber": "Кехлибар",
+  "appColorCoral": "Корал",
+  "appColorBurgundy": "Бордо",
+  "defaultTag": "По подр.",
+  "monthlyAiAnalysis": "Месечен ИИ анализ",
+  "monthlyAiAnalysisPremium": "Месечен ИИ анализ (Premium)",
+  "refreshAiAnalysis": "Обнови ИИ анализа",
+  "similarShortBtn": "Подобни",
+  "chaptersCount": "{count} глава(и)",
+  "@chaptersCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "continueLiveDay": "Продължи (на живо)",
+  "dayAlreadyPublishedToday": "Денят вече е публикуван днес (следващият в 00:00)",
+  "liveDayInProgressHint": "Ден на живо в ход (редакция до 00:00)",
+  "liveDayEndedMidnight": "Полунощ отмина, този ден на живо приключи.",
+  "dayAlreadyPublishedComeBackMidnight": "Вече публикувахте днешния си ден. Върнете се в полунощ!",
+  "aiEnhancementInProgress": "ИИ подобряване в ход...",
+  "premiumColorsFeature": "Premium цветове",
+  "premiumEmojisFeature": "Premium емоджита",
+  "onlyUnusedStories": "Само неизползвани истории",
+  "onlyUnusedStoriesHint": "Махнете отметката, за да включите и по-стари истории (без повторение)",
+  "invalidEmailError": "Моля, въведете валиден имейл адрес."
 }

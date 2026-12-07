@@ -2206,4 +2206,97 @@ class AppLocalizationsIs extends AppLocalizations {
   @override
   String get inviteSmsMessage =>
       'Hæ! Vertu með mér á Daytalia: https://play.google.com/store/apps/details?id=com.parrel.daytalia';
+
+  @override
+  String get appColorTitle => 'Litur forrits';
+
+  @override
+  String get appColorSubtitle =>
+      'Blár og Fjólublár eru ókeypis. Aðrir litir eru fyrir Premium meðlimi.';
+
+  @override
+  String get appColorBlue => 'Blár';
+
+  @override
+  String get appColorViolet => 'Fjólublár';
+
+  @override
+  String get appColorEmerald => 'Smaragður';
+
+  @override
+  String get appColorRose => 'Bleikur';
+
+  @override
+  String get appColorTurquoise => 'Túrkís';
+
+  @override
+  String get appColorIndigo => 'Indígó';
+
+  @override
+  String get appColorAmber => 'Raf';
+
+  @override
+  String get appColorCoral => 'Kórall';
+
+  @override
+  String get appColorBurgundy => 'Vínrauður';
+
+  @override
+  String get defaultTag => 'Sjálfgefið';
+
+  @override
+  String get monthlyAiAnalysis => 'Mánaðarleg gervigreindargreining';
+
+  @override
+  String get monthlyAiAnalysisPremium =>
+      'Mánaðarleg gervigreindargreining (Premium)';
+
+  @override
+  String get refreshAiAnalysis => 'Uppfæra AI-greiningu';
+
+  @override
+  String get similarShortBtn => 'Svipað';
+
+  @override
+  String chaptersCount(Object count) {
+    return '$count kafli/kaflar';
+  }
+
+  @override
+  String get continueLiveDay => 'Halda áfram (í beinni)';
+
+  @override
+  String get dayAlreadyPublishedToday =>
+      'Dagur þegar birtur í dag (næsti á miðnætti)';
+
+  @override
+  String get liveDayInProgressHint =>
+      'Dagur í beinni í gangi (breytanlegt til miðnættis)';
+
+  @override
+  String get liveDayEndedMidnight =>
+      'Miðnætti er liðið, þessum degi í beinni er lokið.';
+
+  @override
+  String get dayAlreadyPublishedComeBackMidnight =>
+      'Þú hefur þegar birt daginn þinn í dag. Komdu aftur á miðnætti!';
+
+  @override
+  String get aiEnhancementInProgress => 'Gervigreindarbæting í gangi...';
+
+  @override
+  String get premiumColorsFeature => 'Premium litir';
+
+  @override
+  String get premiumEmojisFeature => 'Premium tjákn';
+
+  @override
+  String get onlyUnusedStories => 'Aðeins ónotaðar sögur';
+
+  @override
+  String get onlyUnusedStoriesHint =>
+      'Taktu hakið af til að sækja einnig innblástur í eldri sögur';
+
+  @override
+  String get invalidEmailError => 'Vinsamlegast sláðu inn gilt netfang.';
 }

@@ -283,7 +283,7 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: primaryColor, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Fermer'),
+            child: Text(l10n?.close ?? 'Fermer'),
           ),
         ],
       ),

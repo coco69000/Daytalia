@@ -1874,6 +1874,12 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
 
   Widget _buildSubHeader(bool isDark) {
     final secondary = isDark ? Colors.grey[400] : Colors.grey[700];
+    final primaryColor = Theme.of(context).colorScheme.primary;
+    final rawVisibilityLabel =
+        (AppLocalizations.of(context)?.visibilityLabel ?? 'Visibilité')
+            .replaceAll(':', '')
+            .trim();
+    final statusColor = _isAutobiographiePublic ? primaryColor : Colors.red.shade400;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
@@ -1883,24 +1889,50 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
           Row(
             children: [
               Text(
-                AppLocalizations.of(context)?.visibilityLabel ?? 'Visibilité : ',
+                rawVisibilityLabel,
                 style: TextStyle(fontWeight: FontWeight.w600, color: secondary),
               ),
-              Text(
-                _isAutobiographiePublic
-                    ? (AppLocalizations.of(context)?.publicPost ?? 'Public')
-                    : (AppLocalizations.of(context)?.privatePost ?? 'Privé'),
-                style: TextStyle(
-                  color: _isAutobiographiePublic ? Colors.green : Colors.red,
-                  fontWeight: FontWeight.bold,
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: statusColor.withValues(alpha: isDark ? 0.18 : 0.12),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: statusColor.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      _isAutobiographiePublic
+                          ? Icons.public_rounded
+                          : Icons.lock_outline_rounded,
+                      size: 14,
+                      color: statusColor,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      _isAutobiographiePublic
+                          ? (AppLocalizations.of(context)?.publicPost ?? 'Public')
+                          : (AppLocalizations.of(context)?.privatePost ?? 'Privé'),
+                      style: TextStyle(
+                        color: statusColor,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 4),
               Switch(
                 value: _isAutobiographiePublic,
                 onChanged: _toggleVisibility,
-                activeColor: Colors.green,
-                inactiveThumbColor: Colors.red,
+                activeThumbColor: primaryColor,
+                activeTrackColor: primaryColor.withValues(alpha: 0.35),
+                inactiveThumbColor: Colors.red.shade400,
               ),
             ],
           ),

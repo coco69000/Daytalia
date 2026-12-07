@@ -648,7 +648,7 @@ Future<void> _processVipTextWithAI(String rawText) async {
                       icon: const Icon(Icons.perm_media_outlined),
                       onPressed: _pickMedia,
                       tooltip: AppLocalizations.of(context)?.tooltipAddPhotosVideos ?? 'Ajouter photos / vidéos',
-                      color: Colors.green,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                     IconButton(
                       onPressed: _toggleListening,

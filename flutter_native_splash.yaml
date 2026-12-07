@@ -2,8 +2,8 @@ flutter_native_splash:
   color: "#0F3B46"
   color_dark: "#0F3B46"
 
-  image: assets/images/logo1.png
-  image_dark: assets/images/logo1.png
+  image: assets/images/splash_logo.png
+  image_dark: assets/images/splash_logo.png
 
   branding: assets/images/brand.png
   branding_dark: assets/images/brand.png
@@ -15,7 +15,7 @@ flutter_native_splash:
     color_dark: "#0F3B46"
     icon_background_color: "#0F3B46"
     icon_background_color_dark: "#0F3B46"
-    image: assets/images/logo1.png 
+    image: assets/images/splash_logo.png
     branding: assets/images/brand.png
     branding_mode: bottom
     branding_bottom_padding: 65

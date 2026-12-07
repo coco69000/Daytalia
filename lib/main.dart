@@ -105,10 +105,11 @@ Future<void> main() async {
   // Initialisation de RevenueCat
   await initializeRevenueCat();
 
-  // 2. Charger les préférences de thème et langue IMMÉDIATEMENT
+  // 2. Charger les préférences de thème, couleur et langue IMMÉDIATEMENT
   await _loadInitialAppBrightness();
+  await _loadInitialAppColor();
   await _loadInitialAppLocale();
-  debugPrint('[BOOT] Initial brightness and locale loaded');
+  debugPrint('[BOOT] Initial brightness, color and locale loaded');
 
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
@@ -210,6 +211,18 @@ Future<void> _loadInitialAppBrightness() async {
     // Fallback sécurisé
     appBrightnessNotifier.value =
         WidgetsBinding.instance.platformDispatcher.platformBrightness;
+  }
+}
+
+Future<void> _loadInitialAppColor() async {
+  try {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final String savedColor = prefs.getString('appColor') ?? 'bleu';
+    appColorNotifier.value = savedColor;
+    debugPrint('[THEME] Applied app color: $savedColor');
+  } catch (e) {
+    debugPrint('[THEME] Erreur de chargement de la couleur initiale: $e');
+    appColorNotifier.value = 'bleu';
   }
 }
 
@@ -380,21 +393,26 @@ class MyApp extends StatelessWidget {
         return ValueListenableBuilder<Brightness>(
           valueListenable: appBrightnessNotifier,
           builder: (context, brightness, child) {
-            final isDarkMode = brightness == Brightness.dark;
-            return MaterialApp(
-              navigatorKey: rootNavigatorKey,
-              title: 'Daytalia',
-              locale: currentLocale,
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              supportedLocales: AppLocalizations.supportedLocales,
-              themeMode: isDarkMode ? ThemeMode.dark : ThemeMode.light,
-              theme: AppTheme.lightTheme,
-              darkTheme: AppTheme.darkTheme,
-              home: const AuthWrapper(),
-              debugShowCheckedModeBanner: false,
-              builder: (context, appChild) {
-                return ForceUpdateGate(
-                  child: appChild ?? const SizedBox.shrink(),
+            return ValueListenableBuilder<String>(
+              valueListenable: appColorNotifier,
+              builder: (context, appColor, _) {
+                final isDarkMode = brightness == Brightness.dark;
+                return MaterialApp(
+                  navigatorKey: rootNavigatorKey,
+                  title: 'Daytalia',
+                  locale: currentLocale,
+                  localizationsDelegates: AppLocalizations.localizationsDelegates,
+                  supportedLocales: AppLocalizations.supportedLocales,
+                  themeMode: isDarkMode ? ThemeMode.dark : ThemeMode.light,
+                  theme: AppTheme.buildLightTheme(appColor),
+                  darkTheme: AppTheme.buildDarkTheme(appColor),
+                  home: const AuthWrapper(),
+                  debugShowCheckedModeBanner: false,
+                  builder: (context, appChild) {
+                    return ForceUpdateGate(
+                      child: appChild ?? const SizedBox.shrink(),
+                    );
+                  },
                 );
               },
             );
@@ -1195,13 +1213,16 @@ class _HomeBarrePageState extends State<HomeBarrePage>
       ),
       builder: (BuildContext sheetContext) {
         final isDarkMode = appBrightnessNotifier.value == Brightness.dark;
+        final primaryColor = Theme.of(sheetContext).colorScheme.primary;
         final Color dialogBackgroundColor =
-            isDarkMode ? const Color(0xFF000000) : Colors.white;
+            isDarkMode ? Theme.of(sheetContext).scaffoldBackgroundColor : Colors.white;
         final Color textColor = isDarkMode ? Colors.white : Colors.black;
         final Color buttonBackgroundColor =
-            isDarkMode ? const Color(0xFF18181B) : Colors.blue.shade50;
-        final Color buttonIconColor = isDarkMode ? Colors.white : Colors.blue;
-        final Color buttonTextColor = isDarkMode ? Colors.white : Colors.blue;
+            isDarkMode
+                ? Theme.of(sheetContext).colorScheme.surface
+                : primaryColor.withValues(alpha: 0.1);
+        final Color buttonIconColor = isDarkMode ? primaryColor : primaryColor;
+        final Color buttonTextColor = isDarkMode ? Colors.white : primaryColor;
 
         return SafeArea(
           child: Container(
@@ -1261,7 +1282,7 @@ class _HomeBarrePageState extends State<HomeBarrePage>
                           'Journée en direct en cours (modifiable jusqu\'à 00h)',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.blue.shade400,
+                            color: primaryColor,
                           ),
                           textAlign: TextAlign.center,
                         ),
@@ -1469,13 +1490,14 @@ class _HomeBarrePageState extends State<HomeBarrePage>
       valueListenable: appBrightnessNotifier,
       builder: (context, brightness, child) {
         final isDarkMode = brightness == Brightness.dark;
+        final primaryColor = Theme.of(context).colorScheme.primary;
         final Color navbarBackgroundColor =
-            isDarkMode ? const Color(0xFF1E1E1E) : Colors.white;
-        final Color selectedItemColor = Colors.blue;
+            isDarkMode ? Theme.of(context).colorScheme.surface : Colors.white;
+        final Color selectedItemColor = primaryColor;
         final Color unselectedItemColor =
-            isDarkMode ? Colors.grey[600]! : Colors.grey;
+            isDarkMode ? Colors.grey[500]! : Colors.grey;
         final Color borderColor =
-            isDarkMode ? Colors.grey.shade700 : Colors.transparent;
+            isDarkMode ? primaryColor.withValues(alpha: 0.25) : Colors.transparent;
 
         return Scaffold(
           body: Stack(

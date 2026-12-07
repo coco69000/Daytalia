@@ -2114,8 +2114,8 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
                         _isCalmGridMode ? Icons.bubble_chart : Icons.grid_view_rounded,
                         color:
                             appBrightnessNotifier.value == Brightness.dark
-                                ? Colors.white
-                                : Colors.blue.shade700,
+                                ? Theme.of(context).colorScheme.primary
+                                : Theme.of(context).colorScheme.primary,
                       ),
                       tooltip: _isCalmGridMode
                           ? (AppLocalizations.of(context)?.floatingMode ?? 'Mode flottant')
@@ -2128,7 +2128,7 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
                         color:
                             appBrightnessNotifier.value == Brightness.dark
                                 ? Colors.white
-                                : Colors.blue.shade700,
+                                : Theme.of(context).colorScheme.primary,
                       ),
                       onPressed:
                           () => _showJourneeFilterDialog(journeeFilterNotifier),
@@ -2204,14 +2204,14 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
           children: [
             Icon(
               _isVip ? Icons.compare_arrows : Icons.lock,
-              color: _isVip ? Colors.blue.shade700 : Colors.grey.shade600,
+              color: _isVip ? Theme.of(context).colorScheme.primary : Colors.grey.shade600,
               size: 13,
             ),
             const SizedBox(width: 4),
             Text(
               'Similaires',
               style: TextStyle(
-                color: _isVip ? Colors.blue.shade700 : Colors.grey.shade600,
+                color: _isVip ? Theme.of(context).colorScheme.primary : Colors.grey.shade600,
                 fontWeight: FontWeight.bold,
                 fontSize: 11,
               ),
@@ -2225,7 +2225,9 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
   Widget _buildFloatingCards(BoxConstraints constraints) {
     if (_isCalmGridMode) {
       final isDark = Theme.of(context).brightness == Brightness.dark;
-      final cardBgColor = isDark ? const Color(0xFF18181B) : Colors.white;
+      final primaryColor = Theme.of(context).colorScheme.primary;
+      final cardBgColor =
+          isDark ? Theme.of(context).colorScheme.surface : Colors.white;
 
       return GridView.builder(
         // 54px en haut pour placer la grille juste en-dessous des boutons
@@ -2245,7 +2247,10 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
             color: cardBgColor, // Ignore la couleur personnalisée en mode calme
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
-              side: isDark ? BorderSide(color: Colors.grey.shade900) : BorderSide.none,
+              side: BorderSide(
+                color: primaryColor.withValues(alpha: isDark ? 0.28 : 0.16),
+                width: 1,
+              ),
             ),
             child: InkWell(
               borderRadius: BorderRadius.circular(16),
@@ -2351,7 +2356,9 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
                   ? Builder(
                       builder: (context) {
                         final isDark = Theme.of(context).brightness == Brightness.dark;
-                        final cardBgColor = isDark ? const Color(0xFF18181B) : Colors.white;
+                        final primaryColor = Theme.of(context).colorScheme.primary;
+                        final cardBgColor =
+                            isDark ? Theme.of(context).colorScheme.surface : Colors.white;
 
                         return GridView.builder(
                           padding: const EdgeInsets.fromLTRB(12, 54, 12, 12),
@@ -2371,7 +2378,12 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
                               color: cardBgColor,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(16),
-                                side: isDark ? BorderSide(color: Colors.grey.shade900) : BorderSide.none,
+                                side: BorderSide(
+                                  color: primaryColor.withValues(
+                                    alpha: isDark ? 0.28 : 0.16,
+                                  ),
+                                  width: 1,
+                                ),
                               ),
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(16),
@@ -2498,10 +2510,7 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
                   IconButton(
                     icon: Icon(
                       _isCalmGridMode ? Icons.bubble_chart : Icons.grid_view_rounded,
-                      color:
-                          appBrightnessNotifier.value == Brightness.dark
-                              ? Colors.white
-                              : Colors.blue.shade700,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                     tooltip: _isCalmGridMode
                         ? (AppLocalizations.of(context)?.floatingMode ?? 'Mode flottant')
@@ -2514,7 +2523,7 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
                       color:
                           appBrightnessNotifier.value == Brightness.dark
                               ? Colors.white
-                              : Colors.blue.shade700,
+                              : Theme.of(context).colorScheme.primary,
                     ),
                     onPressed:
                         () => _showSouvenirFilterDialog(souvenirFilterNotifier),
@@ -2576,7 +2585,9 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
                       '${AppLocalizations.of(context)?.ratingPrefix ?? "Note: "}${journee.note}',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        color: isDarkCalm ? Colors.blue.shade200 : Colors.blueGrey,
+                        color: _isCalmGridMode
+                            ? Theme.of(context).colorScheme.primary
+                            : (isDarkCalm ? Colors.blue.shade200 : Colors.blueGrey),
                         fontSize: 12,
                       ),
                     ),

@@ -30,6 +30,7 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
       builder: (ctx) => StatefulBuilder(
         builder: (modalContext, setModalState) {
           final isDark = Theme.of(modalContext).brightness == Brightness.dark;
+          final primaryColor = Theme.of(modalContext).colorScheme.primary;
           final l10n = AppLocalizations.of(modalContext);
 
           return Container(
@@ -40,7 +41,7 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
               bottom: MediaQuery.of(modalContext).viewInsets.bottom + 20,
             ),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+              color: isDark ? Theme.of(modalContext).colorScheme.surface : Colors.white,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             ),
             child: SingleChildScrollView(
@@ -61,7 +62,7 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
                   const SizedBox(height: 16),
                   Row(
                     children: [
-                      const Icon(Icons.hourglass_top_rounded, color: Colors.purple, size: 28),
+                      Icon(Icons.hourglass_top_rounded, color: primaryColor, size: 28),
                       const SizedBox(width: 10),
                       Text(
                         l10n?.timeCapsuleTitle ?? 'Sceller une Capsule',
@@ -90,11 +91,11 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
                     margin: EdgeInsets.zero,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     child: ListTile(
-                      leading: const Icon(Icons.lock_clock, color: Colors.purple),
+                      leading: Icon(Icons.lock_clock, color: primaryColor),
                       title: Text(l10n?.timeCapsuleOpeningDate ?? 'Date d\'ouverture'),
                       subtitle: Text(
                         DateFormat('dd MMMM yyyy').format(unlockDate),
-                        style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.purple),
+                        style: TextStyle(fontWeight: FontWeight.bold, color: primaryColor),
                       ),
                       trailing: const Icon(Icons.edit_calendar),
                       onTap: () async {
@@ -116,7 +117,7 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
                     height: 50,
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.purple,
+                        backgroundColor: primaryColor,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
@@ -163,7 +164,7 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
                                       l10n?.timeCapsuleSealedUntil(dateStr) ??
                                           'Capsule scellée jusqu\'au $dateStr !',
                                     ),
-                                    backgroundColor: Colors.purple,
+                                    backgroundColor: primaryColor,
                                   ),
                                 );
                               } catch (e) {
@@ -206,6 +207,7 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
 
     if (!mounted) return;
     final l10n = AppLocalizations.of(context);
+    final primaryColor = Theme.of(context).colorScheme.primary;
 
     showDialog(
       context: context,
@@ -213,7 +215,7 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
           children: [
-            const Icon(Icons.mark_email_read_outlined, color: Colors.purple, size: 28),
+            Icon(Icons.mark_email_read_outlined, color: primaryColor, size: 28),
             const SizedBox(width: 10),
             Expanded(child: Text(l10n?.timeCapsuleMessageFromPast ?? 'Message du passé')),
           ],
@@ -237,9 +239,9 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.purple.withValues(alpha: 0.08),
+                  color: primaryColor.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.purple.withValues(alpha: 0.2)),
+                  border: Border.all(color: primaryColor.withValues(alpha: 0.22)),
                 ),
                 child: Text(
                   content,
@@ -279,7 +281,7 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
             },
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.purple, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: primaryColor, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Fermer'),
           ),
@@ -291,6 +293,7 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primaryColor = Theme.of(context).colorScheme.primary;
     final l10n = AppLocalizations.of(context);
 
     if (_user == null) {
@@ -305,7 +308,7 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
         title: Text(l10n?.timeCapsuleTitle ?? 'Capsule Temporelle'),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: Colors.purple,
+        backgroundColor: primaryColor,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
         label: Text(l10n?.timeCapsuleSealBtn ?? 'Sceller une capsule'),
@@ -346,7 +349,7 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.hourglass_empty_rounded, size: 64, color: Colors.purple.withValues(alpha: 0.5)),
+                    Icon(Icons.hourglass_empty_rounded, size: 64, color: primaryColor.withValues(alpha: 0.55)),
                     const SizedBox(height: 16),
                     Text(
                       l10n?.timeCapsuleEmptyTitle ?? 'Aucune capsule temporelle',
@@ -357,11 +360,11 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
                       l10n?.timeCapsuleEmptyDesc ??
                           'Écrivez un message secret pour votre futur vous. Il restera verrouillé jusqu\'à la date que vous aurez choisie !',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                      style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600, fontSize: 13),
                     ),
                     const SizedBox(height: 20),
                     ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(backgroundColor: Colors.purple, foregroundColor: Colors.white),
+                      style: ElevatedButton.styleFrom(backgroundColor: primaryColor, foregroundColor: Colors.white),
                       icon: const Icon(Icons.lock_outline),
                       label: Text(l10n?.timeCapsuleSealFirstBtn ?? 'Sceller ma première capsule'),
                       onPressed: _showCreateCapsuleDialog,
@@ -391,8 +394,8 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                   side: BorderSide(
-                    color: isReady ? Colors.green.shade400 : Colors.purple.shade200,
-                    width: isReady ? 1.5 : 0.8,
+                    color: isReady ? Colors.green.shade400 : primaryColor.withValues(alpha: 0.35),
+                    width: isReady ? 1.5 : 0.9,
                   ),
                 ),
                 child: ListTile(
@@ -400,14 +403,14 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
                   leading: CircleAvatar(
                     backgroundColor: isReady
                         ? (isOpened ? Colors.grey.shade300 : Colors.green.shade100)
-                        : Colors.purple.shade50,
+                        : primaryColor.withValues(alpha: isDark ? 0.2 : 0.12),
                     child: Icon(
                       isReady
                           ? (isOpened ? Icons.drafts_outlined : Icons.mark_email_unread_rounded)
                           : Icons.lock_rounded,
                       color: isReady
                           ? (isOpened ? Colors.grey.shade700 : Colors.green.shade700)
-                          : Colors.purple,
+                          : primaryColor,
                     ),
                   ),
                   title: Text(

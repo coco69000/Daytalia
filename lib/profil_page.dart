@@ -2122,6 +2122,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final String initialThemeMode = prefs.getString('themeMode') ?? 'system';
 
     String currentThemeMode = prefs.getString('themeMode') ?? 'system';
+    String selectedAppColor = prefs.getString('appColor') ?? appColorNotifier.value;
     String selectedCardColor = prefs.getString('cardColor') ?? 'bleu';
     String selectedCardAnimation =
         prefs.getString('cardAnimation') ?? 'rebondissant';
@@ -2200,14 +2201,24 @@ class _ProfilePageState extends State<ProfilePage> {
             final isDialogDarkMode =
                 Theme.of(context).brightness == Brightness.dark;
             final textColor = isDialogDarkMode ? Colors.white : Colors.black;
+            final selectedAppColorOption = AppTheme.optionFor(selectedAppColor);
+            final activeAccentColor =
+                isDialogDarkMode
+                    ? selectedAppColorOption.darkPrimary
+                    : selectedAppColorOption.lightPrimary;
             final dialogBgColor =
-                isDialogDarkMode ? Colors.blueGrey.shade900 : Colors.white;
+                isDialogDarkMode
+                    ? selectedAppColorOption.darkCardBg
+                    : Colors.white;
 
             void updateSelection(String type, dynamic value) {
               setStateInDialog(() {
                 switch (type) {
                   case 'themeMode':
                     currentThemeMode = value;
+                    break;
+                  case 'appColor':
+                    selectedAppColor = value;
                     break;
                   case 'cardColor':
                     selectedCardColor = value;
@@ -2266,6 +2277,18 @@ class _ProfilePageState extends State<ProfilePage> {
                       currentThemeMode,
                       (v) => updateSelection('themeMode', v),
                       isDialogDarkMode,
+                      activeColor: activeAccentColor,
+                    ),
+                    const Divider(height: 24),
+
+                    _buildSectionTitle(
+                      'Couleur de l\'application',
+                      textColor,
+                    ),
+                    _buildAppColorSelection(
+                      selectedAppColor: selectedAppColor,
+                      onChanged: (v) => updateSelection('appColor', v),
+                      isDarkMode: isDialogDarkMode,
                     ),
                     const Divider(height: 24),
 
@@ -2292,7 +2315,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                       value: currentProfileCardBlur,
                       onChanged: (val) => updateSelection('profileBlur', val),
-                      activeColor: Colors.blue.shade700,
+                      activeColor: activeAccentColor,
                       secondary: Icon(
                         Icons.blur_on,
                         color:
@@ -2471,6 +2494,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     final bool shouldPromptRestart =
                         await _savePersonalizationPreferences(
                           themeMode: currentThemeMode,
+                          appColor: selectedAppColor,
                           cardColor: selectedCardColor,
                           cardAnimation: selectedCardAnimation,
                           journeeCardColor: selectedJourneeCardColor,
@@ -2486,7 +2510,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     if (mounted) Navigator.pop(dialogContext);
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.blue.shade700,
+                    backgroundColor: activeAccentColor,
                     foregroundColor: Colors.white,
                   ),
                   child: Text(
@@ -2666,8 +2690,10 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget _buildThemeModeSelection(
     String currentThemeMode,
     ValueChanged<String> onChanged,
-    bool isDarkMode,
-  ) {
+    bool isDarkMode, {
+    Color? activeColor,
+  }) {
+    final radioActiveColor = activeColor ?? Theme.of(context).colorScheme.primary;
     return Column(
       children: [
         RadioListTile<String>(
@@ -2678,7 +2704,7 @@ class _ProfilePageState extends State<ProfilePage> {
           value: 'light',
           groupValue: currentThemeMode,
           onChanged: (val) => onChanged(val!),
-          activeColor: Colors.blue,
+          activeColor: radioActiveColor,
         ),
         RadioListTile<String>(
           title: Text(
@@ -2688,7 +2714,7 @@ class _ProfilePageState extends State<ProfilePage> {
           value: 'dark',
           groupValue: currentThemeMode,
           onChanged: (val) => onChanged(val!),
-          activeColor: Colors.blue,
+          activeColor: radioActiveColor,
         ),
         RadioListTile<String>(
           title: Text(
@@ -2698,7 +2724,151 @@ class _ProfilePageState extends State<ProfilePage> {
           value: 'system',
           groupValue: currentThemeMode,
           onChanged: (val) => onChanged(val!),
-          activeColor: Colors.blue,
+          activeColor: radioActiveColor,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAppColorSelection({
+    required String selectedAppColor,
+    required ValueChanged<String> onChanged,
+    required bool isDarkMode,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Bleu et Violet sont gratuits. Les autres couleurs sont réservées aux membres Premium.',
+          style: TextStyle(
+            fontSize: 12,
+            color: isDarkMode ? Colors.grey[400] : Colors.grey[600],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 10,
+          runSpacing: 12,
+          children: AppTheme.colorOptions.map((option) {
+            final isSelected = selectedAppColor == option.key;
+            final isLocked = option.isPremium && !_isVip;
+            final swatchColor =
+                isDarkMode ? option.darkPrimary : option.lightPrimary;
+
+            return GestureDetector(
+              onTap: () {
+                if (isLocked) {
+                  _showVipPopupForCustomization();
+                } else {
+                  onChanged(option.key);
+                }
+              },
+              child: SizedBox(
+                width: 72,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                swatchColor,
+                                Color.lerp(swatchColor, Colors.black, 0.22)!,
+                              ],
+                            ),
+                            border: isSelected
+                                ? Border.all(
+                                    color: isDarkMode
+                                        ? Colors.white
+                                        : Colors.black87,
+                                    width: 3,
+                                  )
+                                : Border.all(
+                                    color: swatchColor.withValues(alpha: 0.3),
+                                    width: 1.5,
+                                  ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: swatchColor.withValues(
+                                  alpha: isSelected ? 0.45 : 0.2,
+                                ),
+                                blurRadius: isSelected ? 10 : 5,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: isSelected
+                              ? const Icon(
+                                  Icons.check_rounded,
+                                  color: Colors.white,
+                                  size: 24,
+                                )
+                              : isLocked
+                                  ? Container(
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: Colors.black.withValues(alpha: 0.35),
+                                      ),
+                                      child: const Icon(
+                                        Icons.lock_rounded,
+                                        color: Colors.amber,
+                                        size: 20,
+                                      ),
+                                    )
+                                  : null,
+                        ),
+                        if (option.isPremium)
+                          Positioned(
+                            right: 0,
+                            top: 0,
+                            child: Container(
+                              padding: const EdgeInsets.all(2),
+                              decoration: BoxDecoration(
+                                color: Colors.amber.shade700,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: isDarkMode
+                                      ? Colors.black
+                                      : Colors.white,
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.star_rounded,
+                                color: Colors.white,
+                                size: 10,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      option.key == 'bleu' ? '${option.label}\n(Défaut)' : option.label,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight:
+                            isSelected ? FontWeight.bold : FontWeight.w500,
+                        color: isDarkMode ? Colors.white : Colors.black87,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }).toList(),
         ),
       ],
     );
@@ -2746,7 +2916,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           border:
                               selectedValue == option.value
                                   ? Border.all(
-                                    color: Colors.blue.shade700,
+                                    color: Theme.of(context).colorScheme.primary,
                                     width: 3,
                                   )
                                   : null,
@@ -2940,6 +3110,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<bool> _savePersonalizationPreferences({
     required String themeMode,
+    required String appColor,
     required String cardColor,
     required String cardAnimation,
     required String journeeCardColor,
@@ -2955,6 +3126,7 @@ class _ProfilePageState extends State<ProfilePage> {
     try {
       SharedPreferences prefs = await SharedPreferences.getInstance();
       await prefs.setString('themeMode', themeMode);
+      await prefs.setString('appColor', appColor);
       await prefs.setString('journeeCardColor', journeeCardColor);
       await prefs.setString('journeeAnimation', journeeAnimation);
       await prefs.setString('cardColor', cardColor);
@@ -2975,6 +3147,7 @@ class _ProfilePageState extends State<ProfilePage> {
         await _firestore.collection('users').doc(_currentUser.uid).update({
           'personalizationPreferences': {
             'themeMode': themeMode,
+            'appColor': appColor,
             'cardColor': cardColor,
             'cardAnimation': cardAnimation,
             'journeeCardColor': journeeCardColor,
@@ -3003,6 +3176,7 @@ class _ProfilePageState extends State<ProfilePage> {
           appBrightnessNotifier.value =
               WidgetsBinding.instance.platformDispatcher.platformBrightness;
         }
+        appColorNotifier.value = appColor;
 
         setState(() {
           _appBrightness = appBrightnessNotifier.value;

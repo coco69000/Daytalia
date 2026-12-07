@@ -2107,7 +2107,7 @@ Texte à analyser : $texte''',
             IconButton(
               onPressed: _pickMedia,
               icon: const Icon(Icons.perm_media_outlined),
-              color: Colors.blue,
+              color: Theme.of(context).colorScheme.primary,
               tooltip: AppLocalizations.of(context)?.tooltipAddPhotosVideos ?? 'Ajouter photos / vidéos',
             ),
             IconButton(

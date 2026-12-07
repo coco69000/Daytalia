@@ -801,7 +801,7 @@ class AuthWrapper extends StatelessWidget {
     // Utiliser le thème déjà chargé pour l'écran de chargement
     final isDark = appBrightnessNotifier.value == Brightness.dark;
     final bgColor = isDark ? Colors.black : Colors.white;
-    final spinnerColor = isDark ? Colors.white : Colors.blue;
+    final spinnerColor = isDark ? Colors.white : Theme.of(context).colorScheme.primary;
 
     return StreamBuilder<User?>(
       stream: FirebaseAuth.instance.authStateChanges(),
@@ -1021,7 +1021,7 @@ class _AccountBlockedPageState extends State<AccountBlockedPage> {
                       width: double.infinity,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.blue.shade700,
+                          backgroundColor: Theme.of(context).colorScheme.primary,
                           foregroundColor: Colors.white,
                           minimumSize: const Size(double.infinity, 52),
                           shape: RoundedRectangleBorder(

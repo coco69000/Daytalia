@@ -1593,11 +1593,14 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
             ),
             title: Row(
               children: [
-                Icon(Icons.psychology, color: Colors.blue.shade700),
+                Icon(Icons.psychology, color: Theme.of(context).colorScheme.primary),
                 const SizedBox(width: 10),
                 Text(
                   loc?.aiAdvice ?? 'Conseils IA',
-                  style: const TextStyle(color: Colors.blue, fontSize: 18),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
+                    fontSize: 18,
+                  ),
                 ),
               ],
             ),
@@ -1610,11 +1613,14 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
                 itemBuilder: (context, index) {
                   return ListTile(
                     leading: CircleAvatar(
-                      backgroundColor: Colors.blue.shade100,
+                      backgroundColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
                       radius: 12,
                       child: Text(
                         '${index + 1}',
-                        style: const TextStyle(fontSize: 12),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
                       ),
                     ),
                     title: Text(
@@ -1815,7 +1821,7 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
               loc?.postJourneeFirst ??
                   'Postez votre journée d\'aujourd\'hui pour qu\'elle apparaisse dans le fil mondial.',
             ),
-            backgroundColor: Colors.blue,
+            backgroundColor: Theme.of(context).colorScheme.primary,
           ),
         );
       }
@@ -1843,7 +1849,8 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
         builder: (context, currentBrightness, child) {
           final isDarkMode = currentBrightness == Brightness.dark;
           final textColor = isDarkMode ? Colors.white : Colors.white;
-          final appBarColor = isDarkMode ? Colors.black : Colors.blue.shade700;
+          final appBarColor =
+              isDarkMode ? Colors.black : Theme.of(context).colorScheme.primary;
           final iconColor = isDarkMode ? Colors.white : Colors.white;
 
           return Scaffold(
@@ -2003,7 +2010,7 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
                 indicatorColor: iconColor,
                 labelColor: textColor,
                 unselectedLabelColor:
-                    isDarkMode ? Colors.grey : Colors.blue.shade200,
+                    isDarkMode ? Colors.grey : Colors.white.withValues(alpha: 0.72),
                 tabs: [
                   ValueListenableBuilder<String>(
                     valueListenable: _tabTitleNotifier,
@@ -2190,11 +2197,16 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
         decoration: BoxDecoration(
-          color: _isVip ? Colors.blue.shade100 : Colors.grey.shade300,
+          color: _isVip
+              ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.14)
+              : Colors.grey.shade300,
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: (_isVip ? Colors.blue : Colors.grey).withOpacity(0.2),
+              color: (_isVip
+                      ? Theme.of(context).colorScheme.primary
+                      : Colors.grey)
+                  .withValues(alpha: 0.2),
               blurRadius: 5,
             ),
           ],
@@ -2693,7 +2705,9 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
                     ),
                   ),
                   backgroundColor:
-                      _globalFilter == 'mon_pays' ? Colors.blue : null,
+                      _globalFilter == 'mon_pays'
+                          ? Theme.of(context).colorScheme.primary
+                          : null,
                   onPressed: () => _onGlobalFilterChanged('mon_pays'),
                   visualDensity: VisualDensity.compact,
                   padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -2711,7 +2725,9 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
                     ),
                   ),
                   backgroundColor:
-                      _globalFilter == 'tous_les_pays' ? Colors.blue : null,
+                      _globalFilter == 'tous_les_pays'
+                          ? Theme.of(context).colorScheme.primary
+                          : null,
                   onPressed: () => _onGlobalFilterChanged('tous_les_pays'),
                   visualDensity: VisualDensity.compact,
                   padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -2769,10 +2785,10 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.public,
                                 size: 40,
-                                color: Colors.blue,
+                                color: Theme.of(context).colorScheme.primary,
                               ),
                               const SizedBox(height: 12),
                               Text(
@@ -2792,7 +2808,7 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
                                 ),
                                 value: _shareInGlobalFeed,
                                 onChanged: _toggleGlobalSharing,
-                                activeColor: Colors.blue,
+                                activeColor: Theme.of(context).colorScheme.primary,
                                 secondary: const Icon(Icons.visibility),
                                 dense: true,
                               ),
@@ -2943,7 +2959,7 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
         return FilterChip(
           label: Text(label, style: TextStyle(fontSize: 12, color: isSelected ? Colors.white : null)),
           selected: isSelected,
-          selectedColor: Colors.blue.shade700,
+          selectedColor: Theme.of(context).colorScheme.primary,
           onSelected: (_) {
             notifier.value = key;
             Navigator.pop(context);
@@ -3451,7 +3467,7 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
                             children: [
                               Icon(
                                 Icons.verified_user_rounded,
-                                color: Colors.blue.shade600,
+                                color: Theme.of(context).colorScheme.primary,
                                 size: 20,
                               ),
                               const SizedBox(width: 8),
@@ -3658,7 +3674,7 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
                                   side: BorderSide(
                                     color:
                                         isTruthAdjustmentActive
-                                            ? Colors.blue
+                                            ? Theme.of(context).colorScheme.primary
                                             : Colors.grey.shade300,
                                     width: 2,
                                   ),
@@ -3667,7 +3683,7 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
                                   ),
                                   backgroundColor:
                                       isTruthAdjustmentActive
-                                          ? Colors.blue.withOpacity(0.1)
+                                          ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.1)
                                           : Colors.transparent,
                                 ),
                                 child: Text(
@@ -3677,7 +3693,7 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
                                   style: TextStyle(
                                     color:
                                         isTruthAdjustmentActive
-                                            ? Colors.blue
+                                            ? Theme.of(context).colorScheme.primary
                                             : Colors.grey.shade600,
                                     fontWeight: FontWeight.bold,
                                     fontSize: 13,
@@ -4248,12 +4264,12 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
                                               width: 80,
                                               height: 80,
                                               color: Colors.grey[200],
-                                              child: const Center(
+                                              child: Center(
                                                 child: CircularProgressIndicator(
                                                   valueColor:
                                                       AlwaysStoppedAnimation<
                                                         Color
-                                                      >(Colors.blue),
+                                                      >(Theme.of(context).colorScheme.primary),
                                                 ),
                                               ),
                                             );
@@ -4571,7 +4587,7 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
                                         style: TextStyle(
                                           fontSize: 16,
                                           fontWeight: FontWeight.bold,
-                                          color: Colors.blue.shade700,
+                                          color: Theme.of(context).colorScheme.primary,
                                         ),
                                       ),
                                     )
@@ -4599,9 +4615,9 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
                                           },
                                           child: Text(
                                             '@$username',
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 15,
-                                              color: Colors.blue,
+                                              color: Theme.of(context).colorScheme.primary,
                                               fontWeight: FontWeight.w600,
                                             ),
                                           ),
@@ -5062,11 +5078,11 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
           } else {
             print('Aucun élément trouvé dans le JSON');
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text(
+              SnackBar(
+                content: const Text(
                   'Aucun élément intéressant identifié dans le texte',
                 ),
-                backgroundColor: Colors.blue,
+                backgroundColor: Theme.of(context).colorScheme.primary,
               ),
             );
           }
@@ -5311,10 +5327,7 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
                                     tooltip: AppLocalizations.of(context)?.edit ?? 'Modifier',
                                     icon: Icon(
                                       Icons.edit_outlined,
-                                      color:
-                                          isDark
-                                              ? Colors.blue.shade300
-                                              : Colors.blue,
+                                      color: Theme.of(ctx).colorScheme.primary,
                                     ),
                                     onPressed: () {
                                       Navigator.of(ctx).pop();
@@ -5586,10 +5599,7 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
                                     tooltip: AppLocalizations.of(context)?.edit ?? 'Modifier',
                                     icon: Icon(
                                       Icons.edit_outlined,
-                                      color:
-                                          isDark
-                                              ? Colors.blue.shade300
-                                              : Colors.blue,
+                                      color: Theme.of(ctx).colorScheme.primary,
                                     ),
                                     onPressed: () {
                                       Navigator.of(ctx).pop();
@@ -6409,14 +6419,16 @@ Réponds STRICTEMENT avec du JSON valide sous ce format :
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.blue),
+                CircularProgressIndicator(
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    Theme.of(ctx).colorScheme.primary,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 Text(
                   AppLocalizations.of(context)?.searchingSimilarJournees ?? "Recherche de journées similaires...",
-                  style: const TextStyle(
-                    color: Colors.blue,
+                  style: TextStyle(
+                    color: Theme.of(ctx).colorScheme.primary,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -6473,7 +6485,7 @@ Réponds STRICTEMENT avec du JSON valide sous ce format :
           content: Text(
             AppLocalizations.of(context)?.noSimilarJourneesFound ?? 'Aucune journée similaire trouvée (basé sur les mots-clés et l\'IA).',
           ),
-          backgroundColor: Colors.blue,
+          backgroundColor: Theme.of(context).colorScheme.primary,
         ),
       );
       return;
@@ -6497,7 +6509,10 @@ Réponds STRICTEMENT avec du JSON valide sous ce format :
         return AlertDialog(
           title: Text(
             AppLocalizations.of(context)?.yourSimilarJournees ?? 'Vos Journées Similaires',
-            style: TextStyle(color: Colors.blue, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.primary,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           content: SizedBox(
             width: double.maxFinite,
@@ -6627,7 +6642,7 @@ Réponds STRICTEMENT avec du JSON valide sous ce format :
               child: Text(
                 AppLocalizations.of(context)?.close ?? 'Fermer',
                 style: TextStyle(
-                  color: Colors.blue,
+                  color: Theme.of(context).colorScheme.primary,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -7413,7 +7428,7 @@ Réponds STRICTEMENT avec du JSON valide sous ce format :
                                                 ),
                                                 style: ElevatedButton.styleFrom(
                                                   backgroundColor:
-                                                      Colors.blueAccent,
+                                                      Theme.of(context).colorScheme.primary,
                                                 ),
                                                 onPressed: handleSearch,
                                               ),
@@ -7586,10 +7601,14 @@ class _CommentsSectionState extends State<CommentsSection> {
               vertical: 12.0,
             ),
             decoration: BoxDecoration(
-              color: isDark ? Colors.grey[850] : Colors.blue.shade50,
+              color: isDark
+                  ? Colors.grey[850]
+                  : Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
               border: Border(
                 bottom: BorderSide(
-                  color: isDark ? Colors.grey.shade700 : Colors.blue.shade100,
+                  color: isDark
+                      ? Colors.grey.shade700
+                      : Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
                 ),
               ),
             ),
@@ -7601,7 +7620,7 @@ class _CommentsSectionState extends State<CommentsSection> {
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.blue.shade300 : Colors.blue,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
                 ),
                 IconButton(
@@ -7672,18 +7691,15 @@ class _CommentsSectionState extends State<CommentsSection> {
                     final isMyComment = data['userId'] == currentUser?.uid;
                     return ListTile(
                       leading: CircleAvatar(
-                        backgroundColor:
-                            isDark
-                                ? Colors.blue.shade900
-                                : Colors.blue.shade100,
+                        backgroundColor: Theme.of(context)
+                            .colorScheme
+                            .primary
+                            .withValues(alpha: isDark ? 0.28 : 0.14),
                         child: Text(
                           ((data['username'] as String?) ?? 'A')[0]
                               .toUpperCase(),
                           style: TextStyle(
-                            color:
-                                isDark
-                                    ? Colors.blue.shade300
-                                    : Colors.blue.shade700,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                         ),
                       ),
@@ -7706,17 +7722,17 @@ class _CommentsSectionState extends State<CommentsSection> {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.blue.withValues(alpha: 0.15),
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .primary
+                                    .withValues(alpha: 0.15),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
                                 'Moi',
                                 style: TextStyle(
                                   fontSize: 10,
-                                  color:
-                                      isDark
-                                          ? Colors.blue.shade300
-                                          : Colors.blue,
+                                  color: Theme.of(context).colorScheme.primary,
                                 ),
                               ),
                             ),
@@ -7818,7 +7834,7 @@ class _CommentsSectionState extends State<CommentsSection> {
                       )
                       : IconButton(
                         icon: const Icon(Icons.send_rounded),
-                        color: Colors.blue,
+                        color: Theme.of(context).colorScheme.primary,
                         onPressed: _postComment,
                         tooltip: AppLocalizations.of(context)?.send ?? 'Envoyer',
                       ),

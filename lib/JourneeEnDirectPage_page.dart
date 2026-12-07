@@ -235,7 +235,7 @@ void _showColorPickerDialog() {
         child: Wrap(
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_library, color: Colors.blue),
+              leading: Icon(Icons.photo_library, color: Theme.of(ctx).colorScheme.primary),
               title: Text(AppLocalizations.of(context)?.addPhotosOption ?? 'Ajouter des photos'),
               onTap: () async {
                 Navigator.pop(ctx);
@@ -670,7 +670,7 @@ Future<void> _processVipTextWithAI(String rawText) async {
                                 'rose': Colors.pink,
                                 'blanc': Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.grey.shade600,
                               }[_selectedCardColor] ??
-                              Colors.blueAccent)
+                              Theme.of(context).colorScheme.primary)
                           : (Theme.of(context).brightness == Brightness.dark ? Colors.white70 : Colors.grey.shade700),
                       tooltip: AppLocalizations.of(context)?.tooltipPostColor ?? 'Couleur de la publication',
                     ),
@@ -682,7 +682,7 @@ Future<void> _processVipTextWithAI(String rawText) async {
                     Switch(
                       value: _estPublic,
                       onChanged: _togglePublicState,
-                      activeColor: Colors.blue,
+                      activeThumbColor: Theme.of(context).colorScheme.primary,
                     ),
                   ],
                 ),
@@ -719,7 +719,7 @@ Future<void> _processVipTextWithAI(String rawText) async {
               onPressed: _isLoading ? null : _enregistrerJournee,
               style: ElevatedButton.styleFrom(
                 minimumSize: const Size(double.infinity, 48),
-                backgroundColor: Colors.blue.shade700,
+                backgroundColor: Theme.of(context).colorScheme.primary,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),

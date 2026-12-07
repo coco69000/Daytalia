@@ -710,9 +710,12 @@ class _InscriptionPageState extends State<InscriptionPage> {
             children: [
               Text(message, style: const TextStyle(fontSize: 14, height: 1.4)),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 "Support : contact@daytalia.com",
-                style: TextStyle(fontWeight: FontWeight.bold, color: Colors.blue),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Theme.of(ctx).colorScheme.primary,
+                ),
               ),
             ],
           ),
@@ -1425,16 +1428,22 @@ class _InscriptionPageState extends State<InscriptionPage> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: Colors.blue.withOpacity(0.08),
+                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.blue.withOpacity(0.3)),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.3),
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.mark_email_read_outlined, color: Colors.blue, size: 20),
+                        Icon(
+                          Icons.mark_email_read_outlined,
+                          color: Theme.of(context).colorScheme.primary,
+                          size: 20,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(

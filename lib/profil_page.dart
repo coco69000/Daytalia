@@ -610,10 +610,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                   tooltip: 'Modifier',
                                   icon: Icon(
                                     Icons.edit_outlined,
-                                    color:
-                                        isDark
-                                            ? Colors.blue.shade300
-                                            : Colors.blue,
+                                    color: Theme.of(ctx).colorScheme.primary,
                                   ),
                                   onPressed: () {
                                     Navigator.of(ctx).pop();
@@ -853,10 +850,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                   tooltip: 'Modifier',
                                   icon: Icon(
                                     Icons.edit_outlined,
-                                    color:
-                                        isDark
-                                            ? Colors.blue.shade300
-                                            : Colors.blue,
+                                    color: Theme.of(ctx).colorScheme.primary,
                                   ),
                                   onPressed: () {
                                     Navigator.of(ctx).pop();
@@ -1331,9 +1325,9 @@ class _ProfilePageState extends State<ProfilePage> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 if (isFriend)
-                                  const Icon(
+                                  Icon(
                                     CupertinoIcons.person_2_fill,
-                                    color: Colors.blue,
+                                    color: Theme.of(context).colorScheme.primary,
                                     size: 20,
                                   ),
                                 const SizedBox(width: 8),
@@ -1592,7 +1586,7 @@ class _ProfilePageState extends State<ProfilePage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: Colors.blue.shade700, size: 20),
+          Icon(icon, color: Theme.of(context).colorScheme.primary, size: 20),
           const SizedBox(width: 8),
           Expanded(child: Text(text)),
         ],
@@ -1636,7 +1630,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 child: Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: Colors.blue.shade700,
+                    color: Theme.of(context).colorScheme.primary,
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: isDarkMode ? Colors.black : Colors.white,
@@ -1729,7 +1723,7 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget _buildBioSection(bool isDarkMode) {
     final textColor = isDarkMode ? Colors.white70 : Colors.black87;
     final hintColor = isDarkMode ? Colors.grey.shade600 : Colors.grey;
-    final iconColor = isDarkMode ? Colors.blue.shade300 : Colors.blue.shade700;
+    final iconColor = Theme.of(context).colorScheme.primary;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0),
@@ -1751,12 +1745,14 @@ class _ProfilePageState extends State<ProfilePage> {
                           ),
                         ),
                         focusedBorder: UnderlineInputBorder(
-                          borderSide: BorderSide(color: Colors.blue.shade700),
+                          borderSide: BorderSide(
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
                         ),
                       ),
                       maxLength: 150,
                       style: TextStyle(color: textColor),
-                      cursorColor: Colors.blue.shade700,
+                      cursorColor: Theme.of(context).colorScheme.primary,
                     ),
                   ),
                   IconButton(
@@ -1909,7 +1905,7 @@ class _ProfilePageState extends State<ProfilePage> {
           child: Center(
             child: Icon(
               Icons.add_circle_outline,
-              color: isDarkMode ? Colors.blue.shade300 : Colors.blue.shade600,
+              color: Theme.of(context).colorScheme.primary,
               size: 50,
             ),
           ),
@@ -1961,11 +1957,14 @@ class _ProfilePageState extends State<ProfilePage> {
               errorBuilder: (context, error, stackTrace) {
                 return Container(
                   decoration: BoxDecoration(
-                    color: Colors.blue.shade100,
+                    color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(15),
                   ),
-                  child: const Center(
-                    child: Icon(Icons.broken_image, color: Colors.blue),
+                  child: Center(
+                    child: Icon(
+                      Icons.broken_image,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
                   ),
                 );
               },
@@ -2037,7 +2036,7 @@ class _ProfilePageState extends State<ProfilePage> {
         final dialogColor =
             isDarkMode ? Colors.blueGrey.shade900 : Colors.white;
         final textColor = isDarkMode ? Colors.white : Colors.black;
-        final activeColor = Colors.blue.shade700;
+        final activeColor = Theme.of(context).colorScheme.primary;
 
         return AlertDialog(
           backgroundColor: dialogColor,
@@ -2208,7 +2207,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     : selectedAppColorOption.lightPrimary;
             final dialogBgColor =
                 isDialogDarkMode
-                    ? selectedAppColorOption.darkCardBg
+                    ? AppTheme.neutralDarkCardBg
                     : Colors.white;
 
             void updateSelection(String type, dynamic value) {
@@ -2399,7 +2398,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                       value: forceGlobalJourneeColor,
                       onChanged: (val) => updateSelection('forceJournee', val),
-                      activeColor: Colors.blue.shade700,
+                      activeColor: activeAccentColor,
                     ),
                     SwitchListTile(
                       title: Text(
@@ -2422,7 +2421,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                       value: forceGlobalSouvenirColor,
                       onChanged: (val) => updateSelection('forceSouvenir', val),
-                      activeColor: Colors.blue.shade700,
+                      activeColor: activeAccentColor,
                     ),
 
                     _buildSectionTitle(
@@ -2560,8 +2559,8 @@ class _ProfilePageState extends State<ProfilePage> {
                 Widget buildToggle(String key, String label, IconData icon) {
                   return SwitchListTile(
                     title: Text(label, style: TextStyle(color: textColor)),
-                    secondary: Icon(icon, color: Colors.blue),
-                    activeColor: Colors.blue,
+                    secondary: Icon(icon, color: Theme.of(context).colorScheme.primary),
+                    activeColor: Theme.of(context).colorScheme.primary,
                     value: prefs[key] ?? true,
                     onChanged: (val) async {
                       setModalState(() => prefs[key] = val);
@@ -3062,7 +3061,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 decoration: BoxDecoration(
                   color:
                       isSelected
-                          ? Colors.blue.shade700
+                          ? Theme.of(context).colorScheme.primary
                           : (isDisabled
                               ? (isDarkMode
                                   ? Colors.grey.shade800
@@ -3821,7 +3820,7 @@ class _ProfilePageState extends State<ProfilePage> {
     required bool isDarkMode,
   }) {
     final textColor = isDarkMode ? Colors.white : Colors.black;
-    final iconColor = isDarkMode ? Colors.blue.shade300 : Colors.blue.shade700;
+    final iconColor = Theme.of(context).colorScheme.primary;
 
     return ListTile(
       leading: Icon(icon, color: iconColor),
@@ -3833,7 +3832,10 @@ class _ProfilePageState extends State<ProfilePage> {
           subtitle != null
               ? Text(
                 subtitle,
-                style: const TextStyle(color: Colors.blueAccent, fontSize: 12),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.primary,
+                  fontSize: 12,
+                ),
               )
               : null,
       trailing:
@@ -3872,7 +3874,7 @@ class _ProfilePageState extends State<ProfilePage> {
               child: Text(
                 AppLocalizations.of(context)?.close ?? 'Fermer',
                 style: TextStyle(
-                  color: isDarkMode ? Colors.blue.shade300 : Colors.blue,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
               ),
             ),
@@ -4056,10 +4058,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       style: TextStyle(color: textColor),
                       icon: Icon(
                         Icons.arrow_drop_down,
-                        color:
-                            isDarkMode
-                                ? Colors.blue.shade300
-                                : Colors.blue.shade700,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                       items:
                           kSupportedLanguages.entries
@@ -4756,9 +4755,9 @@ class _VipSubscriptionDialogState extends State<_VipSubscriptionDialog> {
                     onTap: () => LegalService.openTerms(context),
                     child: Text(
                       l10n?.termsCguEulaLabel ?? "Conditions (CGU/EULA)",
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
-                        color: Colors.blueAccent,
+                        color: Theme.of(context).colorScheme.primary,
                         decoration: TextDecoration.underline,
                       ),
                     ),
@@ -4772,9 +4771,9 @@ class _VipSubscriptionDialogState extends State<_VipSubscriptionDialog> {
                     child: Text(
                       AppLocalizations.of(context)?.privacyLabel ??
                           "Confidentialité",
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
-                        color: Colors.blueAccent,
+                        color: Theme.of(context).colorScheme.primary,
                         decoration: TextDecoration.underline,
                       ),
                     ),

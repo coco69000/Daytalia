@@ -452,7 +452,9 @@ class _JourneePageState extends State<JourneePage> {
                       Container(
                         padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: isSelected ? Colors.blue.withOpacity(0.2) : Colors.transparent,
+                          color: isSelected
+                              ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.2)
+                              : Colors.transparent,
                           shape: BoxShape.circle,
                         ),
                         child: Text(
@@ -512,7 +514,7 @@ class _JourneePageState extends State<JourneePage> {
         child: Wrap(
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_library, color: Colors.blue),
+              leading: Icon(Icons.photo_library, color: Theme.of(ctx).colorScheme.primary),
               title: Text(AppLocalizations.of(context)?.addPhotosOption ?? 'Ajouter des photos'),
               onTap: () async {
                 Navigator.pop(ctx);
@@ -1157,7 +1159,7 @@ RÉPONDS STRICTEMENT AU FORMAT JSON SUIVANT, SANS AUCUN TEXTE AUTOUR :
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(AppLocalizations.of(context)?.daySavedSuccess ?? 'Journée enregistrée !'),
-            backgroundColor: Colors.blue,
+            backgroundColor: Theme.of(context).colorScheme.primary,
           ),
         );
         if (Navigator.canPop(context)) {
@@ -2137,7 +2139,7 @@ Texte à analyser : $texte''',
                             'rose': Colors.pink,
                             'blanc': isDarkMode ? Colors.white : Colors.grey.shade600,
                           }[_selectedCardColor] ??
-                          Colors.blue)
+                          Theme.of(context).colorScheme.primary)
                       : (isDarkMode ? Colors.white70 : Colors.grey.shade700),
               tooltip: AppLocalizations.of(context)?.tooltipPostColor ?? 'Couleur de la publication',
             ),
@@ -2150,7 +2152,7 @@ Texte à analyser : $texte''',
               value: _estPublic,
               onChanged:
                   _togglePublicState,
-              activeColor: Colors.blue,
+              activeThumbColor: Theme.of(context).colorScheme.primary,
             ),
           ],
         ),
@@ -2191,7 +2193,9 @@ Texte à analyser : $texte''',
                       duration: const Duration(milliseconds: 200),
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: isSelected ? Colors.blue.withOpacity(0.2) : Colors.transparent,
+                        color: isSelected
+                            ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.2)
+                            : Colors.transparent,
                         shape: BoxShape.circle,
                       ),
                       child: Text(emoji, style: TextStyle(fontSize: isSelected ? 34 : 28)),
@@ -2245,11 +2249,11 @@ Texte à analyser : $texte''',
                       _note = null;
                     });
                   },
-                  activeColor: Colors.blue,
-                  inactiveColor: Colors.blue.withOpacity(0.3),
+                  activeColor: Theme.of(context).colorScheme.primary,
+                  inactiveColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.3),
                 ),
               ),
-              const Icon(Icons.sentiment_satisfied, color: Colors.blue),
+              Icon(Icons.sentiment_satisfied, color: Theme.of(context).colorScheme.primary),
             ],
           ),
           Row(
@@ -2401,7 +2405,7 @@ Texte à analyser : $texte''',
           onPressed: () => _analyserEtEnregistrer(true),
           style: ElevatedButton.styleFrom(
             padding: const EdgeInsets.symmetric(vertical: 16),
-            backgroundColor: Colors.blue.shade700,
+            backgroundColor: Theme.of(context).colorScheme.primary,
             foregroundColor: Colors.white,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
@@ -2414,7 +2418,9 @@ Texte à analyser : $texte''',
           onPressed: canSaveDirect ? _enregistrerJournee : null,
           style: ElevatedButton.styleFrom(
             padding: const EdgeInsets.symmetric(vertical: 16),
-            backgroundColor: canSaveDirect ? Colors.blue.shade700 : Colors.grey.shade400,
+            backgroundColor: canSaveDirect
+                ? Theme.of(context).colorScheme.primary
+                : Colors.grey.shade400,
             foregroundColor: Colors.white,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
@@ -2523,7 +2529,7 @@ Texte à analyser : $texte''',
                             ),
                           ),
                           value: tempFriendIds.contains(friendId),
-                          activeColor: Colors.blue,
+                          activeColor: Theme.of(context).colorScheme.primary,
                           onChanged: (bool? value) {
                             setDialogState(() {
                               if (value == true) {
@@ -2560,7 +2566,9 @@ Texte à analyser : $texte''',
                   onPressed: () => Navigator.of(context).pop(),
                 ),
                 ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: Colors.blue),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                  ),
                   child: Text(
                     AppLocalizations.of(context)?.confirmBtn ?? 'Confirmer',
                     style: const TextStyle(color: Colors.white),
@@ -2904,7 +2912,7 @@ Texte à analyser : $texte''',
                                 }
                               });
                             },
-                            activeColor: Colors.blue,
+                            activeColor: Theme.of(context).colorScheme.primary,
                             checkColor: Colors.white,
                           );
                         }).toList(),
@@ -2973,7 +2981,9 @@ Texte à analyser : $texte''',
 
                     Navigator.of(context).pop();
                   },
-                  style: ElevatedButton.styleFrom(backgroundColor: Colors.blue),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                  ),
                 ),
               ],
             );
@@ -3019,7 +3029,7 @@ Texte à analyser : $texte''',
                         final friend = _filteredFriends[index];
                         return ListTile(
                           leading: CircleAvatar(
-                            backgroundColor: Colors.blue,
+                            backgroundColor: Theme.of(context).colorScheme.primary,
                             child: Text(
                               (friend['username']?.substring(0, 1) ?? 'U')
                                   .toUpperCase(),

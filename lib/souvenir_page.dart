@@ -1449,7 +1449,7 @@ Texte à analyser : $texte''',
                         ),
                         style: ElevatedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 16),
-                          backgroundColor: Colors.blue.shade700,
+                          backgroundColor: Theme.of(context).colorScheme.primary,
                           foregroundColor: Colors.white,
                           textStyle: const TextStyle(
                             fontSize: 16,
@@ -1502,7 +1502,7 @@ Texte à analyser : $texte''',
                                     ? Colors.white
                                     : Colors.grey.shade600,
                           }[_selectedCardColor] ??
-                          Colors.blue)
+                          Theme.of(context).colorScheme.primary)
                       : (isDarkMode ? Colors.white70 : Colors.grey.shade700),
               tooltip:
                   AppLocalizations.of(context)?.tooltipPostColor ??
@@ -1518,7 +1518,7 @@ Texte à analyser : $texte''',
             Switch(
               value: _isPublic,
               onChanged: _togglePublicState, // <-- NOUVELLE FONCTION ICI
-              activeColor: Colors.blue,
+              activeThumbColor: Theme.of(context).colorScheme.primary,
             ),
           ],
         ),

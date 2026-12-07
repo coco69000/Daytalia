@@ -1774,9 +1774,9 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
                   },
                 ),
                 ListTile(
-                  leading: const Icon(
+                  leading: Icon(
                     Icons.description_rounded,
-                    color: Colors.blue,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
                   title: Text(
                     AppLocalizations.of(context)?.exportDocxOption ??
@@ -2115,7 +2115,7 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
     final pendingDiff = _pendingDiffs[num];
     final hasPending = pendingDiff != null;
 
-    final titleColor = isDark ? Colors.blue.shade300 : Colors.blue.shade700;
+    final titleColor = Theme.of(context).colorScheme.primary;
     final textColor = isDark ? Colors.grey[300] : Colors.grey[800];
 
     return Card(

@@ -6,12 +6,10 @@ import 'package:intl/intl.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'journee_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:visibility_detector/visibility_detector.dart';
 import 'journee_model.dart';
 import 'souvenir_model.dart';
 import 'souvenir_page.dart';
 import 'dart:ui'; // Ajout nécessaire pour le filtre de flou
-import 'ai_model_selector.dart';
 import 'theme_manager.dart'; // Ajoutez cette ligne si elle n'y est pas
 import 'services/ai_service.dart';
 import 'home_page.dart' show showVipPromotionPopup;
@@ -43,6 +41,8 @@ class _MemoriesPageState extends State<MemoriesPage>
   Set<DateTime> _datesWithMemories = {};
   String _averageRatingMessage = '';
   bool _isIAActive = false;
+  bool _isGeneratingAI = false;
+  bool _isVip = false;
   bool _isFirstLoad = true;
   bool _isLoading = false;
   Map<DateTime, String> _dayNotes = {};
@@ -55,11 +55,13 @@ class _MemoriesPageState extends State<MemoriesPage>
   // Controller for smooth scrolling
   final ScrollController _scrollController = ScrollController();
 
-  // Map to store average ratings for different months
-  Map<String, String> _monthlyAverageRatings = {};
+  // Map to store average ratings and local AI analyses for different months
+  final Map<String, String> _monthlyAverageRatings = {};
+  final Map<String, String> _monthlyAiAnalyses = {};
 
-  // List of months to display
+  // List of months to display + precomputed exact Y offsets for deterministic scroll tracking
   List<DateTime> _monthsToDisplay = [];
+  List<double> _monthStartOffsets = [];
 
   @override
   bool get wantKeepAlive => true;
@@ -68,19 +70,115 @@ class _MemoriesPageState extends State<MemoriesPage>
   void initState() {
     super.initState();
     _initializeMonthsList();
+    _scrollController.addListener(_onScroll);
     _loadThemePreferences();
+    _loadVipStatus();
     _initializeData();
+  }
+
+  double _heightForMonth(DateTime monthDate) {
+    final int daysInMonth = DateTime(monthDate.year, monthDate.month + 1, 0).day;
+    final int firstDayOfMonth = DateTime(monthDate.year, monthDate.month, 1).weekday;
+    final int firstDayAdjusted = (firstDayOfMonth == 1) ? 0 : firstDayOfMonth - 1;
+    final int totalDays = firstDayAdjusted + daysInMonth;
+    final int numberOfWeeks = (totalDays / 7).ceil();
+    // 16px vertical padding (8 top + 8 bottom) + 16px bottom SizedBox + 30px title (when not pinning)
+    final double overhead = widget.isPinningMode ? 32.0 : 62.0;
+    return overhead + (numberOfWeeks * 56.0);
   }
 
   void _initializeMonthsList() {
     DateTime now = DateTime.now();
+    _currentDisplayedMonth = DateTime(now.year, now.month, 1);
     _monthsToDisplay = List.generate(120, (index) {
       return DateTime(now.year, now.month - index, 1);
     });
+    _monthStartOffsets = [];
+    double cumulative = 0.0;
+    for (final month in _monthsToDisplay) {
+      _monthStartOffsets.add(cumulative);
+      cumulative += _heightForMonth(month);
+    }
+  }
+
+  void _onScroll() {
+    if (!mounted || widget.isPinningMode || !_scrollController.hasClients) return;
+    if (_monthsToDisplay.isEmpty || _monthStartOffsets.isEmpty) return;
+
+    final double offset = _scrollController.offset;
+    // Focus line slightly below the top of the list so the header updates naturally
+    final double targetY = offset <= 0 ? 0.0 : offset + 48.0;
+
+    int activeIndex = 0;
+    for (int i = 0; i < _monthStartOffsets.length; i++) {
+      if (_monthStartOffsets[i] <= targetY) {
+        activeIndex = i;
+      } else {
+        break;
+      }
+    }
+
+    final DateTime monthDate = _monthsToDisplay[activeIndex];
+    _onMonthVisibilityChanged(monthDate);
+  }
+
+  Future<void> _loadVipStatus() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .get();
+      final bool isVip = doc.data()?['isVip'] == true;
+      if (mounted) {
+        setState(() => _isVip = isVip);
+      }
+    } catch (e) {
+      debugPrint('[MEMORIES] Erreur chargement statut VIP: $e');
+    }
+  }
+
+  String _aiCacheKey(String userId, DateTime monthDate) {
+    return 'memories_ai_analysis_${userId}_${monthDate.year}-${monthDate.month}';
+  }
+
+  Future<String?> _loadLocalAiAnalysis(DateTime monthDate) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return null;
+    final monthKey = '${monthDate.year}-${monthDate.month}';
+    if (_monthlyAiAnalyses.containsKey(monthKey)) {
+      return _monthlyAiAnalyses[monthKey];
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString(_aiCacheKey(user.uid, monthDate));
+      if (saved != null && saved.trim().isNotEmpty) {
+        _monthlyAiAnalyses[monthKey] = saved;
+        return saved;
+      }
+    } catch (e) {
+      debugPrint('[MEMORIES] Erreur lecture cache IA local: $e');
+    }
+    return null;
+  }
+
+  Future<void> _saveLocalAiAnalysis(DateTime monthDate, String analysis) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    final monthKey = '${monthDate.year}-${monthDate.month}';
+    _monthlyAiAnalyses[monthKey] = analysis;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_aiCacheKey(user.uid, monthDate), analysis);
+    } catch (e) {
+      debugPrint('[MEMORIES] Erreur sauvegarde cache IA local: $e');
+    }
   }
 
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
   }
@@ -370,53 +468,123 @@ class _MemoriesPageState extends State<MemoriesPage>
       setState(() {
         _currentDisplayedMonth = monthDate;
       });
-      _updateAverageRatingForMonth(monthDate);
+      if (_isIAActive && _isVip) {
+        _loadLocalAiAnalysis(monthDate).then((cached) {
+          if (!mounted) return;
+          if (_currentDisplayedMonth.year != monthDate.year ||
+              _currentDisplayedMonth.month != monthDate.month) {
+            return;
+          }
+          if (cached != null && cached.isNotEmpty) {
+            setState(() {
+              _averageRatingMessage = cached;
+            });
+          } else {
+            setState(() {
+              _isIAActive = false;
+            });
+            _updateAverageRatingForMonth(monthDate);
+          }
+        });
+      } else {
+        if (_isIAActive) {
+          setState(() => _isIAActive = false);
+        }
+        _updateAverageRatingForMonth(monthDate);
+      }
     }
   }
 
-  Future<void> _analyzeMonthWithIA() async {
+  Future<void> _onAiButtonPressed() async {
+    // Vérifier le statut VIP en temps réel si besoin
+    if (!_isVip) {
+      await _loadVipStatus();
+    }
+    if (!mounted) return;
+
+    if (!_isVip) {
+      showVipPromotionPopup(context, 'Analyse IA du mois');
+      return;
+    }
+
+    if (_isIAActive) {
+      setState(() => _isIAActive = false);
+      _updateAverageRatingDisplay();
+      return;
+    }
+
+    final targetMonth = _currentDisplayedMonth;
+    final cached = await _loadLocalAiAnalysis(targetMonth);
+    if (!mounted) return;
+
+    if (cached != null && cached.isNotEmpty) {
+      setState(() {
+        _isIAActive = true;
+        _averageRatingMessage = cached;
+      });
+      return;
+    }
+
+    await _analyzeMonthWithIA(forceRefresh: false);
+  }
+
+  Future<void> _analyzeMonthWithIA({bool forceRefresh = false}) async {
     User? currentUser = FirebaseAuth.instance.currentUser;
     if (currentUser == null) return;
 
-    setState(() => _isIAActive = true);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          AppLocalizations.of(context)?.aiAnalysisInProgress ??
-              'Analyse IA en cours...',
-          style: TextStyle(color: _textColor),
-        ),
-      ),
-    );
+    if (!_isVip) {
+      await _loadVipStatus();
+      if (!mounted) return;
+      if (!_isVip) {
+        showVipPromotionPopup(context, 'Analyse IA du mois');
+        return;
+      }
+    }
+
+    final DateTime targetMonth = _currentDisplayedMonth;
+
+    if (!forceRefresh) {
+      final cached = await _loadLocalAiAnalysis(targetMonth);
+      if (cached != null && cached.isNotEmpty && mounted) {
+        setState(() {
+          _isIAActive = true;
+          _averageRatingMessage = cached;
+        });
+        return;
+      }
+    }
+
+    if (_isGeneratingAI) return;
+    setState(() {
+      _isIAActive = true;
+      _isGeneratingAI = true;
+    });
 
     try {
-      final analysisRequest = await _prepareAnalysisRequest();
+      final analysisRequest = await _prepareAnalysisRequestForMonth(targetMonth);
       if (analysisRequest.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context)?.noDataToAnalyzeMonth ??
-                  'Aucune donnée à analyser pour ce mois.',
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                AppLocalizations.of(context)?.noDataToAnalyzeMonth ??
+                    'Aucune donnée à analyser pour ce mois.',
+              ),
             ),
-          ),
-        );
-        setState(() => _isIAActive = false);
+          );
+          setState(() {
+            _isIAActive = false;
+            _isGeneratingAI = false;
+          });
+          _updateAverageRatingDisplay();
+        }
         return;
       }
 
-      // Récupérer le statut VIP pour choisir le bon modèle
-      bool isVip = false;
-      try {
-        final userDoc =
-            await FirebaseFirestore.instance
-                .collection('users')
-                .doc(currentUser.uid)
-                .get();
-        isVip = userDoc.data()?['isVip'] ?? false;
-      } catch (e) {
-        print('Erreur lors de la récupération du statut VIP: $e');
-      }
-      final aiModel = await resolveAiModel(isVip: isVip);
+      final localeTag = mounted
+          ? Localizations.localeOf(context).toLanguageTag()
+          : 'fr';
+      final monthLabel = DateFormat('MMMM yyyy', localeTag).format(targetMonth);
 
       final analysis = await AiService.generateCompletion(
         maxTokens: 500,
@@ -424,25 +592,39 @@ class _MemoriesPageState extends State<MemoriesPage>
           {
             'role': 'system',
             'content':
-                'Tu es un psychologue bienveillant. Fais un résumé court et chaleureux.',
+                'Tu es un psychologue bienveillant. Fais un résumé court, structuré et chaleureux (3 à 5 phrases maximum).',
           },
           {
             'role': 'user',
             'content':
-                "Analyse les journées et souvenirs suivants pour le mois de ${DateFormat('MMMM yyyy', 'fr').format(_currentDisplayedMonth)}. Fournis un résumé des tendances émotionnelles et une perspective générale sur la qualité de vie du mois. Termine par une petite phrase encourageante. Voici les données:\n$analysisRequest",
+                "Analyse les journées et souvenirs suivants pour le mois de $monthLabel. Fournis un résumé des tendances émotionnelles et une perspective générale sur la qualité de vie du mois. Termine par une petite phrase encourageante. Voici les données:\n$analysisRequest",
           },
         ],
       );
 
+      final cleanAnalysis = analysis.trim();
+      await _saveLocalAiAnalysis(targetMonth, cleanAnalysis);
+
       if (mounted) {
+        final isStillSameMonth =
+            _currentDisplayedMonth.year == targetMonth.year &&
+            _currentDisplayedMonth.month == targetMonth.month;
         setState(() {
-          _averageRatingMessage = analysis;
+          _isGeneratingAI = false;
+          if (isStillSameMonth) {
+            _isIAActive = true;
+            _averageRatingMessage = cleanAnalysis;
+          }
         });
       }
     } catch (e) {
-      print('Erreur : $e');
+      debugPrint('[MEMORIES] Erreur analyse IA : $e');
       if (mounted) {
-        setState(() => _isIAActive = false);
+        setState(() {
+          _isIAActive = false;
+          _isGeneratingAI = false;
+        });
+        _updateAverageRatingDisplay();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Erreur lors de l\'analyse IA : $e'),
@@ -453,18 +635,18 @@ class _MemoriesPageState extends State<MemoriesPage>
     }
   }
 
-  Future<String> _prepareAnalysisRequest() async {
+  Future<String> _prepareAnalysisRequestForMonth(DateTime monthDate) async {
     User? currentUser = FirebaseAuth.instance.currentUser;
     if (currentUser == null) return '';
 
     final startOfMonth = DateTime(
-      _currentDisplayedMonth.year,
-      _currentDisplayedMonth.month,
+      monthDate.year,
+      monthDate.month,
       1,
     );
     final endOfMonth = DateTime(
-      _currentDisplayedMonth.year,
-      _currentDisplayedMonth.month + 1,
+      monthDate.year,
+      monthDate.month + 1,
       0,
       23,
       59,
@@ -584,35 +766,134 @@ class _MemoriesPageState extends State<MemoriesPage>
                                       ),
                                     ),
                                     IconButton(
-                                      icon: Icon(
-                                        _isIAActive
-                                            ? Icons.analytics
-                                            : Icons.analytics_outlined,
-                                        color:
+                                      tooltip: _isVip
+                                          ? 'Analyse IA du mois'
+                                          : 'Analyse IA du mois (Premium)',
+                                      icon: Stack(
+                                        clipBehavior: Clip.none,
+                                        children: [
+                                          Icon(
                                             _isIAActive
-                                                ? Colors.blue
+                                                ? Icons.analytics
+                                                : Icons.analytics_outlined,
+                                            color: _isIAActive
+                                                ? Theme.of(context).colorScheme.primary
                                                 : textColor,
+                                          ),
+                                          if (!_isVip)
+                                            Positioned(
+                                              right: -4,
+                                              top: -4,
+                                              child: Container(
+                                                padding: const EdgeInsets.all(2),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.amber.shade700,
+                                                  shape: BoxShape.circle,
+                                                ),
+                                                child: const Icon(
+                                                  Icons.lock_rounded,
+                                                  size: 9,
+                                                  color: Colors.white,
+                                                ),
+                                              ),
+                                            ),
+                                        ],
                                       ),
-                                      onPressed: () {
-                                        setState(() {
-                                          _isIAActive = !_isIAActive;
-                                          if (_isIAActive) {
-                                            _analyzeMonthWithIA();
-                                          } else {
-                                            _updateAverageRatingDisplay();
-                                          }
-                                        });
-                                      },
+                                      onPressed: _onAiButtonPressed,
                                     ),
                                   ],
                                 ),
-                                if (_averageRatingMessage.isNotEmpty)
+                                if (_isGeneratingAI)
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 20,
+                                      vertical: 8,
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        SizedBox(
+                                          width: 16,
+                                          height: 16,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: Theme.of(context).colorScheme.primary,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Text(
+                                          AppLocalizations.of(context)?.aiAnalysisInProgress ??
+                                              'Analyse IA en cours...',
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            color: textColor,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                else if (_isIAActive && _averageRatingMessage.isNotEmpty)
+                                  Container(
+                                    margin: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 6,
+                                    ),
+                                    padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+                                    constraints: const BoxConstraints(maxHeight: 150),
+                                    decoration: BoxDecoration(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary
+                                          .withValues(alpha: isDark ? 0.14 : 0.08),
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .primary
+                                            .withValues(alpha: 0.3),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Expanded(
+                                          child: SingleChildScrollView(
+                                            child: Text(
+                                              _averageRatingMessage,
+                                              style: TextStyle(
+                                                fontSize: 13.5,
+                                                height: 1.4,
+                                                color: textColor,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        IconButton(
+                                          icon: Icon(
+                                            Icons.refresh_rounded,
+                                            size: 18,
+                                            color: Theme.of(context).colorScheme.primary,
+                                          ),
+                                          tooltip: 'Actualiser l\'analyse IA',
+                                          padding: EdgeInsets.zero,
+                                          constraints: const BoxConstraints(
+                                            minWidth: 32,
+                                            minHeight: 32,
+                                          ),
+                                          onPressed: () => _analyzeMonthWithIA(
+                                            forceRefresh: true,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                else if (_averageRatingMessage.isNotEmpty)
                                   Padding(
                                     padding: const EdgeInsets.all(8.0),
                                     child: Text(
                                       _averageRatingMessage,
                                       style: TextStyle(
-                                        fontSize: 16,
+                                        fontSize: 15,
                                         color: textColor,
                                       ),
                                       textAlign: TextAlign.center,
@@ -771,9 +1052,7 @@ class _MemoriesPageState extends State<MemoriesPage>
                       decoration: BoxDecoration(
                         color:
                             hasMemories
-                                ? (isDark
-                                    ? Colors.blue.shade700
-                                    : const Color.fromARGB(255, 0, 195, 255))
+                                ? Theme.of(context).colorScheme.primary
                                 : (isToday
                                     ? (isDark
                                         ? Colors.grey.shade700
@@ -785,10 +1064,7 @@ class _MemoriesPageState extends State<MemoriesPage>
                         border:
                             isToday && !hasMemories
                                 ? Border.all(
-                                  color:
-                                      isDark
-                                          ? Colors.grey.shade400
-                                          : Colors.blue.shade700,
+                                  color: Theme.of(context).colorScheme.primary,
                                   width: 2,
                                 )
                                 : null,
@@ -855,35 +1131,30 @@ class _MemoriesPageState extends State<MemoriesPage>
       );
     }
 
-    return VisibilityDetector(
-      key: Key('month-${monthDate.year}-${monthDate.month}'),
-      onVisibilityChanged: (visibilityInfo) {
-        if (visibilityInfo.visibleFraction > 0.6 &&
-            mounted &&
-            !widget.isPinningMode) {
-          _onMonthVisibilityChanged(monthDate);
-        }
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8.0),
-        child: Column(
-          children: [
-            if (!widget.isPinningMode)
-              Text(
-                DateFormat(
-                  'MMMM yyyy',
-                  Localizations.localeOf(context).toLanguageTag(),
-                ).format(monthDate),
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: textColor,
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      child: Column(
+        children: [
+          if (!widget.isPinningMode)
+            SizedBox(
+              height: 30,
+              child: Center(
+                child: Text(
+                  DateFormat(
+                    'MMMM yyyy',
+                    Localizations.localeOf(context).toLanguageTag(),
+                  ).format(monthDate),
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: textColor,
+                  ),
                 ),
               ),
-            ...weekRows,
-            const SizedBox(height: 16),
-          ],
-        ),
+            ),
+          ...weekRows,
+          const SizedBox(height: 16),
+        ],
       ),
     );
   }
@@ -1265,7 +1536,10 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
               borderRadius: BorderRadius.circular(15),
               side:
                   widget.isPinningMode
-                      ? BorderSide(color: Colors.blue.shade300, width: 2)
+                      ? BorderSide(
+                        color: Theme.of(context).colorScheme.primary,
+                        width: 2,
+                      )
                       : BorderSide.none,
             ),
             child: Container(
@@ -1708,10 +1982,7 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
                                               style: TextStyle(
                                                 fontSize: 16,
                                                 fontWeight: FontWeight.bold,
-                                                color:
-                                                    isDark
-                                                        ? Colors.blue.shade300
-                                                        : Colors.blue,
+                                                color: Theme.of(context).colorScheme.primary,
                                               ),
                                             ),
                                             const SizedBox(height: 8),

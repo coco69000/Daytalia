@@ -1036,7 +1036,7 @@ class _AddFriendsPageState extends State<AddFriendsPage>
                 trailing: ElevatedButton(
                   onPressed: () => _inviteContact(contact),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.blue.shade700,
+                    backgroundColor: Theme.of(context).colorScheme.primary,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   ),

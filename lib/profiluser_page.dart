@@ -222,8 +222,10 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
           .where('date', isGreaterThanOrEqualTo: startOfToday)
           .where('date', isLessThan: endOfToday);
       if (isVisitingOther) {
-        todaysJourneeBaseQuery =
-            todaysJourneeBaseQuery.where('estPublic', isEqualTo: true);
+        todaysJourneeBaseQuery = todaysJourneeBaseQuery.where(
+          'estPublic',
+          isEqualTo: true,
+        );
       }
       final todaysJourneeQuery = await todaysJourneeBaseQuery.limit(1).get();
 
@@ -549,9 +551,10 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 if (isFriend)
-                                  const Icon(
+                                  Icon(
                                     CupertinoIcons.person_2_fill,
-                                    color: Colors.blue,
+                                    color:
+                                        Theme.of(context).colorScheme.primary,
                                     size: 20,
                                   ),
                                 const SizedBox(width: 8),

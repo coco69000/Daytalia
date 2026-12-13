@@ -379,7 +379,7 @@ class LegalService {
                   controller: scrollController,
                   padding: const EdgeInsets.all(20),
                   children: [
-                    _buildMetaBadge(isDark, 'Dernière mise à jour : Mai 2024'),
+                    _buildMetaBadge(isDark, 'Dernière mise à jour : Décembre 2026'),
                     const SizedBox(height: 16),
                     _buildParagraph(
                       'La présente Politique de Confidentialité décrit la manière dont Daytalia ("nous", "notre", "l\'Application") collecte, utilise, stocke et protège vos données personnelles lorsque vous utilisez notre application mobile et nos services, conformément au Règlement Général sur la Protection des Données (RGPD) et aux réglementations internationales relatives à la protection de la vie privée.',
@@ -548,7 +548,7 @@ class LegalService {
                   controller: scrollController,
                   padding: const EdgeInsets.all(20),
                   children: [
-                    _buildMetaBadge(isDark, 'En vigueur au : Mai 2024'),
+                    _buildMetaBadge(isDark, 'En vigueur au : Décembre 2026'),
                     const SizedBox(height: 16),
                     _buildParagraph(
                       'Bienvenue sur Daytalia. En téléchargeant, installant ou utilisant l\'application mobile Daytalia, vous acceptez sans réserve d\'être lié par les présentes Conditions Générales d\'Utilisation (ci-après le "Contrat"). Si vous n\'acceptez pas ces conditions, vous ne devez pas utiliser l\'application.',

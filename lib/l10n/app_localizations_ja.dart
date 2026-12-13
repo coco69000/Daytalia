@@ -2210,157 +2210,149 @@ class AppLocalizationsJa extends AppLocalizations {
   String get invalidEmailError => '有効なメールアドレスを入力してください。';
 
   @override
-  String get rateAppSettingsTitle => 'Noter Daytalia';
+  String get rateAppSettingsTitle => 'Daytaliaを評価する';
 
   @override
-  String get rateAppSettingsSubtitle => 'Soutenez-nous sur Google Play';
+  String get rateAppSettingsSubtitle => 'Google Playで応援してください';
 
   @override
-  String get shareAppSettingsTitle => 'Partager Daytalia';
+  String get shareAppSettingsTitle => 'Daytaliaをシェア';
 
   @override
-  String get shareAppSettingsSubtitle =>
-      'Invitez vos proches à découvrir l\'application';
+  String get shareAppSettingsSubtitle => '友達や家族にアプリを紹介する';
 
   @override
-  String get shareAppTitle => 'Partager Daytalia';
+  String get shareAppTitle => 'Daytaliaをシェア';
 
   @override
-  String get shareAppSubtitle =>
-      'Personnalisez votre message avant de l\'envoyer';
+  String get shareAppSubtitle => '送信前にメッセージをカスタマイズできます';
 
   @override
-  String get shareAppSubject => 'Découvre Daytalia';
+  String get shareAppSubject => 'Daytaliaをチェック';
 
   @override
   String get shareAppDefaultMessage =>
-      'Découvre Daytalia, mon journal de vie personnel avec souvenirs, capsules temporelles et autobiographie IA !';
+      '思い出、タイムカプセル、AI自伝をひとつにした個人日記アプリ「Daytalia」を使ってみて！';
 
   @override
-  String get shareAppAiMessage =>
-      'J\'utilise Daytalia pour garder mes souvenirs et transformer mes journées en autobiographie grâce à l\'IA. Essaie-la !';
+  String get shareAppAiMessage => 'Daytaliaで毎日の思い出を残して、AIで自伝を作っています。ぜひ試してみて！';
 
   @override
-  String get shareAppFriendsMessage =>
-      'Rejoins-moi sur Daytalia pour partager nos meilleurs moments et créer des capsules temporelles ensemble !';
+  String get shareAppFriendsMessage => 'Daytaliaでつながって、大切な思い出やタイムカプセルを一緒に楽しもう！';
 
   @override
-  String get sharePresetGeneral => 'Général';
+  String get sharePresetGeneral => '一般';
 
   @override
-  String get sharePresetAi => 'IA & Souvenirs';
+  String get sharePresetAi => 'AI＆思い出';
 
   @override
-  String get sharePresetFriends => 'Entre amis';
+  String get sharePresetFriends => '友達向け';
 
   @override
-  String get shareAppHint => 'Écrivez votre message d\'invitation...';
+  String get shareAppHint => '招待メッセージを入力...';
 
   @override
-  String get shareLinkCopied => 'Lien copié dans le presse-papiers !';
+  String get shareLinkCopied => 'リンクをクリップボードにコピーしました！';
 
   @override
-  String get copyLink => 'Copier';
+  String get copyLink => 'コピー';
 
   @override
-  String get shareAppButton => 'Partager maintenant';
+  String get shareAppButton => '今すぐシェア';
 
   @override
-  String get feedbackSettingsTitle => 'Envoyer un retour / Support';
+  String get feedbackSettingsTitle => 'フィードバック・サポート';
 
   @override
-  String get feedbackSettingsSubtitle => 'Signaler un bug ou proposer une idée';
+  String get feedbackSettingsSubtitle => '不具合の報告やアイデアの提案';
 
   @override
-  String get feedbackTitle => 'Envoyer un retour';
+  String get feedbackTitle => 'フィードバックを送る';
 
   @override
-  String get feedbackSubtitle => 'Aidez-nous à améliorer Daytalia';
+  String get feedbackSubtitle => 'Daytaliaの改善にご協力ください';
 
   @override
-  String get feedbackCategorySuggestion => 'Suggestion';
+  String get feedbackCategorySuggestion => '提案';
 
   @override
-  String get feedbackCategoryBug => 'Bug / Problème';
+  String get feedbackCategoryBug => '不具合・バグ';
 
   @override
-  String get feedbackCategoryQuestion => 'Question';
+  String get feedbackCategoryQuestion => '質問';
 
   @override
-  String get feedbackHint => 'Décrivez votre idée, remarque ou problème...';
+  String get feedbackHint => 'ご意見、アイデア、または問題点をご記入ください...';
 
   @override
-  String get feedbackEmptyError =>
-      'Veuillez saisir votre message avant d\'envoyer.';
+  String get feedbackEmptyError => '送信前にメッセージを入力してください。';
 
   @override
-  String get feedbackSuccess => 'Merci pour votre retour !';
+  String get feedbackSuccess => 'フィードバックありがとうございます！';
 
   @override
-  String get feedbackEmailOpened => 'Ouverture de votre application e-mail...';
+  String get feedbackEmailOpened => 'メールアプリを開いています...';
 
   @override
-  String get feedbackSendButton => 'Envoyer le retour';
+  String get feedbackSendButton => 'フィードバックを送信';
 
   @override
-  String get feedbackContactEmail => 'Ou nous écrire à contact@daytalia.com';
+  String get feedbackContactEmail => 'または contact@daytalia.com までご連絡ください';
 
   @override
-  String get privacyCenterTitle => 'Centre de confidentialité';
+  String get privacyCenterTitle => 'プライバシーセンター';
 
   @override
-  String get privacyCenterSubtitle => 'Vos souvenirs vous appartiennent';
+  String get privacyCenterSubtitle => 'あなたの思い出はあなたのもの';
 
   @override
-  String get privacyPillar1Title => 'Privé par défaut & sécurisé';
+  String get privacyPillar1Title => 'デフォルト非公開＆安全';
 
   @override
   String get privacyPillar1Desc =>
-      'Vos journées, capsules temporelles et notes privées sont protégées par chiffrement HTTPS/TLS et règles d\'accès strictes.';
+      '日記、タイムカプセル、非公開メモはHTTPS/TLS暗号化と厳格なアクセス制御で保護されています。';
 
   @override
-  String get privacyPillar2Title => 'Contrôle total du partage';
+  String get privacyPillar2Title => '共有範囲を完全に管理';
 
   @override
-  String get privacyPillar2Desc =>
-      'Choisissez à tout moment ce qui reste strictement privé et ce que vous partagez avec vos amis.';
+  String get privacyPillar2Desc => '完全に非公開にする記録と友達に共有する記録をいつでも自由に選べます。';
 
   @override
-  String get privacyPillar3Title => 'IA respectueuse de vos données';
+  String get privacyPillar3Title => 'データに配慮したAI';
 
   @override
-  String get privacyPillar3Desc =>
-      'Vos récits ne sont jamais revendus ni utilisés à des fins publicitaires.';
+  String get privacyPillar3Desc => 'あなたの記録が広告目的で販売・利用されることは一切ありません。';
 
   @override
-  String get privacyPillar4Title => 'Conformité RGPD & droit à l\'oubli';
+  String get privacyPillar4Title => 'GDPR準拠・データ削除権';
 
   @override
   String get privacyPillar4Desc =>
-      'Exportez votre autobiographie en PDF/Word ou supprimez définitivement votre compte en un clic depuis les paramètres.';
+      '自伝のPDF/Wordエクスポートやアカウントの完全削除が設定からワンタップで行えます。';
 
   @override
-  String get readFullPrivacyPolicy =>
-      'Lire la politique de confidentialité complète';
+  String get readFullPrivacyPolicy => 'プライバシーポリシー全文を読む';
 
   @override
-  String get openOnlinePrivacyPolicy => 'Consulter sur le site officiel';
+  String get openOnlinePrivacyPolicy => '公式サイトで確認する';
 
   @override
-  String get whatsNewTitle => 'Nouveautés';
+  String get whatsNewTitle => '新機能・アップデート';
 
   @override
   String get whatsNewContent =>
-      '• Notation intégrée Google Play et partage simplifié\n• Centre de confidentialité clair et accessible\n• Envoi de retours et suggestions directement dans l\'app\n• Améliorations de performance et de stabilité';
+      '• Google Playアプリ内評価と簡単なアプリ共有機能\n• わかりやすいプライバシーセンター\n• アプリ内フィードバック・サポートフォーム\n• パフォーマンスと安定性の向上';
 
   @override
-  String get onboardingStepPrivacyTitle => 'Capsules temporelles & Vie privée';
+  String get onboardingStepPrivacyTitle => 'タイムカプセル＆プライバシー';
 
   @override
   String get onboardingStepPrivacyDesc =>
-      'Envoyez des messages à votre futur moi grâce aux capsules temporelles. Vos journées restent privées par défaut et protégées conformément au RGPD.';
+      'タイムカプセルで未来の自分にメッセージを届けましょう。日記はデフォルトで非公開・GDPR準拠で安全に保護されます。';
 
   @override
   String get onboardingHintStepPrivacy =>
-      'Vous gardez un contrôle total sur vos données, leur visibilité, leur export PDF/Word et la suppression de votre compte.';
+      'データの公開設定、PDF/Wordエクスポート、アカウント削除まで完全にコントロールできます。';
 }

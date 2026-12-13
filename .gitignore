@@ -43,3 +43,10 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Google Play / Cloud service account credentials & Android keystores (never commit!)
+tools/play-service-account.json
+*service-account*.json
+*.jks
+*.keystore
+android/key.properties

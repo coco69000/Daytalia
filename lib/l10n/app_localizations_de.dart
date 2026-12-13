@@ -2321,157 +2321,157 @@ class AppLocalizationsDe extends AppLocalizations {
   String get invalidEmailError => 'Bitte gib eine gültige E-Mail-Adresse ein.';
 
   @override
-  String get rateAppSettingsTitle => 'Noter Daytalia';
+  String get rateAppSettingsTitle => 'Daytalia bewerten';
 
   @override
-  String get rateAppSettingsSubtitle => 'Soutenez-nous sur Google Play';
+  String get rateAppSettingsSubtitle => 'Unterstütze uns auf Google Play';
 
   @override
-  String get shareAppSettingsTitle => 'Partager Daytalia';
+  String get shareAppSettingsTitle => 'Daytalia teilen';
 
   @override
   String get shareAppSettingsSubtitle =>
-      'Invitez vos proches à découvrir l\'application';
+      'Lade Freunde und Familie ein, die App zu entdecken';
 
   @override
-  String get shareAppTitle => 'Partager Daytalia';
+  String get shareAppTitle => 'Daytalia teilen';
 
   @override
-  String get shareAppSubtitle =>
-      'Personnalisez votre message avant de l\'envoyer';
+  String get shareAppSubtitle => 'Passe deine Nachricht vor dem Senden an';
 
   @override
-  String get shareAppSubject => 'Découvre Daytalia';
+  String get shareAppSubject => 'Entdecke Daytalia';
 
   @override
   String get shareAppDefaultMessage =>
-      'Découvre Daytalia, mon journal de vie personnel avec souvenirs, capsules temporelles et autobiographie IA !';
+      'Entdecke Daytalia, mein persönliches Tagebuch mit Erinnerungen, Zeitkapseln und KI-Autobiografie!';
 
   @override
   String get shareAppAiMessage =>
-      'J\'utilise Daytalia pour garder mes souvenirs et transformer mes journées en autobiographie grâce à l\'IA. Essaie-la !';
+      'Ich nutze Daytalia, um meine Erinnerungen festzuhalten und meine Tage mit KI in eine Autobiografie zu verwandeln. Probier es aus!';
 
   @override
   String get shareAppFriendsMessage =>
-      'Rejoins-moi sur Daytalia pour partager nos meilleurs moments et créer des capsules temporelles ensemble !';
+      'Komm zu Daytalia, damit wir unsere schönsten Momente teilen und gemeinsam Zeitkapseln erstellen können!';
 
   @override
-  String get sharePresetGeneral => 'Général';
+  String get sharePresetGeneral => 'Allgemein';
 
   @override
-  String get sharePresetAi => 'IA & Souvenirs';
+  String get sharePresetAi => 'KI & Erinnerungen';
 
   @override
-  String get sharePresetFriends => 'Entre amis';
+  String get sharePresetFriends => 'Mit Freunden';
 
   @override
-  String get shareAppHint => 'Écrivez votre message d\'invitation...';
+  String get shareAppHint => 'Schreibe deine Einladungsnachricht...';
 
   @override
-  String get shareLinkCopied => 'Lien copié dans le presse-papiers !';
+  String get shareLinkCopied => 'Link in die Zwischenablage kopiert!';
 
   @override
-  String get copyLink => 'Copier';
+  String get copyLink => 'Kopieren';
 
   @override
-  String get shareAppButton => 'Partager maintenant';
+  String get shareAppButton => 'Jetzt teilen';
 
   @override
-  String get feedbackSettingsTitle => 'Envoyer un retour / Support';
+  String get feedbackSettingsTitle => 'Feedback senden / Support';
 
   @override
-  String get feedbackSettingsSubtitle => 'Signaler un bug ou proposer une idée';
+  String get feedbackSettingsSubtitle =>
+      'Fehler melden oder eine Idee vorschlagen';
 
   @override
-  String get feedbackTitle => 'Envoyer un retour';
+  String get feedbackTitle => 'Feedback senden';
 
   @override
-  String get feedbackSubtitle => 'Aidez-nous à améliorer Daytalia';
+  String get feedbackSubtitle => 'Hilf uns, Daytalia zu verbessern';
 
   @override
-  String get feedbackCategorySuggestion => 'Suggestion';
+  String get feedbackCategorySuggestion => 'Vorschlag';
 
   @override
-  String get feedbackCategoryBug => 'Bug / Problème';
+  String get feedbackCategoryBug => 'Fehler / Problem';
 
   @override
-  String get feedbackCategoryQuestion => 'Question';
+  String get feedbackCategoryQuestion => 'Frage';
 
   @override
-  String get feedbackHint => 'Décrivez votre idée, remarque ou problème...';
+  String get feedbackHint =>
+      'Beschreibe deine Idee, Anmerkung oder dein Problem...';
 
   @override
   String get feedbackEmptyError =>
-      'Veuillez saisir votre message avant d\'envoyer.';
+      'Bitte gib deine Nachricht vor dem Senden ein.';
 
   @override
-  String get feedbackSuccess => 'Merci pour votre retour !';
+  String get feedbackSuccess => 'Vielen Dank für dein Feedback!';
 
   @override
-  String get feedbackEmailOpened => 'Ouverture de votre application e-mail...';
+  String get feedbackEmailOpened => 'E-Mail-App wird geöffnet...';
 
   @override
-  String get feedbackSendButton => 'Envoyer le retour';
+  String get feedbackSendButton => 'Feedback senden';
 
   @override
-  String get feedbackContactEmail => 'Ou nous écrire à contact@daytalia.com';
+  String get feedbackContactEmail => 'Oder schreib uns an contact@daytalia.com';
 
   @override
-  String get privacyCenterTitle => 'Centre de confidentialité';
+  String get privacyCenterTitle => 'Datenschutz-Center';
 
   @override
-  String get privacyCenterSubtitle => 'Vos souvenirs vous appartiennent';
+  String get privacyCenterSubtitle => 'Deine Erinnerungen gehören dir';
 
   @override
-  String get privacyPillar1Title => 'Privé par défaut & sécurisé';
+  String get privacyPillar1Title => 'Standardmäßig privat & sicher';
 
   @override
   String get privacyPillar1Desc =>
-      'Vos journées, capsules temporelles et notes privées sont protégées par chiffrement HTTPS/TLS et règles d\'accès strictes.';
+      'Deine Einträge, Zeitkapseln und privaten Notizen sind durch HTTPS/TLS-Verschlüsselung und strenge Zugriffsregeln geschützt.';
 
   @override
-  String get privacyPillar2Title => 'Contrôle total du partage';
+  String get privacyPillar2Title => 'Volle Kontrolle beim Teilen';
 
   @override
   String get privacyPillar2Desc =>
-      'Choisissez à tout moment ce qui reste strictement privé et ce que vous partagez avec vos amis.';
+      'Entscheide jederzeit selbst, was streng privat bleibt und was du mit Freunden teilst.';
 
   @override
-  String get privacyPillar3Title => 'IA respectueuse de vos données';
+  String get privacyPillar3Title => 'Datenschutzfreundliche KI';
 
   @override
   String get privacyPillar3Desc =>
-      'Vos récits ne sont jamais revendus ni utilisés à des fins publicitaires.';
+      'Deine Geschichten werden niemals verkauft oder für Werbung verwendet.';
 
   @override
-  String get privacyPillar4Title => 'Conformité RGPD & droit à l\'oubli';
+  String get privacyPillar4Title => 'DSGVO-konform & Recht auf Löschung';
 
   @override
   String get privacyPillar4Desc =>
-      'Exportez votre autobiographie en PDF/Word ou supprimez définitivement votre compte en un clic depuis les paramètres.';
+      'Exportiere deine Autobiografie als PDF/Word oder lösche dein Konto dauerhaft mit einem Tipp in den Einstellungen.';
 
   @override
-  String get readFullPrivacyPolicy =>
-      'Lire la politique de confidentialité complète';
+  String get readFullPrivacyPolicy => 'Vollständige Datenschutzerklärung lesen';
 
   @override
-  String get openOnlinePrivacyPolicy => 'Consulter sur le site officiel';
+  String get openOnlinePrivacyPolicy => 'Auf der offiziellen Website ansehen';
 
   @override
-  String get whatsNewTitle => 'Nouveautés';
+  String get whatsNewTitle => 'Neuigkeiten';
 
   @override
   String get whatsNewContent =>
-      '• Notation intégrée Google Play et partage simplifié\n• Centre de confidentialité clair et accessible\n• Envoi de retours et suggestions directement dans l\'app\n• Améliorations de performance et de stabilité';
+      '• Google Play In-App-Bewertung & einfaches Teilen der App\n• Klares und zugängliches Datenschutz-Center\n• Direktes Feedback- und Support-Formular in der App\n• Leistungs- und Stabilitätsverbesserungen';
 
   @override
-  String get onboardingStepPrivacyTitle => 'Capsules temporelles & Vie privée';
+  String get onboardingStepPrivacyTitle => 'Zeitkapseln & Datenschutz';
 
   @override
   String get onboardingStepPrivacyDesc =>
-      'Envoyez des messages à votre futur moi grâce aux capsules temporelles. Vos journées restent privées par défaut et protégées conformément au RGPD.';
+      'Sende Nachrichten an dein zukünftiges Ich mit Zeitkapseln. Deine Einträge bleiben standardmäßig privat und DSGVO-geschützt.';
 
   @override
   String get onboardingHintStepPrivacy =>
-      'Vous gardez un contrôle total sur vos données, leur visibilité, leur export PDF/Word et la suppression de votre compte.';
+      'Du behältst die volle Kontrolle über deine Daten, Sichtbarkeit, PDF/Word-Export und Kontolöschung.';
 }

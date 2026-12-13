@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:in_app_review/in_app_review.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -6,12 +8,15 @@ import '../l10n/app_localizations.dart';
 import '../theme_manager.dart';
 
 /// Gère l'affichage stratégique de la popup de notation sur Google Play
-/// avec backoff progressif sur "Noter plus tard" et arrêt définitif sur "Ne plus voir" ou notation.
+/// via l'API officielle Google Play In-App Review (avec repli vers le Play Store),
+/// backoff progressif sur "Noter plus tard" et arrêt définitif sur "Ne plus voir" ou notation.
 class RateAppService {
-  static const String _playStorePackageId = 'com.parrel.daytalia';
-  static const String _marketUrl = 'market://details?id=$_playStorePackageId';
-  static const String _webPlayStoreUrl =
-      'https://play.google.com/store/apps/details?id=$_playStorePackageId';
+  static const String playStorePackageId = 'com.parrel.daytalia';
+  static const String _marketUrl = 'market://details?id=$playStorePackageId';
+  static const String webPlayStoreUrl =
+      'https://play.google.com/store/apps/details?id=$playStorePackageId';
+
+  static final InAppReview _inAppReview = InAppReview.instance;
 
   static const String _prefNeverShow = 'rate_app_never_show';
   static const String _prefDeferCount = 'rate_app_defer_count';
@@ -80,7 +85,7 @@ class RateAppService {
             if (dialogContext.mounted) {
               Navigator.of(dialogContext).pop();
             }
-            await _openPlayStore();
+            await requestInAppReview();
           },
           onLater: () async {
             final deferCount = (storage.getInt(_prefDeferCount) ?? 0) + 1;
@@ -113,6 +118,40 @@ class RateAppService {
     }
   }
 
+  /// Déclenche le flux natif Google Play In-App Review si disponible,
+  /// sinon redirige vers la fiche Play Store.
+  static Future<void> requestInAppReview() async {
+    try {
+      if (!kIsWeb && await _inAppReview.isAvailable()) {
+        await _inAppReview.requestReview();
+        return;
+      }
+    } catch (e) {
+      debugPrint('[RateAppService] In-App Review indisponible: $e');
+    }
+    await _openPlayStore();
+  }
+
+  /// Action manuelle depuis le bouton "Noter l'application" dans les paramètres.
+  /// Ouvre directement la fiche Play Store / App Store (recommandé par Google Play
+  /// pour les boutons manuels car requestReview() est soumis à des quotas stricts).
+  static Future<void> rateFromSettings() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_prefNeverShow, true);
+    } catch (_) {}
+
+    try {
+      if (!kIsWeb) {
+        await _inAppReview.openStoreListing();
+        return;
+      }
+    } catch (e) {
+      debugPrint('[RateAppService] openStoreListing error: $e');
+    }
+    await _openPlayStore();
+  }
+
   static Future<void> _openPlayStore() async {
     final marketUri = Uri.parse(_marketUrl);
     if (await canLaunchUrl(marketUri)) {
@@ -123,7 +162,7 @@ class RateAppService {
       if (launched) return;
     }
 
-    final webUri = Uri.parse(_webPlayStoreUrl);
+    final webUri = Uri.parse(webPlayStoreUrl);
     await launchUrl(webUri, mode: LaunchMode.externalApplication);
   }
 }

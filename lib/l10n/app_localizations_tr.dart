@@ -2288,4 +2288,159 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get invalidEmailError => 'Lütfen geçerli bir e-posta adresi girin.';
+
+  @override
+  String get rateAppSettingsTitle => 'Noter Daytalia';
+
+  @override
+  String get rateAppSettingsSubtitle => 'Soutenez-nous sur Google Play';
+
+  @override
+  String get shareAppSettingsTitle => 'Partager Daytalia';
+
+  @override
+  String get shareAppSettingsSubtitle =>
+      'Invitez vos proches à découvrir l\'application';
+
+  @override
+  String get shareAppTitle => 'Partager Daytalia';
+
+  @override
+  String get shareAppSubtitle =>
+      'Personnalisez votre message avant de l\'envoyer';
+
+  @override
+  String get shareAppSubject => 'Découvre Daytalia';
+
+  @override
+  String get shareAppDefaultMessage =>
+      'Découvre Daytalia, mon journal de vie personnel avec souvenirs, capsules temporelles et autobiographie IA !';
+
+  @override
+  String get shareAppAiMessage =>
+      'J\'utilise Daytalia pour garder mes souvenirs et transformer mes journées en autobiographie grâce à l\'IA. Essaie-la !';
+
+  @override
+  String get shareAppFriendsMessage =>
+      'Rejoins-moi sur Daytalia pour partager nos meilleurs moments et créer des capsules temporelles ensemble !';
+
+  @override
+  String get sharePresetGeneral => 'Général';
+
+  @override
+  String get sharePresetAi => 'IA & Souvenirs';
+
+  @override
+  String get sharePresetFriends => 'Entre amis';
+
+  @override
+  String get shareAppHint => 'Écrivez votre message d\'invitation...';
+
+  @override
+  String get shareLinkCopied => 'Lien copié dans le presse-papiers !';
+
+  @override
+  String get copyLink => 'Copier';
+
+  @override
+  String get shareAppButton => 'Partager maintenant';
+
+  @override
+  String get feedbackSettingsTitle => 'Envoyer un retour / Support';
+
+  @override
+  String get feedbackSettingsSubtitle => 'Signaler un bug ou proposer une idée';
+
+  @override
+  String get feedbackTitle => 'Envoyer un retour';
+
+  @override
+  String get feedbackSubtitle => 'Aidez-nous à améliorer Daytalia';
+
+  @override
+  String get feedbackCategorySuggestion => 'Suggestion';
+
+  @override
+  String get feedbackCategoryBug => 'Bug / Problème';
+
+  @override
+  String get feedbackCategoryQuestion => 'Question';
+
+  @override
+  String get feedbackHint => 'Décrivez votre idée, remarque ou problème...';
+
+  @override
+  String get feedbackEmptyError =>
+      'Veuillez saisir votre message avant d\'envoyer.';
+
+  @override
+  String get feedbackSuccess => 'Merci pour votre retour !';
+
+  @override
+  String get feedbackEmailOpened => 'Ouverture de votre application e-mail...';
+
+  @override
+  String get feedbackSendButton => 'Envoyer le retour';
+
+  @override
+  String get feedbackContactEmail => 'Ou nous écrire à contact@daytalia.com';
+
+  @override
+  String get privacyCenterTitle => 'Centre de confidentialité';
+
+  @override
+  String get privacyCenterSubtitle => 'Vos souvenirs vous appartiennent';
+
+  @override
+  String get privacyPillar1Title => 'Privé par défaut & sécurisé';
+
+  @override
+  String get privacyPillar1Desc =>
+      'Vos journées, capsules temporelles et notes privées sont protégées par chiffrement HTTPS/TLS et règles d\'accès strictes.';
+
+  @override
+  String get privacyPillar2Title => 'Contrôle total du partage';
+
+  @override
+  String get privacyPillar2Desc =>
+      'Choisissez à tout moment ce qui reste strictement privé et ce que vous partagez avec vos amis.';
+
+  @override
+  String get privacyPillar3Title => 'IA respectueuse de vos données';
+
+  @override
+  String get privacyPillar3Desc =>
+      'Vos récits ne sont jamais revendus ni utilisés à des fins publicitaires.';
+
+  @override
+  String get privacyPillar4Title => 'Conformité RGPD & droit à l\'oubli';
+
+  @override
+  String get privacyPillar4Desc =>
+      'Exportez votre autobiographie en PDF/Word ou supprimez définitivement votre compte en un clic depuis les paramètres.';
+
+  @override
+  String get readFullPrivacyPolicy =>
+      'Lire la politique de confidentialité complète';
+
+  @override
+  String get openOnlinePrivacyPolicy => 'Consulter sur le site officiel';
+
+  @override
+  String get whatsNewTitle => 'Nouveautés';
+
+  @override
+  String get whatsNewContent =>
+      '• Notation intégrée Google Play et partage simplifié\n• Centre de confidentialité clair et accessible\n• Envoi de retours et suggestions directement dans l\'app\n• Améliorations de performance et de stabilité';
+
+  @override
+  String get onboardingStepPrivacyTitle => 'Capsules temporelles & Vie privée';
+
+  @override
+  String get onboardingStepPrivacyDesc =>
+      'Envoyez des messages à votre futur moi grâce aux capsules temporelles. Vos journées restent privées par défaut et protégées conformément au RGPD.';
+
+  @override
+  String get onboardingHintStepPrivacy =>
+      'Vous gardez un contrôle total sur vos données, leur visibilité, leur export PDF/Word et la suppression de votre compte.';
 }

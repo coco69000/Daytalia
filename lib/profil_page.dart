@@ -23,7 +23,10 @@ import 'souvenir_model.dart';
 import 'onboarding_tutorial_page.dart';
 import 'theme_manager.dart';
 import 'l10n/app_localizations.dart';
+import 'services/feedback_service.dart';
 import 'services/legal_service.dart';
+import 'services/rate_app_service.dart';
+import 'services/share_app_service.dart';
 
 const Map<String, String> kSupportedLanguages = {
   'fr': 'Français',
@@ -3880,33 +3883,72 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   void _showAboutDialog(bool isDarkMode) {
+    final l10n = AppLocalizations.of(context);
+    final primaryColor = Theme.of(context).colorScheme.primary;
     showDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
           backgroundColor: isDarkMode ? Colors.blueGrey.shade900 : Colors.white,
-          title: Text(
-            AppLocalizations.of(context)?.about ?? 'À Propos',
-            style: TextStyle(
-              color: isDarkMode ? Colors.white : Colors.black,
-              fontWeight: FontWeight.bold,
-            ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
           ),
-          content: Text(
-            AppLocalizations.of(context)?.aboutContent ??
-                'Daytalia : Votre journal de vie personnel, enrichi par l\'IA.',
-            style: TextStyle(
-              color: isDarkMode ? Colors.white70 : Colors.black87,
+          title: Row(
+            children: [
+              Icon(Icons.auto_stories, color: primaryColor),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  l10n?.about ?? 'À Propos',
+                  style: TextStyle(
+                    color: isDarkMode ? Colors.white : Colors.black,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n?.aboutContent ??
+                      'Daytalia : Votre journal de vie personnel, enrichi par l\'IA.',
+                  style: TextStyle(
+                    color: isDarkMode ? Colors.white70 : Colors.black87,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  l10n?.whatsNewTitle ?? 'Nouveautés',
+                  style: TextStyle(
+                    color: primaryColor,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  l10n?.whatsNewContent ??
+                      '• Notation intégrée Google Play et partage simplifié\n• Centre de confidentialité clair et accessible\n• Envoi de retours et suggestions directement dans l\'app\n• Améliorations de performance et de stabilité',
+                  style: TextStyle(
+                    color: isDarkMode ? Colors.white70 : Colors.black87,
+                    fontSize: 13,
+                    height: 1.45,
+                  ),
+                ),
+              ],
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
               child: Text(
-                AppLocalizations.of(context)?.close ?? 'Fermer',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.primary,
-                ),
+                l10n?.close ?? 'Fermer',
+                style: TextStyle(color: primaryColor),
               ),
             ),
           ],
@@ -4234,13 +4276,54 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
 
                   _buildSettingTile(
-                    icon: Icons.privacy_tip,
-                    title:
-                        l10n?.privacyPolicy ?? 'Vie Privée & Confidentialité',
+                    icon: Icons.star_rate_rounded,
+                    title: l10n?.rateAppSettingsTitle ?? 'Noter Daytalia',
+                    subtitle:
+                        l10n?.rateAppSettingsSubtitle ??
+                        'Soutenez-nous sur Google Play',
                     isDarkMode: isDarkMode,
                     onTap: () {
                       Navigator.pop(context);
-                      LegalService.openPrivacy(context);
+                      RateAppService.rateFromSettings();
+                    },
+                  ),
+                  _buildSettingTile(
+                    icon: Icons.share_rounded,
+                    title: l10n?.shareAppSettingsTitle ?? 'Partager Daytalia',
+                    subtitle:
+                        l10n?.shareAppSettingsSubtitle ??
+                        'Invitez vos proches à découvrir l\'application',
+                    isDarkMode: isDarkMode,
+                    onTap: () {
+                      Navigator.pop(context);
+                      ShareAppService.showShareAppSheet(context);
+                    },
+                  ),
+                  _buildSettingTile(
+                    icon: Icons.feedback_outlined,
+                    title:
+                        l10n?.feedbackSettingsTitle ??
+                        'Envoyer un retour / Support',
+                    subtitle:
+                        l10n?.feedbackSettingsSubtitle ??
+                        'Signaler un bug ou proposer une idée',
+                    isDarkMode: isDarkMode,
+                    onTap: () {
+                      Navigator.pop(context);
+                      FeedbackService.showFeedbackSheet(context);
+                    },
+                  ),
+                  _buildSettingTile(
+                    icon: Icons.privacy_tip,
+                    title:
+                        l10n?.privacyPolicy ?? 'Vie Privée & Confidentialité',
+                    subtitle:
+                        l10n?.privacyCenterSubtitle ??
+                        'Vos souvenirs vous appartiennent',
+                    isDarkMode: isDarkMode,
+                    onTap: () {
+                      Navigator.pop(context);
+                      LegalService.showPrivacyCenter(context);
                     },
                   ),
                   _buildSettingTile(

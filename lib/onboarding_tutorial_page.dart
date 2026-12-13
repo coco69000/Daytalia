@@ -80,6 +80,19 @@ class _OnboardingTutorialPageState extends State<OnboardingTutorialPage> {
         accentColor: const Color(0xFF35C28B),
       ),
       _TutorialStep(
+        title:
+            l10n?.onboardingStepPrivacyTitle ??
+            'Capsules temporelles & Vie privée',
+        description:
+            l10n?.onboardingStepPrivacyDesc ??
+            'Envoyez des messages à votre futur moi grâce aux capsules temporelles. Vos journées restent privées par défaut et protégées conformément au RGPD.',
+        hint:
+            l10n?.onboardingHintStepPrivacy ??
+            'Vous gardez un contrôle total sur vos données, leur visibilité, leur export PDF/Word et la suppression de votre compte.',
+        icon: Icons.shield_outlined,
+        accentColor: const Color(0xFF00B894),
+      ),
+      _TutorialStep(
         title: l10n?.onboardingStep6Title ?? 'Personnalisez l’app',
         description:
             l10n?.onboardingStep6Desc ??

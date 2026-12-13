@@ -2284,4 +2284,156 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get invalidEmailError => 'Please enter a valid email address.';
+
+  @override
+  String get rateAppSettingsTitle => 'Rate Daytalia';
+
+  @override
+  String get rateAppSettingsSubtitle => 'Support us on Google Play';
+
+  @override
+  String get shareAppSettingsTitle => 'Share Daytalia';
+
+  @override
+  String get shareAppSettingsSubtitle =>
+      'Invite friends and family to try the app';
+
+  @override
+  String get shareAppTitle => 'Share Daytalia';
+
+  @override
+  String get shareAppSubtitle => 'Customize your message before sharing';
+
+  @override
+  String get shareAppSubject => 'Check out Daytalia';
+
+  @override
+  String get shareAppDefaultMessage =>
+      'Discover Daytalia, my personal life journal with memories, time capsules, and AI autobiography!';
+
+  @override
+  String get shareAppAiMessage =>
+      'I use Daytalia to keep my memories and turn my daily entries into an AI-powered autobiography. Try it out!';
+
+  @override
+  String get shareAppFriendsMessage =>
+      'Join me on Daytalia to share our best moments and create time capsules together!';
+
+  @override
+  String get sharePresetGeneral => 'General';
+
+  @override
+  String get sharePresetAi => 'AI & Memories';
+
+  @override
+  String get sharePresetFriends => 'With Friends';
+
+  @override
+  String get shareAppHint => 'Write your invitation message...';
+
+  @override
+  String get shareLinkCopied => 'Link copied to clipboard!';
+
+  @override
+  String get copyLink => 'Copy';
+
+  @override
+  String get shareAppButton => 'Share Now';
+
+  @override
+  String get feedbackSettingsTitle => 'Send Feedback / Support';
+
+  @override
+  String get feedbackSettingsSubtitle => 'Report a bug or suggest an idea';
+
+  @override
+  String get feedbackTitle => 'Send Feedback';
+
+  @override
+  String get feedbackSubtitle => 'Help us improve Daytalia';
+
+  @override
+  String get feedbackCategorySuggestion => 'Suggestion';
+
+  @override
+  String get feedbackCategoryBug => 'Bug / Issue';
+
+  @override
+  String get feedbackCategoryQuestion => 'Question';
+
+  @override
+  String get feedbackHint => 'Describe your idea, feedback, or issue...';
+
+  @override
+  String get feedbackEmptyError => 'Please enter your message before sending.';
+
+  @override
+  String get feedbackSuccess => 'Thank you for your feedback!';
+
+  @override
+  String get feedbackEmailOpened => 'Opening your email app...';
+
+  @override
+  String get feedbackSendButton => 'Send Feedback';
+
+  @override
+  String get feedbackContactEmail => 'Or email us at contact@daytalia.com';
+
+  @override
+  String get privacyCenterTitle => 'Privacy Center';
+
+  @override
+  String get privacyCenterSubtitle => 'Your memories belong to you';
+
+  @override
+  String get privacyPillar1Title => 'Private by Default & Secure';
+
+  @override
+  String get privacyPillar1Desc =>
+      'Your entries, time capsules, and private notes are protected with HTTPS/TLS encryption and strict access rules.';
+
+  @override
+  String get privacyPillar2Title => 'Full Sharing Control';
+
+  @override
+  String get privacyPillar2Desc =>
+      'Choose at any time what stays strictly private and what you share with your friends.';
+
+  @override
+  String get privacyPillar3Title => 'Privacy-Respecting AI';
+
+  @override
+  String get privacyPillar3Desc =>
+      'Your stories are never sold or used for advertising.';
+
+  @override
+  String get privacyPillar4Title => 'GDPR Compliant & Right to Erasure';
+
+  @override
+  String get privacyPillar4Desc =>
+      'Export your autobiography as PDF/Word or permanently delete your account in one tap from Settings.';
+
+  @override
+  String get readFullPrivacyPolicy => 'Read Full Privacy Policy';
+
+  @override
+  String get openOnlinePrivacyPolicy => 'View on Official Website';
+
+  @override
+  String get whatsNewTitle => 'What\'s New';
+
+  @override
+  String get whatsNewContent =>
+      '• Google Play In-App Review & easy app sharing\n• Clear and accessible Privacy Center\n• Direct in-app feedback and support form\n• Performance and stability improvements';
+
+  @override
+  String get onboardingStepPrivacyTitle => 'Time Capsules & Privacy';
+
+  @override
+  String get onboardingStepPrivacyDesc =>
+      'Send messages to your future self with Time Capsules. Your entries stay private by default and protected under GDPR.';
+
+  @override
+  String get onboardingHintStepPrivacy =>
+      'You stay in full control of your data, visibility, PDF/Word export, and account deletion.';
 }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../l10n/app_localizations.dart';
+
 class LegalService {
   static const String privacyUrl = 'https://parrel.vercel.app/privacy';
   static const String termsUrl = 'https://parrel.vercel.app/terms';
@@ -49,6 +51,263 @@ class LegalService {
   /// Ouvre les Conditions d'Utilisation (EULA)
   static Future<void> openTerms(BuildContext context) async {
     await openUrl(context, termsUrl);
+  }
+
+  /// Affiche un Centre de Confidentialité clair et accessible dans l'application
+  /// résumant les engagements de sécurité/RGPD avec accès rapide aux politiques complètes.
+  static void showPrivacyCenter(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primaryColor = Theme.of(context).colorScheme.primary;
+    final bgColor = isDark ? const Color(0xFF18181B) : Colors.white;
+    final textColor = isDark ? Colors.white : Colors.black87;
+    final subTextColor = isDark ? Colors.white70 : Colors.black54;
+    final cardColor = isDark ? const Color(0xFF27272A) : Colors.grey.shade100;
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return DraggableScrollableSheet(
+          initialChildSize: 0.78,
+          minChildSize: 0.5,
+          maxChildSize: 0.92,
+          builder: (_, scrollController) {
+            return Container(
+              decoration: BoxDecoration(
+                color: bgColor,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(24),
+                ),
+              ),
+              child: Column(
+                children: [
+                  Container(
+                    margin: const EdgeInsets.only(top: 12, bottom: 8),
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.grey[700] : Colors.grey[300],
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: primaryColor.withValues(alpha: 0.14),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.verified_user_outlined,
+                            color: primaryColor,
+                            size: 24,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l10n?.privacyCenterTitle ??
+                                    'Centre de confidentialité',
+                                style: TextStyle(
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.bold,
+                                  color: textColor,
+                                ),
+                              ),
+                              Text(
+                                l10n?.privacyCenterSubtitle ??
+                                    'Vos souvenirs vous appartiennent',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: subTextColor,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          icon: Icon(Icons.close, color: subTextColor),
+                          onPressed: () => Navigator.pop(ctx),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  Expanded(
+                    child: ListView(
+                      controller: scrollController,
+                      padding: const EdgeInsets.all(20),
+                      children: [
+                        _buildPrivacyCard(
+                          icon: Icons.lock_outline_rounded,
+                          color: primaryColor,
+                          cardColor: cardColor,
+                          textColor: textColor,
+                          subTextColor: subTextColor,
+                          title:
+                              l10n?.privacyPillar1Title ??
+                              'Privé par défaut & sécurisé',
+                          description:
+                              l10n?.privacyPillar1Desc ??
+                              'Vos journées, capsules temporelles et notes privées sont protégées par chiffrement HTTPS/TLS et règles d\'accès strictes.',
+                        ),
+                        const SizedBox(height: 12),
+                        _buildPrivacyCard(
+                          icon: Icons.visibility_outlined,
+                          color: Colors.teal,
+                          cardColor: cardColor,
+                          textColor: textColor,
+                          subTextColor: subTextColor,
+                          title:
+                              l10n?.privacyPillar2Title ??
+                              'Contrôle total du partage',
+                          description:
+                              l10n?.privacyPillar2Desc ??
+                              'Choisissez à tout moment ce qui reste strictement privé et ce que vous partagez avec vos amis.',
+                        ),
+                        const SizedBox(height: 12),
+                        _buildPrivacyCard(
+                          icon: Icons.auto_awesome_outlined,
+                          color: Colors.deepPurpleAccent,
+                          cardColor: cardColor,
+                          textColor: textColor,
+                          subTextColor: subTextColor,
+                          title:
+                              l10n?.privacyPillar3Title ??
+                              'IA respectueuse de vos données',
+                          description:
+                              l10n?.privacyPillar3Desc ??
+                              'Vos récits ne sont jamais revendus ni utilisés à des fins publicitaires.',
+                        ),
+                        const SizedBox(height: 12),
+                        _buildPrivacyCard(
+                          icon: Icons.gpp_good_outlined,
+                          color: Colors.green,
+                          cardColor: cardColor,
+                          textColor: textColor,
+                          subTextColor: subTextColor,
+                          title:
+                              l10n?.privacyPillar4Title ??
+                              'Conformité RGPD & droit à l\'oubli',
+                          description:
+                              l10n?.privacyPillar4Desc ??
+                              'Exportez votre autobiographie en PDF/Word ou supprimez définitivement votre compte en un clic depuis les paramètres.',
+                        ),
+                        const SizedBox(height: 20),
+                        ElevatedButton.icon(
+                          onPressed: () {
+                            Navigator.pop(ctx);
+                            showPrivacyDialog(context);
+                          },
+                          icon: const Icon(Icons.description_outlined),
+                          label: Text(
+                            l10n?.readFullPrivacyPolicy ??
+                                'Lire la politique de confidentialité complète',
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: primaryColor,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            Navigator.pop(ctx);
+                            openPrivacy(context);
+                          },
+                          icon: const Icon(Icons.open_in_browser),
+                          label: Text(
+                            l10n?.openOnlinePrivacyPolicy ??
+                                'Consulter sur le site officiel',
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  static Widget _buildPrivacyCard({
+    required IconData icon,
+    required Color color,
+    required Color cardColor,
+    required Color textColor,
+    required Color subTextColor,
+    required String title,
+    required String description,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: color, size: 22),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: textColor,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  description,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.4,
+                    color: subTextColor,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   /// Affiche la Politique de Confidentialité complète dans l'application

@@ -373,7 +373,7 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 }
 
 // --- CONFIGURATION DE LA VERSION ACTUELLE (DAYTALIA) ---
-const int CURRENT_APP_BUILD_NUMBER = 6;
+const int CURRENT_APP_BUILD_NUMBER = 12;
 const String CURRENT_APP_VERSION_NAME = "1.0.0";
 
 // URL du Play Store et de l'App Store par défaut

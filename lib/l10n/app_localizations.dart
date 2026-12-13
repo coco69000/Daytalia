@@ -4409,6 +4409,288 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Veuillez entrer une adresse e-mail valide.'**
   String get invalidEmailError;
+
+  /// No description provided for @rateAppSettingsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Noter Daytalia'**
+  String get rateAppSettingsTitle;
+
+  /// No description provided for @rateAppSettingsSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Soutenez-nous sur Google Play'**
+  String get rateAppSettingsSubtitle;
+
+  /// No description provided for @shareAppSettingsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Partager Daytalia'**
+  String get shareAppSettingsTitle;
+
+  /// No description provided for @shareAppSettingsSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Invitez vos proches à découvrir l\'application'**
+  String get shareAppSettingsSubtitle;
+
+  /// No description provided for @shareAppTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Partager Daytalia'**
+  String get shareAppTitle;
+
+  /// No description provided for @shareAppSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Personnalisez votre message avant de l\'envoyer'**
+  String get shareAppSubtitle;
+
+  /// No description provided for @shareAppSubject.
+  ///
+  /// In fr, this message translates to:
+  /// **'Découvre Daytalia'**
+  String get shareAppSubject;
+
+  /// No description provided for @shareAppDefaultMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Découvre Daytalia, mon journal de vie personnel avec souvenirs, capsules temporelles et autobiographie IA !'**
+  String get shareAppDefaultMessage;
+
+  /// No description provided for @shareAppAiMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'J\'utilise Daytalia pour garder mes souvenirs et transformer mes journées en autobiographie grâce à l\'IA. Essaie-la !'**
+  String get shareAppAiMessage;
+
+  /// No description provided for @shareAppFriendsMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rejoins-moi sur Daytalia pour partager nos meilleurs moments et créer des capsules temporelles ensemble !'**
+  String get shareAppFriendsMessage;
+
+  /// No description provided for @sharePresetGeneral.
+  ///
+  /// In fr, this message translates to:
+  /// **'Général'**
+  String get sharePresetGeneral;
+
+  /// No description provided for @sharePresetAi.
+  ///
+  /// In fr, this message translates to:
+  /// **'IA & Souvenirs'**
+  String get sharePresetAi;
+
+  /// No description provided for @sharePresetFriends.
+  ///
+  /// In fr, this message translates to:
+  /// **'Entre amis'**
+  String get sharePresetFriends;
+
+  /// No description provided for @shareAppHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Écrivez votre message d\'invitation...'**
+  String get shareAppHint;
+
+  /// No description provided for @shareLinkCopied.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lien copié dans le presse-papiers !'**
+  String get shareLinkCopied;
+
+  /// No description provided for @copyLink.
+  ///
+  /// In fr, this message translates to:
+  /// **'Copier'**
+  String get copyLink;
+
+  /// No description provided for @shareAppButton.
+  ///
+  /// In fr, this message translates to:
+  /// **'Partager maintenant'**
+  String get shareAppButton;
+
+  /// No description provided for @feedbackSettingsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer un retour / Support'**
+  String get feedbackSettingsTitle;
+
+  /// No description provided for @feedbackSettingsSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Signaler un bug ou proposer une idée'**
+  String get feedbackSettingsSubtitle;
+
+  /// No description provided for @feedbackTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer un retour'**
+  String get feedbackTitle;
+
+  /// No description provided for @feedbackSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aidez-nous à améliorer Daytalia'**
+  String get feedbackSubtitle;
+
+  /// No description provided for @feedbackCategorySuggestion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suggestion'**
+  String get feedbackCategorySuggestion;
+
+  /// No description provided for @feedbackCategoryBug.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bug / Problème'**
+  String get feedbackCategoryBug;
+
+  /// No description provided for @feedbackCategoryQuestion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Question'**
+  String get feedbackCategoryQuestion;
+
+  /// No description provided for @feedbackHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Décrivez votre idée, remarque ou problème...'**
+  String get feedbackHint;
+
+  /// No description provided for @feedbackEmptyError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Veuillez saisir votre message avant d\'envoyer.'**
+  String get feedbackEmptyError;
+
+  /// No description provided for @feedbackSuccess.
+  ///
+  /// In fr, this message translates to:
+  /// **'Merci pour votre retour !'**
+  String get feedbackSuccess;
+
+  /// No description provided for @feedbackEmailOpened.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouverture de votre application e-mail...'**
+  String get feedbackEmailOpened;
+
+  /// No description provided for @feedbackSendButton.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer le retour'**
+  String get feedbackSendButton;
+
+  /// No description provided for @feedbackContactEmail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ou nous écrire à contact@daytalia.com'**
+  String get feedbackContactEmail;
+
+  /// No description provided for @privacyCenterTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Centre de confidentialité'**
+  String get privacyCenterTitle;
+
+  /// No description provided for @privacyCenterSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos souvenirs vous appartiennent'**
+  String get privacyCenterSubtitle;
+
+  /// No description provided for @privacyPillar1Title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Privé par défaut & sécurisé'**
+  String get privacyPillar1Title;
+
+  /// No description provided for @privacyPillar1Desc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos journées, capsules temporelles et notes privées sont protégées par chiffrement HTTPS/TLS et règles d\'accès strictes.'**
+  String get privacyPillar1Desc;
+
+  /// No description provided for @privacyPillar2Title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Contrôle total du partage'**
+  String get privacyPillar2Title;
+
+  /// No description provided for @privacyPillar2Desc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez à tout moment ce qui reste strictement privé et ce que vous partagez avec vos amis.'**
+  String get privacyPillar2Desc;
+
+  /// No description provided for @privacyPillar3Title.
+  ///
+  /// In fr, this message translates to:
+  /// **'IA respectueuse de vos données'**
+  String get privacyPillar3Title;
+
+  /// No description provided for @privacyPillar3Desc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos récits ne sont jamais revendus ni utilisés à des fins publicitaires.'**
+  String get privacyPillar3Desc;
+
+  /// No description provided for @privacyPillar4Title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Conformité RGPD & droit à l\'oubli'**
+  String get privacyPillar4Title;
+
+  /// No description provided for @privacyPillar4Desc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Exportez votre autobiographie en PDF/Word ou supprimez définitivement votre compte en un clic depuis les paramètres.'**
+  String get privacyPillar4Desc;
+
+  /// No description provided for @readFullPrivacyPolicy.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lire la politique de confidentialité complète'**
+  String get readFullPrivacyPolicy;
+
+  /// No description provided for @openOnlinePrivacyPolicy.
+  ///
+  /// In fr, this message translates to:
+  /// **'Consulter sur le site officiel'**
+  String get openOnlinePrivacyPolicy;
+
+  /// No description provided for @whatsNewTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveautés'**
+  String get whatsNewTitle;
+
+  /// No description provided for @whatsNewContent.
+  ///
+  /// In fr, this message translates to:
+  /// **'• Notation intégrée Google Play et partage simplifié\n• Centre de confidentialité clair et accessible\n• Envoi de retours et suggestions directement dans l\'app\n• Améliorations de performance et de stabilité'**
+  String get whatsNewContent;
+
+  /// No description provided for @onboardingStepPrivacyTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Capsules temporelles & Vie privée'**
+  String get onboardingStepPrivacyTitle;
+
+  /// No description provided for @onboardingStepPrivacyDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyez des messages à votre futur moi grâce aux capsules temporelles. Vos journées restent privées par défaut et protégées conformément au RGPD.'**
+  String get onboardingStepPrivacyDesc;
+
+  /// No description provided for @onboardingHintStepPrivacy.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous gardez un contrôle total sur vos données, leur visibilité, leur export PDF/Word et la suppression de votre compte.'**
+  String get onboardingHintStepPrivacy;
 }
 
 class _AppLocalizationsDelegate

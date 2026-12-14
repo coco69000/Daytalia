@@ -320,6 +320,7 @@ class _SouvenirPageState extends State<SouvenirPage> {
 
   @override
   void dispose() {
+    _souvenirController.removeListener(_onSouvenirTextChange);
     _souvenirController.dispose();
     _removeOverlay(); // Supprime l'overlay si visible
     super.dispose();
@@ -499,10 +500,11 @@ class _SouvenirPageState extends State<SouvenirPage> {
       final List<XFile> pickedFiles = await _picker.pickMultiImage(
         imageQuality: 85,
       );
-      if (pickedFiles.isNotEmpty) {
+      if (pickedFiles.isNotEmpty && mounted) {
         setState(() => _displayImages.addAll(pickedFiles)); // Add XFile objects
       }
     } catch (e) {
+      if (!mounted) return;
       final errPrefix =
           AppLocalizations.of(context)?.imageSelectionError ??
           "Erreur lors de la sélection d'images :";
@@ -608,15 +610,15 @@ class _SouvenirPageState extends State<SouvenirPage> {
         'photoUrls': uploadedImageUrls,
         'isRepost': _isRepublishing,
         'repostedFromUserId':
-            _isRepublishing ? _originalSouvenirToRepublish!.userId : null,
+            _isRepublishing ? _originalSouvenirToRepublish?.userId : null,
         'repostedFromUserName':
-            _isRepublishing
-                ? await _getUsernameById(_originalSouvenirToRepublish!.userId!)
+            (_isRepublishing && _originalSouvenirToRepublish?.userId != null)
+                ? await _getUsernameById(_originalSouvenirToRepublish!.userId)
                 : null,
       };
 
       String souvenirId;
-      if (isEditing) {
+      if (isEditing && widget.souvenirToEdit?.id != null) {
         souvenirId = widget.souvenirToEdit!.id!;
         await FirebaseFirestore.instance
             .collection('souvenirs')
@@ -630,7 +632,8 @@ class _SouvenirPageState extends State<SouvenirPage> {
 
         // --- VIP --- : L'analyse des éléments intéressants uniquement à la création
         final vipData = await getUserSubscriptionData();
-        if (vipData['isVip']) {
+        bool canRunAiAnalysis = vipData['isVip'] == true;
+        if (canRunAiAnalysis) {
           await _enregistrerElementsInteressants(_souvenirController.text);
         } else {
           final prefs = await SharedPreferences.getInstance();
@@ -640,6 +643,7 @@ class _SouvenirPageState extends State<SouvenirPage> {
           final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
 
           if (lastAnalysisDateStr != todayStr) {
+            canRunAiAnalysis = true;
             await _enregistrerElementsInteressants(_souvenirController.text);
             await prefs.setString('lastSouvenirAnalysisDate', todayStr);
             if (mounted) {
@@ -686,8 +690,8 @@ class _SouvenirPageState extends State<SouvenirPage> {
             .doc(currentUser.uid)
             .update({'qualiteDeVieActuelle': nouvelleQualiteDeVie});
 
-        // Classify excerpts into biographical themes
-        if (_souvenirController.text.isNotEmpty) {
+        // Classify excerpts into biographical themes (respects daily AI limit for non-VIP)
+        if (canRunAiAnalysis && _souvenirController.text.isNotEmpty) {
           await _classifierExtraitsParThemes(
             _souvenirController.text,
             souvenirId,
@@ -883,6 +887,11 @@ class _SouvenirPageState extends State<SouvenirPage> {
             normaliserId(doc.data()['nom'].toString()): doc.id,
         };
 
+        final String? repostedUsername =
+            (_isRepublishing && _originalSouvenirToRepublish?.userId != null)
+                ? await _getUsernameById(_originalSouvenirToRepublish!.userId)
+                : null;
+
         int elementsTraites = 0;
         for (var element in elements) {
           String categorieNom = element['categorie'] ?? '';
@@ -923,15 +932,10 @@ class _SouvenirPageState extends State<SouvenirPage> {
                     _isRepublishing, // Si le souvenir est une republication
                 'repostedFromUserId':
                     _isRepublishing
-                        ? _originalSouvenirToRepublish!.userId
+                        ? _originalSouvenirToRepublish?.userId
                         : null,
                 'lastAnalyzed': null,
-                'repostedFromUserName':
-                    _isRepublishing
-                        ? await _getUsernameById(
-                          _originalSouvenirToRepublish!.userId!,
-                        )
-                        : null,
+                'repostedFromUserName': repostedUsername,
               });
           elementsTraites++;
         }
@@ -1114,7 +1118,8 @@ Texte à analyser : $texte''',
               .collection('users')
               .doc(userId)
               .get();
-      return userDoc['username'];
+      final data = userDoc.data() as Map<String, dynamic>?;
+      return data?['username']?.toString();
     } catch (e) {
       return null;
     }
@@ -1131,22 +1136,32 @@ Texte à analyser : $texte''',
               .where('users', arrayContains: currentUser.uid)
               .get();
 
-      List<Future<Map<String, dynamic>>> friendFutures =
+      List<Future<Map<String, dynamic>?>> friendFutures =
           friendsSnapshot.docs.map((doc) async {
-            List<String> users = List<String>.from(doc['users']);
-            String friendId = users.firstWhere((id) => id != currentUser.uid);
+            final docData = doc.data() as Map<String, dynamic>? ?? {};
+            final rawUsers = docData['users'];
+            final List<String> users =
+                rawUsers is List ? rawUsers.whereType<String>().toList() : [];
+            final String friendId = users.firstWhere(
+              (id) => id != currentUser.uid,
+              orElse: () => '',
+            );
+            if (friendId.isEmpty) return null;
             DocumentSnapshot userDoc =
                 await FirebaseFirestore.instance
                     .collection('users')
                     .doc(friendId)
                     .get();
+            if (!userDoc.exists) return null;
+            final uData = userDoc.data() as Map<String, dynamic>? ?? {};
             return {
               'id': friendId,
-              'username': userDoc['username'] ?? 'Utilisateur inconnu',
-              'name': userDoc['name'] ?? '',
+              'username': uData['username'] ?? 'Utilisateur inconnu',
+              'name': uData['name'] ?? '',
             };
           }).toList();
-      return await Future.wait(friendFutures);
+      final results = await Future.wait(friendFutures);
+      return results.whereType<Map<String, dynamic>>().toList();
     } catch (e) {
       return [];
     }
@@ -1161,7 +1176,7 @@ Texte à analyser : $texte''',
         final theme = Theme.of(context);
 
         return Theme(
-          data: isDarkMode ? ThemeData.dark() : ThemeData.light(),
+          data: theme,
           child: Scaffold(
             backgroundColor:
                 isDarkMode ? const Color(0xFF121212) : Colors.grey.shade50,

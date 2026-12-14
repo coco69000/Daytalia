@@ -29,14 +29,17 @@ class Souvenir {
   });
 
   factory Souvenir.fromFirestore(DocumentSnapshot doc) {
-    Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
+    final Map<String, dynamic> data =
+        doc.data() as Map<String, dynamic>? ?? {};
     final Timestamp? dateTimestamp = data['date'] as Timestamp?;
 
     return Souvenir(
       id: doc.id,
-      texte: data['texte'] ?? 'Souvenir sans texte',
+      texte: data['texte']?.toString() ?? 'Souvenir sans texte',
       date: dateTimestamp?.toDate() ?? DateTime.now(),
-      photoUrls: List<String>.from(data['photoUrls'] ?? []),
+      photoUrls: data['photoUrls'] is List
+          ? (data['photoUrls'] as List).whereType<String>().toList()
+          : const [],
     );
   }
 }
@@ -99,6 +102,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
   int _friendCount = 0;
   int _mutualFriendsCount = 0;
   List<String> _currentUserFriends = [];
+  Future<QuerySnapshot>? _chaptersFuture;
   // --- FIN : VARIABLES POUR LES AMIS ---
 
   @override
@@ -642,10 +646,10 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
         'isTruthAdjustmentActive': newValue,
       });
     } catch (e) {
-      setState(() {
-        _isFideliteActive = !newValue;
-      });
       if (mounted) {
+        setState(() {
+          _isFideliteActive = !newValue;
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -1082,11 +1086,15 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     if (docId == null || !mounted) return;
 
     final currentContext = context;
+    bool loaderOpen = true;
     showDialog(
       context: currentContext,
       barrierDismissible: false,
-      builder: (context) => const Center(child: CircularProgressIndicator()),
-    );
+      builder: (_) => const PopScope(
+        canPop: false,
+        child: Center(child: CircularProgressIndicator()),
+      ),
+    ).whenComplete(() => loaderOpen = false);
 
     try {
       final DocumentSnapshot doc =
@@ -1095,7 +1103,10 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
               : _firestore.collection('journees').doc(docId).get());
 
       if (!mounted) return;
-      Navigator.of(currentContext).pop();
+      if (loaderOpen) {
+        loaderOpen = false;
+        Navigator.of(currentContext).pop();
+      }
 
       if (!doc.exists) throw Exception("$itemType introuvable");
 
@@ -1108,7 +1119,8 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
       }
     } catch (e) {
       if (mounted) {
-        if (Navigator.canPop(currentContext)) {
+        if (loaderOpen && Navigator.canPop(currentContext)) {
+          loaderOpen = false;
           Navigator.of(currentContext).pop();
         }
         ScaffoldMessenger.of(currentContext).showSnackBar(
@@ -1187,9 +1199,12 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
                 }),
                 RefreshIndicator(
                   onRefresh: () async {
+                    final future = _loadProfileData();
                     setState(() {
-                      _profileDataFuture = _loadProfileData();
+                      _profileDataFuture = future;
+                      _chaptersFuture = null;
                     });
+                    await future;
                   },
                   child: ListView(
                     padding: EdgeInsets.fromLTRB(
@@ -1670,14 +1685,14 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     Color cardColor,
     Color textColor,
   ) {
+    _chaptersFuture ??= _firestore
+        .collection('users')
+        .doc(widget.userId)
+        .collection('chapters')
+        .orderBy('number')
+        .get();
     return FutureBuilder<QuerySnapshot>(
-      future:
-          _firestore
-              .collection('users')
-              .doc(widget.userId)
-              .collection('chapters')
-              .orderBy('number')
-              .get(),
+      future: _chaptersFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
@@ -1864,6 +1879,21 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
     Color textColor,
     Color hintColor,
   ) {
+    final currentUid = FirebaseAuth.instance.currentUser?.uid;
+    final bool isOwner = journeeData['userId'] == currentUid;
+    final hiddenFriends = journeeData['hiddenTextFriends'] is List
+        ? (journeeData['hiddenTextFriends'] as List).whereType<String>().toList()
+        : const <String>[];
+    final bool isHiddenFromMe =
+        currentUid != null && hiddenFriends.contains(currentUid);
+    final rawText =
+        (journeeData['texte1'] ?? journeeData['texte'] ?? '').toString();
+    final rawMasked = journeeData['texte1Masked'] as String?;
+    final visibleText =
+        (!isOwner && isHiddenFromMe && rawMasked != null && rawMasked.isNotEmpty)
+            ? rawMasked
+            : rawText;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1871,7 +1901,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
           Text(journeeData['emoji'], style: const TextStyle(fontSize: 40)),
         SizedBox(height: journeeData['emoji'] != null ? 8 : 0),
         Text(
-          journeeData['texte1'] ?? '',
+          visibleText,
           style: theme.textTheme.bodyLarge?.copyWith(color: textColor),
         ),
         if (journeeData['commentaire'] != null &&
@@ -1971,6 +2001,7 @@ class _ProfileUserPageState extends State<ProfileUserPage> {
             ],
           ),
     );
+    controller.dispose();
 
     if (motif == null || motif.isEmpty) return;
 
@@ -2256,9 +2287,11 @@ class _FloatingSouvenirCardState extends State<FloatingSouvenirCard>
     final size = MediaQuery.of(context).size;
     const cardWidth = 180.0;
     const cardHeight = 120.0;
+    final maxX = max(0.0, size.width - cardWidth);
+    final maxY = max(0.0, size.height - cardHeight);
     setState(() {
-      _x = _random.nextDouble() * (size.width - cardWidth);
-      _y = _random.nextDouble() * (size.height - cardHeight);
+      _x = _random.nextDouble() * maxX;
+      _y = _random.nextDouble() * maxY;
       _vx = (_random.nextDouble() - 0.5) * 1.2;
       _vy = (_random.nextDouble() - 0.5) * 1.2;
     });
@@ -2269,24 +2302,30 @@ class _FloatingSouvenirCardState extends State<FloatingSouvenirCard>
     final size = MediaQuery.of(context).size;
     const cardWidth = 180.0;
     const cardHeight = 120.0;
+    final maxX = max(0.0, size.width - cardWidth);
+    final maxY = max(0.0, size.height - cardHeight);
+    bool bounced = false;
+    bool needsReplacement = false;
     setState(() {
       _x += _vx;
       _y += _vy;
-      bool bounced = false;
-      if ((_x <= 0 && _vx < 0) || (_x >= size.width - cardWidth && _vx > 0)) {
+      if ((_x <= 0 && _vx < 0) || (_x >= maxX && _vx > 0)) {
         _vx *= -1;
         bounced = true;
       }
-      if ((_y <= 0 && _vy < 0) || (_y >= size.height - cardHeight && _vy > 0)) {
+      if ((_y <= 0 && _vy < 0) || (_y >= maxY && _vy > 0)) {
         _vy *= -1;
         bounced = true;
       }
       if (bounced) {
-        widget.onSendToBack();
         _bounceCount++;
-        if (_bounceCount >= _maxBounces) widget.onNeedsReplacement();
+        if (_bounceCount >= _maxBounces) needsReplacement = true;
       }
     });
+    if (bounced) {
+      widget.onSendToBack();
+      if (needsReplacement) widget.onNeedsReplacement();
+    }
   }
 
   @override
@@ -2361,6 +2400,8 @@ class _FloatingPinnedItemCardState extends State<FloatingPinnedItemCard>
   final Random _random = Random();
   double _x = 0, _y = 0, _vx = 0, _vy = 0;
   Size _cardActualSize = const Size(150.0, 200.0); // Taille par défaut
+  ImageStream? _imageStream;
+  ImageStreamListener? _imageStreamListener;
 
   @override
   void initState() {
@@ -2386,6 +2427,9 @@ class _FloatingPinnedItemCardState extends State<FloatingPinnedItemCard>
   }
 
   void _resolveImageSize() {
+    if (_imageStream != null && _imageStreamListener != null) {
+      _imageStream!.removeListener(_imageStreamListener!);
+    }
     final String shape = widget.itemData['pin_shape'] ?? 'carrer';
     final String color = widget.itemData['pin_color'] ?? 'bleu';
     final assetPath = 'assets/${shape}_${color}.png';
@@ -2393,26 +2437,28 @@ class _FloatingPinnedItemCardState extends State<FloatingPinnedItemCard>
     final imageProvider = AssetImage(assetPath);
     final config = createLocalImageConfiguration(context);
 
-    imageProvider
-        .resolve(config)
-        .addListener(
-          ImageStreamListener((ImageInfo info, bool _) {
-            if (mounted) {
-              final double aspect = info.image.width / info.image.height;
-              setState(() {
-                // Ajuste la hauteur de la boîte de collision exactement sur le PNG
-                _cardActualSize = Size(150.0, 150.0 / aspect);
-              });
-            }
-          }),
-        );
+    final stream = imageProvider.resolve(config);
+    final listener = ImageStreamListener((ImageInfo info, bool _) {
+      if (mounted) {
+        final double aspect = info.image.width / info.image.height;
+        setState(() {
+          // Ajuste la hauteur de la boîte de collision exactement sur le PNG
+          _cardActualSize = Size(150.0, 150.0 / aspect);
+        });
+      }
+    });
+    _imageStream = stream;
+    _imageStreamListener = listener;
+    stream.addListener(listener);
   }
 
   void _initializePositionAndVelocity(BuildContext context) {
     final size = MediaQuery.of(context).size;
+    final maxX = max(0.0, size.width - _cardActualSize.width);
+    final maxY = max(0.0, size.height - _cardActualSize.height);
     setState(() {
-      _x = _random.nextDouble() * (size.width - _cardActualSize.width);
-      _y = _random.nextDouble() * (size.height - _cardActualSize.height);
+      _x = _random.nextDouble() * maxX;
+      _y = _random.nextDouble() * maxY;
       _vx = (_random.nextDouble() - 0.5) * 1.5;
       _vy = (_random.nextDouble() - 0.5) * 1.5;
     });
@@ -2421,16 +2467,16 @@ class _FloatingPinnedItemCardState extends State<FloatingPinnedItemCard>
   void _updatePosition() {
     if (!mounted) return;
     final size = MediaQuery.of(context).size;
+    final maxX = max(0.0, size.width - _cardActualSize.width);
+    final maxY = max(0.0, size.height - _cardActualSize.height);
     setState(() {
       _x += _vx;
       _y += _vy;
       // On utilise _cardActualSize pour des collisions pixel perfect
-      if ((_x <= 0 && _vx < 0) ||
-          (_x >= size.width - _cardActualSize.width && _vx > 0)) {
+      if ((_x <= 0 && _vx < 0) || (_x >= maxX && _vx > 0)) {
         _vx *= -1;
       }
-      if ((_y <= 0 && _vy < 0) ||
-          (_y >= size.height - _cardActualSize.height && _vy > 0)) {
+      if ((_y <= 0 && _vy < 0) || (_y >= maxY && _vy > 0)) {
         _vy *= -1;
       }
     });
@@ -2438,6 +2484,9 @@ class _FloatingPinnedItemCardState extends State<FloatingPinnedItemCard>
 
   @override
   void dispose() {
+    if (_imageStream != null && _imageStreamListener != null) {
+      _imageStream!.removeListener(_imageStreamListener!);
+    }
     _controller.dispose();
     super.dispose();
   }

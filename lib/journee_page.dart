@@ -117,6 +117,7 @@ class _JourneePageState extends State<JourneePage> {
 
   // REMOVED: bool _showMentionSuggestions = false; // Simplifié, géré par l'overlay
   bool _hasHiddenText = false;
+  int _previousTextLength = 0;
 
   // NOUVEAU : Variable d'état pour le statut VIP
   bool _isVip = false;
@@ -162,6 +163,7 @@ class _JourneePageState extends State<JourneePage> {
 
   @override
   void dispose() {
+    _speech.stop();
     _controller.removeListener(_handleControllerChanges);
     _controller.dispose();
     _focusNode.dispose();
@@ -526,7 +528,7 @@ class _JourneePageState extends State<JourneePage> {
                 Navigator.pop(ctx);
                 try {
                   final List<XFile> images = await _picker.pickMultiImage(imageQuality: 85);
-                  if (images.isNotEmpty) {
+                  if (images.isNotEmpty && mounted) {
                     setState(() {
                       _displayMedia.addAll(images.map((f) => MediaItem(file: f, isVideo: false)));
                     });
@@ -575,6 +577,7 @@ class _JourneePageState extends State<JourneePage> {
                       }
                       return;
                     }
+                    if (!mounted) return;
                     setState(() {
                       _displayMedia.add(MediaItem(file: video, isVideo: true));
                     });
@@ -605,10 +608,12 @@ class _JourneePageState extends State<JourneePage> {
   Future<void> _toggleListening() async {
   // 1. Vérifier le statut VIP
   final subData = await getUserSubscriptionData();
+  if (!mounted) return;
   final bool isVip = subData['isVip'] ?? false;
 
   // 2. Demander la permission micro
   var status = await Permission.microphone.request();
+  if (!mounted) return;
   if (!status.isGranted) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(AppLocalizations.of(context)?.micPermissionDenied ?? "Permission microphone refusée")),
@@ -620,7 +625,14 @@ class _JourneePageState extends State<JourneePage> {
   bool available = await _speech.initialize(
     onStatus: (val) {
       if (val == 'done' || val == 'notListening') {
-        if (mounted) setState(() => _isListening = false);
+        if (mounted) {
+          setState(() => _isListening = false);
+          if (isVip && _vipAudioBuffer.isNotEmpty) {
+            final textToProcess = _vipAudioBuffer;
+            _vipAudioBuffer = "";
+            _processVipTextWithAI(textToProcess);
+          }
+        }
       }
     },
     onError: (errorNotification) {
@@ -632,6 +644,7 @@ class _JourneePageState extends State<JourneePage> {
       }
     },
   );
+  if (!mounted) return;
 
   if (!available) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -652,20 +665,23 @@ class _JourneePageState extends State<JourneePage> {
     _speech.listen(
       onResult: (result) {
         if (!mounted || !result.finalResult) return;
-        final selection = _controller.selection;
         final words = result.recognizedWords.trim();
         if (words.isEmpty) return;
 
-        final plainBefore = selection.start > 0
-            ? _controller.document.toPlainText().substring(0, selection.start)
-            : '';
+        final plainText = _controller.document.toPlainText();
+        final maxOffset = plainText.isNotEmpty ? plainText.length - 1 : 0;
+        final selection = _controller.selection;
+        final start = selection.isValid ? selection.start.clamp(0, maxOffset) : maxOffset;
+        final end = selection.isValid ? selection.end.clamp(start, maxOffset) : start;
+
+        final plainBefore = start > 0 ? plainText.substring(0, start) : '';
         final needsSpace = plainBefore.isNotEmpty && !plainBefore.endsWith(' ') && !plainBefore.endsWith('\n');
         final textToInsert = needsSpace ? ' $words' : words;
 
-        final lengthToReplace = selection.end - selection.start;
-        _controller.document.replace(selection.start, lengthToReplace, textToInsert);
+        final lengthToReplace = end - start;
+        _controller.document.replace(start, lengthToReplace, textToInsert);
         _controller.updateSelection(
-          TextSelection.collapsed(offset: selection.start + textToInsert.length),
+          TextSelection.collapsed(offset: start + textToInsert.length),
           quill.ChangeSource.local,
         );
       },
@@ -681,7 +697,7 @@ class _JourneePageState extends State<JourneePage> {
     setState(() => _isListening = false);
     await _speech.stop();
     
-    if (_vipAudioBuffer.isNotEmpty) {
+    if (mounted && _vipAudioBuffer.isNotEmpty) {
       final textToProcess = _vipAudioBuffer;
       _vipAudioBuffer = ""; // Reset buffer
       _processVipTextWithAI(textToProcess);
@@ -741,13 +757,17 @@ Future<void> _processVipTextWithAI(String rawText) async {
 
     // Insérer au niveau du curseur
     if (mounted && correctedText.isNotEmpty) {
+      final plainText = _controller.document.toPlainText();
+      final maxOffset = plainText.isNotEmpty ? plainText.length - 1 : 0;
       final selection = _controller.selection;
-      final lengthToReplace = selection.end - selection.start;
+      final start = selection.isValid ? selection.start.clamp(0, maxOffset) : maxOffset;
+      final end = selection.isValid ? selection.end.clamp(start, maxOffset) : start;
+      final lengthToReplace = end - start;
       
-      _controller.document.replace(selection.start, lengthToReplace, correctedText);
+      _controller.document.replace(start, lengthToReplace, correctedText);
       
       _controller.updateSelection(
-        TextSelection.collapsed(offset: selection.start + correctedText.length),
+        TextSelection.collapsed(offset: start + correctedText.length),
         quill.ChangeSource.local,
       );
       
@@ -838,10 +858,15 @@ RÉPONDS STRICTEMENT AU FORMAT JSON SUIVANT, SANS AUCUN TEXTE AUTOUR :
 
         final Map<String, dynamic> parsed = jsonDecode(cleanJson);
 
-        // 1. Récupération de la note
+        // 1. Récupération de la note (tolérant aux int, double ou String "75/100")
         if (avecNoteIA && parsed['note'] != null) {
-          _note = (parsed['note'] as num).toInt().clamp(0, 100);
-          _manualNoteSelected = false;
+          final parsedNum = parsed['note'] is num
+              ? parsed['note'] as num
+              : num.tryParse(parsed['note'].toString().split('/').first.trim());
+          if (parsedNum != null) {
+            _note = parsedNum.round().clamp(0, 100);
+            _manualNoteSelected = false;
+          }
         } else if (!avecNoteIA) {
           _note = null;
         }
@@ -950,10 +975,11 @@ RÉPONDS STRICTEMENT AU FORMAT JSON SUIVANT, SANS AUCUN TEXTE AUTOUR :
       for (final media in _displayMedia) {
         if (media.file != null) {
           final file = media.file!;
-          final fileExt = p.extension(file.name);
+          final rawExt = p.extension(file.name).replaceAll('.', '').toLowerCase();
+          final ext = rawExt.isNotEmpty ? rawExt : 'jpeg';
           final isVid = media.isVideo;
           final folder = isVid ? 'videos' : 'photos';
-          final mimeType = isVid ? 'video/mp4' : 'image/${fileExt.replaceAll('.', '')}';
+          final mimeType = isVid ? 'video/mp4' : 'image/$ext';
 
           final fileName = '$userId/$folder/${DateTime.now().millisecondsSinceEpoch}_${p.basename(file.name)}';
           final fileBytes = await file.readAsBytes();
@@ -1020,19 +1046,8 @@ RÉPONDS STRICTEMENT AU FORMAT JSON SUIVANT, SANS AUCUN TEXTE AUTOUR :
         'texte1': textToStore,
         'texte1Masked': texte1Masked,
         'hasMaskedText': _hiddenTextDetails.isNotEmpty,
-        'hiddenTextDetails':
-            _hiddenTextDetails.isNotEmpty
-                ? _hiddenTextDetails
-                    .map(
-                      (d) => {
-                        'text': d['text'],
-                        'friendIds': List<String>.from(
-                          d['friendIds'] as List? ?? [],
-                        ),
-                      },
-                    )
-                    .toList()
-                : null,
+        // SÉCURITÉ : ne jamais écrire le texte confidentiel en clair dans le document partagé `journees`
+        'hiddenTextDetails': null,
         'estPublic': _estPublic,
 
         // 👇 LA CORRECTION EST ICI 👇
@@ -1102,6 +1117,16 @@ RÉPONDS STRICTEMENT AU FORMAT JSON SUIVANT, SANS AUCUN TEXTE AUTOUR :
               .toList(),
           'updatedAt': FieldValue.serverTimestamp(),
         });
+      } else if (widget.journeeToEdit != null && journeeId != null) {
+        // Supprimer l'ancien document privé si tout texte masqué a été retiré lors de l'édition
+        try {
+          await FirebaseFirestore.instance
+              .collection('users')
+              .doc(userId)
+              .collection('private_journees')
+              .doc(journeeId)
+              .delete();
+        } catch (_) {}
       }
 
       if (_mentionedUserIds.isNotEmpty) {
@@ -1128,7 +1153,12 @@ RÉPONDS STRICTEMENT AU FORMAT JSON SUIVANT, SANS AUCUN TEXTE AUTOUR :
         NotificationService.notifyFriendsOfNewPost(myUsername);
       }
 
-      if (_postAsSouvenir) {
+      final bool canActuallyPostAsSouvenir =
+          _postAsSouvenir &&
+          _isVip &&
+          (_countWords(textePrincipal) >= 10 || _displayMedia.isNotEmpty);
+
+      if (canActuallyPostAsSouvenir) {
         // ✅ On utilise le résumé déjà calculé par l'appel unique, SANS réappeler l'IA !
         final souvenirTexte = (_cachedSouvenirSummary != null && _cachedSouvenirSummary!.isNotEmpty)
             ? _cachedSouvenirSummary!
@@ -1153,10 +1183,12 @@ RÉPONDS STRICTEMENT AU FORMAT JSON SUIVANT, SANS AUCUN TEXTE AUTOUR :
         });
       }
 
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(currentUser.uid)
-          .update({'qualiteDeVieActuelle': nouvelleQualiteDeVie});
+      if (widget.journeeToEdit == null) {
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(currentUser.uid)
+            .update({'qualiteDeVieActuelle': nouvelleQualiteDeVie});
+      }
 
       // Suppression de l'appel IA en cascade _classifierExtraitsParThemes :
       // Déjà traité en amont sans surcoût par _dispatchExtraitsBiographiques !
@@ -1802,7 +1834,7 @@ Texte à analyser : $texte''',
         final isDarkMode = brightness == Brightness.dark;
 
         return Theme(
-          data: isDarkMode ? ThemeData.dark() : ThemeData.light(),
+          data: Theme.of(context),
           child: Scaffold(
             backgroundColor:
                 isDarkMode ? const Color(0xFF121212) : Colors.grey.shade50,
@@ -2675,10 +2707,16 @@ Texte à analyser : $texte''',
               .where('users', arrayContains: currentUser.uid)
               .get();
 
-      List<Future<Map<String, dynamic>>> friendFutures =
+      List<Future<Map<String, dynamic>?>> friendFutures =
           friendsSnapshot.docs.map((doc) async {
-            List<String> users = List<String>.from(doc['users']);
-            String friendId = users.firstWhere((id) => id != currentUser.uid);
+            final rawUsers = (doc.data() as Map<String, dynamic>?)?['users'];
+            final List<String> users =
+                rawUsers is List ? rawUsers.whereType<String>().toList() : [];
+            final String friendId = users.firstWhere(
+              (id) => id != currentUser.uid,
+              orElse: () => '',
+            );
+            if (friendId.isEmpty) return null;
             DocumentSnapshot userDoc =
                 await FirebaseFirestore.instance
                     .collection('users')
@@ -2691,7 +2729,8 @@ Texte à analyser : $texte''',
               'name': uData['name'] ?? '',
             };
           }).toList();
-      return await Future.wait(friendFutures);
+      final results = await Future.wait(friendFutures);
+      return results.whereType<Map<String, dynamic>>().toList();
     } catch (e) {
       return [];
     }
@@ -2718,7 +2757,7 @@ Texte à analyser : $texte''',
     final TextSelection selection = _controller.selection;
 
     if (_previousSelection != null &&
-        plainText.length == _controller.document.toPlainText().length &&
+        plainText.length == _previousTextLength &&
         selection != _previousSelection &&
         selection.isCollapsed) {
       final style = _controller.getSelectionStyle();
@@ -2741,8 +2780,9 @@ Texte à analyser : $texte''',
       }
     }
     _previousSelection = selection;
+    _previousTextLength = plainText.length;
 
-    if (selection.baseOffset > 0) {
+    if (selection.isValid && selection.baseOffset > 0 && selection.baseOffset <= plainText.length) {
       final textBeforeCursor = plainText.substring(0, selection.baseOffset);
       final lastAtIndex = textBeforeCursor.lastIndexOf('@');
 
@@ -2790,11 +2830,16 @@ Texte à analyser : $texte''',
   void _insertMentionInQuill(String friendName, String friendId) {
     final text = _controller.document.toPlainText();
     final selection = _controller.selection;
-    final textBeforeCursor = text.substring(0, selection.baseOffset);
+    if (!selection.isValid) {
+      _removeOverlay();
+      return;
+    }
+    final safeOffset = selection.baseOffset.clamp(0, text.length);
+    final textBeforeCursor = text.substring(0, safeOffset);
     final lastAtIndex = textBeforeCursor.lastIndexOf('@');
 
     if (lastAtIndex != -1) {
-      final deleteLength = selection.baseOffset - lastAtIndex;
+      final deleteLength = safeOffset - lastAtIndex;
       _controller.document.delete(lastAtIndex, deleteLength);
       _controller.document.insert(lastAtIndex, '@$friendName ');
       _controller.updateSelection(
@@ -3047,7 +3092,9 @@ Texte à analyser : $texte''',
                           leading: CircleAvatar(
                             backgroundColor: Theme.of(context).colorScheme.primary,
                             child: Text(
-                              (friend['username']?.substring(0, 1) ?? 'U')
+                              ((friend['username'] as String?)?.trim().isNotEmpty == true
+                                      ? (friend['username'] as String).trim()[0]
+                                      : 'U')
                                   .toUpperCase(),
                               style: const TextStyle(
                                 color: Colors.white,

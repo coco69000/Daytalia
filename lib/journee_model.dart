@@ -75,22 +75,22 @@ class JourneeModel {
     this.motsCles,
     this.photoUrls = const [],
     this.videoUrls = const [],
-    this.reactions = const {},
+    Map<String, List<String>>? reactions,
     this.mentionedUserIds = const [],
     this.isRepost = false,
     this.repostedFromUserId,
     this.repostedFromUserName,
     this.cardColor,
     this.conseilsIA,
-  });
+  }) : reactions = reactions != null
+           ? reactions.map((k, v) => MapEntry(k, List<String>.from(v)))
+           : <String, List<String>>{};
 
   // Getter de compatibilité descendante si du code appelle encore .texte1
   String? get texte1 => texte;
 
-  // Contenu affichable prenant en compte le masque éventuel
-  String get displayContent => (texte1Masked != null && texte1Masked!.isNotEmpty)
-      ? texte1Masked!
-      : (texte ?? commentaire ?? '');
+  // Contenu affichable : `texte` est déjà résolu selon la visibilité dans fromFirestore
+  String get displayContent => texte ?? commentaire ?? '';
 
   // Affichage formaté pour les widgets
   String get formattedNote => note != null ? '$note/100' : '';
@@ -138,9 +138,10 @@ class JourneeModel {
     // Extraction des réactions
     Map<String, List<String>> reactionsMap = {};
     if (data['reactions'] is Map) {
-      (data['reactions'] as Map<String, dynamic>).forEach((key, value) {
+      (data['reactions'] as Map).forEach((key, value) {
         if (value is List) {
-          reactionsMap[key] = List<String>.from(value);
+          reactionsMap[key.toString()] =
+              value.whereType<String>().toList();
         }
       });
     }
@@ -149,13 +150,15 @@ class JourneeModel {
     final rawKeywords = data['motsCles'] ?? data['mots_cles'];
     List<String>? keywords;
     if (rawKeywords is List) {
-      keywords = List<String>.from(rawKeywords);
+      keywords = rawKeywords.whereType<String>().toList();
     }
 
     // Gestion de l'affichage masqué selon l'utilisateur connecté
     final currentUserId = FirebaseAuth.instance.currentUser?.uid;
     final bool isOwner = data['userId'] == currentUserId;
-    final hiddenFriends = List<String>.from(data['hiddenTextFriends'] ?? []);
+    final hiddenFriends = data['hiddenTextFriends'] is List
+        ? (data['hiddenTextFriends'] as List).whereType<String>().toList()
+        : <String>[];
     final bool isHiddenFromMe = currentUserId != null && hiddenFriends.contains(currentUserId);
 
     final rawText = data['texte1'] ?? data['texte'] ?? '';
@@ -177,28 +180,33 @@ class JourneeModel {
           : DateTime.now(),
       userCountry: data['userCountry'],
       hiddenTextFriends: hiddenFriends,
-      hiddenTextDetails: data['hiddenTextDetails'] != null
-          ? List<Map<String, dynamic>>.from(
-              (data['hiddenTextDetails'] as List).map(
-                (e) => Map<String, dynamic>.from(e as Map),
-              ),
-            )
+      hiddenTextDetails: data['hiddenTextDetails'] is List
+          ? (data['hiddenTextDetails'] as List)
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList()
           : null,
-      emoji: data['emoji'],
-      commentaire: data['commentaire'],
-      qualite: data['qualite'] ?? 'normale',
+      emoji: data['emoji']?.toString(),
+      commentaire: data['commentaire']?.toString(),
+      qualite: data['qualite']?.toString() ?? 'normale',
       note: parsedNote,
       motsCles: keywords,
-      photoUrls: List<String>.from(data['photoUrls'] ?? []),
-      videoUrls: List<String>.from(data['videoUrls'] ?? []),
+      photoUrls: data['photoUrls'] is List
+          ? (data['photoUrls'] as List).whereType<String>().toList()
+          : const [],
+      videoUrls: data['videoUrls'] is List
+          ? (data['videoUrls'] as List).whereType<String>().toList()
+          : const [],
       reactions: reactionsMap,
-      mentionedUserIds: List<String>.from(data['mentionedUserIds'] ?? []),
-      isRepost: data['isRepost'] ?? false,
-      repostedFromUserId: data['repostedFromUserId'],
-      repostedFromUserName: data['repostedFromUserName'],
-      cardColor: data['cardColor'],
+      mentionedUserIds: data['mentionedUserIds'] is List
+          ? (data['mentionedUserIds'] as List).whereType<String>().toList()
+          : const [],
+      isRepost: data['isRepost'] == true,
+      repostedFromUserId: data['repostedFromUserId']?.toString(),
+      repostedFromUserName: data['repostedFromUserName']?.toString(),
+      cardColor: data['cardColor']?.toString(),
       conseilsIA: data['conseilsIA'] is List
-          ? List<String>.from(data['conseilsIA'])
+          ? (data['conseilsIA'] as List).whereType<String>().toList()
           : null,
     );
   }

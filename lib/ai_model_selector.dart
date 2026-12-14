@@ -16,7 +16,7 @@ Future<String> resolveAiModel({bool? isVip}) async {
 
   try {
     final userDoc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
-    final vip = userDoc.data()?['isVip'] ?? false;
+    final vip = userDoc.data()?['isVip'] == true;
     return vip ? kVipAiModel : kDefaultAiModel;
   } catch (_) {
     return kDefaultAiModel;

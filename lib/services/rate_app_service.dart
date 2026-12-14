@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:in_app_review/in_app_review.dart';
@@ -6,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme_manager.dart';
+import 'feedback_service.dart';
 
 /// Gère l'affichage stratégique de la popup de notation sur Google Play
 /// via l'API officielle Google Play In-App Review (avec repli vers le Play Store),
@@ -76,36 +79,34 @@ class RateAppService {
     _isDialogOpen = true;
 
     try {
+      bool actionHandled = false;
       await showDialog<void>(
         context: context,
         barrierDismissible: true,
         builder: (dialogContext) => _RateAppDialog(
           onStarSelected: (rating) async {
+            actionHandled = true;
             await storage.setBool(_prefNeverShow, true);
             if (dialogContext.mounted) {
               Navigator.of(dialogContext).pop();
             }
-            await requestInAppReview();
+            if (rating <= 3) {
+              if (context.mounted) {
+                await FeedbackService.showFeedbackSheet(context);
+              }
+            } else {
+              await requestInAppReview();
+            }
           },
           onLater: () async {
-            final deferCount = (storage.getInt(_prefDeferCount) ?? 0) + 1;
-            final cooldownIndex = (deferCount - 1).clamp(
-              0,
-              _deferCooldownDays.length - 1,
-            );
-            final cooldownDays = _deferCooldownDays[cooldownIndex];
-            final nextAt = DateTime.now()
-                .add(Duration(days: cooldownDays))
-                .millisecondsSinceEpoch;
-
-            await storage.setInt(_prefDeferCount, deferCount);
-            await storage.setInt(_prefNextPromptAt, nextAt);
-
+            actionHandled = true;
+            await _scheduleDeferCooldown(storage);
             if (dialogContext.mounted) {
               Navigator.of(dialogContext).pop();
             }
           },
           onNeverShow: () async {
+            actionHandled = true;
             await storage.setBool(_prefNeverShow, true);
             if (dialogContext.mounted) {
               Navigator.of(dialogContext).pop();
@@ -113,9 +114,27 @@ class RateAppService {
           },
         ),
       );
+      if (!actionHandled) {
+        await _scheduleDeferCooldown(storage);
+      }
     } finally {
       _isDialogOpen = false;
     }
+  }
+
+  static Future<void> _scheduleDeferCooldown(SharedPreferences storage) async {
+    final deferCount = (storage.getInt(_prefDeferCount) ?? 0) + 1;
+    final cooldownIndex = (deferCount - 1).clamp(
+      0,
+      _deferCooldownDays.length - 1,
+    );
+    final cooldownDays = _deferCooldownDays[cooldownIndex];
+    final nextAt = DateTime.now()
+        .add(Duration(days: cooldownDays))
+        .millisecondsSinceEpoch;
+
+    await storage.setInt(_prefDeferCount, deferCount);
+    await storage.setInt(_prefNextPromptAt, nextAt);
   }
 
   /// Déclenche le flux natif Google Play In-App Review si disponible,
@@ -142,29 +161,35 @@ class RateAppService {
     } catch (_) {}
 
     try {
-      if (!kIsWeb) {
+      if (!kIsWeb && !Platform.isIOS) {
         await _inAppReview.openStoreListing();
         return;
       }
     } catch (e) {
       debugPrint('[RateAppService] openStoreListing error: $e');
     }
-    await _openPlayStore();
+    await _openStoreUrl();
   }
 
-  static Future<void> _openPlayStore() async {
-    final marketUri = Uri.parse(_marketUrl);
-    if (await canLaunchUrl(marketUri)) {
-      final launched = await launchUrl(
-        marketUri,
-        mode: LaunchMode.externalApplication,
-      );
-      if (launched) return;
+  static Future<void> _openStoreUrl() async {
+    if (!kIsWeb && Platform.isAndroid) {
+      final marketUri = Uri.parse(_marketUrl);
+      if (await canLaunchUrl(marketUri)) {
+        final launched = await launchUrl(
+          marketUri,
+          mode: LaunchMode.externalApplication,
+        );
+        if (launched) return;
+      }
     }
 
     final webUri = Uri.parse(webPlayStoreUrl);
-    await launchUrl(webUri, mode: LaunchMode.externalApplication);
+    if (await canLaunchUrl(webUri)) {
+      await launchUrl(webUri, mode: LaunchMode.externalApplication);
+    }
   }
+
+  static Future<void> _openPlayStore() => _openStoreUrl();
 }
 
 class _RateAppDialog extends StatefulWidget {

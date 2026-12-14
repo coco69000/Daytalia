@@ -339,12 +339,15 @@ class _MemoriesPageState extends State<MemoriesPage>
     }
   }
 
-  Future<void> _updateAverageRatingForMonth(DateTime monthDate) async {
+  Future<void> _updateAverageRatingForMonth(
+    DateTime monthDate, {
+    bool forceRefresh = false,
+  }) async {
     User? currentUser = FirebaseAuth.instance.currentUser;
     if (currentUser == null) return;
 
     final String monthKey = '${monthDate.year}-${monthDate.month}';
-    if (_monthlyAverageRatings.containsKey(monthKey)) {
+    if (!forceRefresh && _monthlyAverageRatings.containsKey(monthKey)) {
       setState(() {
         if (_currentDisplayedMonth.year == monthDate.year &&
             _currentDisplayedMonth.month == monthDate.month) {
@@ -1020,7 +1023,7 @@ class _MemoriesPageState extends State<MemoriesPage>
                               (context) => DayDetailsPage(
                                 selectedDay: currentDay,
                                 isPinningMode: true,
-                                pinItemType: widget.pinItemType!,
+                                pinItemType: widget.pinItemType,
                               ),
                         ),
                       );
@@ -1040,6 +1043,7 @@ class _MemoriesPageState extends State<MemoriesPage>
                       if (!widget.isPinningMode) {
                         await _updateAverageRatingForMonth(
                           _currentDisplayedMonth,
+                          forceRefresh: true,
                         );
                       }
                     }
@@ -1407,14 +1411,14 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
           Icon(
             Icons.memory,
             size: 100,
-            color: _textColor.withValues(alpha: 0.5),
+            color: textColor.withValues(alpha: 0.5),
           ),
           const SizedBox(height: 20),
           Text(
             AppLocalizations.of(context)?.noMemoriesForDate ??
                 'Aucun souvenir pour cette date',
             style: TextStyle(
-              color: _textColor.withValues(alpha: 0.7),
+              color: textColor.withValues(alpha: 0.7),
               fontSize: 18,
             ),
           ),
@@ -1702,6 +1706,52 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
   void _showPopupCard(BuildContext context, JourneeModel journee) {
     final isDark = appBrightnessNotifier.value == Brightness.dark;
 
+    bool isSearching = false;
+    String? searchError;
+    List<MapEntry<JourneeModel, double>>? displayedSimilarities;
+    DateTime? lastSearchDate;
+    bool hasResultsInCache = false;
+
+    Future<void> loadCache() async {
+      if (journee.id == null) return;
+      final doc =
+          await FirebaseFirestore.instance
+              .collection('journees')
+              .doc(journee.id)
+              .get();
+      if (!doc.exists) return;
+      final data = doc.data();
+      final cache = data?['similarJourneesCache'] as Map<String, dynamic>?;
+      final ts = data?['lastSimilaritySearchDate'] as Timestamp?;
+      if (ts != null) lastSearchDate = ts.toDate();
+      if (cache != null && cache.isNotEmpty) {
+        hasResultsInCache = true;
+        final futures =
+            cache.entries.map((entry) async {
+              final d =
+                  await FirebaseFirestore.instance
+                      .collection('journees')
+                      .doc(entry.key)
+                      .get();
+              if (d.exists) {
+                return MapEntry(
+                  JourneeModel.fromFirestore(d),
+                  (entry.value as num).toDouble(),
+                );
+              }
+              return null;
+            }).toList();
+        final results =
+            (await Future.wait(futures))
+                .whereType<MapEntry<JourneeModel, double>>()
+                .toList();
+        results.sort((a, b) => b.value.compareTo(a.value));
+        displayedSimilarities = results;
+      }
+    }
+
+    final Future<void> cacheFuture = loadCache();
+
     showGeneralDialog(
       context: context,
       barrierDismissible: true,
@@ -1794,81 +1844,25 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
                                 20,
                               ),
                               child: StatefulBuilder(
-                                builder: (context, setStateDialog) {
-                                  bool isSearching = false;
-                                  String? searchError;
-                                  List<MapEntry<JourneeModel, double>>?
-                                  displayedSimilarities;
-                                  DateTime? lastSearchDate;
-                                  bool hasResultsInCache = false;
-
-                                  Future<void> loadCache() async {
-                                    if (journee.id == null) return;
-                                    final doc =
-                                        await FirebaseFirestore.instance
-                                            .collection('journees')
-                                            .doc(journee.id)
-                                            .get();
-                                    if (!doc.exists) return;
-                                    final data = doc.data();
-                                    final cache =
-                                        data?['similarJourneesCache']
-                                            as Map<String, dynamic>?;
-                                    final ts =
-                                        data?['lastSimilaritySearchDate']
-                                            as Timestamp?;
-                                    if (ts != null)
-                                      lastSearchDate = ts.toDate();
-                                    if (cache != null && cache.isNotEmpty) {
-                                      hasResultsInCache = true;
-                                      final futures =
-                                          cache.entries.map((entry) async {
-                                            final d =
-                                                await FirebaseFirestore.instance
-                                                    .collection('journees')
-                                                    .doc(entry.key)
-                                                    .get();
-                                            if (d.exists) {
-                                              return MapEntry(
-                                                JourneeModel.fromFirestore(d),
-                                                (entry.value as num).toDouble(),
-                                              );
-                                            }
-                                            return null;
-                                          }).toList();
-                                      final results =
-                                          (await Future.wait(futures))
-                                              .whereType<
-                                                MapEntry<JourneeModel, double>
-                                              >()
-                                              .toList();
-                                      results.sort(
-                                        (a, b) => b.value.compareTo(a.value),
-                                      );
-                                      displayedSimilarities = results;
-                                    }
-                                  }
-
+                                builder: (dialogCtx, setStateDialog) {
                                   Future<void> handleSearch() async {
+                                    final uid =
+                                        FirebaseAuth.instance.currentUser?.uid;
+                                    if (uid == null) return;
                                     final userDoc =
                                         await FirebaseFirestore.instance
                                             .collection('users')
-                                            .doc(
-                                              FirebaseAuth
-                                                  .instance
-                                                  .currentUser
-                                                  ?.uid,
-                                            )
+                                            .doc(uid)
                                             .get();
                                     final bool isVip =
-                                        userDoc.data()?['isVip'] ?? false;
+                                        userDoc.data()?['isVip'] == true;
 
                                     if (!isVip) {
-                                      if (context.mounted) {
+                                      if (dialogCtx.mounted) {
                                         showVipPromotionPopup(
-                                          context,
+                                          dialogCtx,
                                           AppLocalizations.of(
-                                                context,
+                                                dialogCtx,
                                               )?.similarJourneesTitle ??
                                               "Journées Similaires",
                                         );
@@ -1876,45 +1870,69 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
                                       return;
                                     }
 
+                                    if (!dialogCtx.mounted) return;
                                     setStateDialog(() {
                                       isSearching = true;
                                       searchError = null;
                                     });
                                     try {
-                                      final results =
+                                      final newResults =
                                           await _findSimilarJournees(
                                             journee,
                                             searchAfter: lastSearchDate,
                                           );
-                                      await FirebaseFirestore.instance
-                                          .collection('journees')
-                                          .doc(journee.id)
-                                          .set({
-                                            'similarJourneesCache': results.map(
-                                              (k, v) => MapEntry(k.id!, v),
-                                            ),
-                                            'lastSimilaritySearchDate':
-                                                FieldValue.serverTimestamp(),
-                                          }, SetOptions(merge: true));
-                                      setStateDialog(() {
-                                        displayedSimilarities =
-                                            results.entries.toList();
-                                        hasResultsInCache = results.isNotEmpty;
-                                        lastSearchDate = DateTime.now();
-                                      });
+                                      final Map<String, MapEntry<JourneeModel, double>> mergedById = {};
+                                      for (final entry in displayedSimilarities ?? const <MapEntry<JourneeModel, double>>[]) {
+                                        if (entry.key.id != null) {
+                                          mergedById[entry.key.id!] = entry;
+                                        }
+                                      }
+                                      for (final entry in newResults.entries) {
+                                        if (entry.key.id != null) {
+                                          mergedById[entry.key.id!] = entry;
+                                        }
+                                      }
+                                      final mergedList = mergedById.values.toList()
+                                        ..sort((a, b) => b.value.compareTo(a.value));
+
+                                      if (journee.id != null) {
+                                        await FirebaseFirestore.instance
+                                            .collection('journees')
+                                            .doc(journee.id)
+                                            .set({
+                                              'similarJourneesCache': {
+                                                for (final e in mergedList)
+                                                  if (e.key.id != null)
+                                                    e.key.id!: e.value,
+                                              },
+                                              'lastSimilaritySearchDate':
+                                                  FieldValue.serverTimestamp(),
+                                            }, SetOptions(merge: true));
+                                      }
+                                      if (dialogCtx.mounted) {
+                                        setStateDialog(() {
+                                          displayedSimilarities = mergedList;
+                                          hasResultsInCache = mergedList.isNotEmpty;
+                                          lastSearchDate = DateTime.now();
+                                        });
+                                      }
                                     } catch (e) {
-                                      setStateDialog(() {
-                                        searchError = "Erreur: ${e.toString()}";
-                                      });
+                                      if (dialogCtx.mounted) {
+                                        setStateDialog(() {
+                                          searchError = "Erreur: ${e.toString()}";
+                                        });
+                                      }
                                     } finally {
-                                      setStateDialog(() {
-                                        isSearching = false;
-                                      });
+                                      if (dialogCtx.mounted) {
+                                        setStateDialog(() {
+                                          isSearching = false;
+                                        });
+                                      }
                                     }
                                   }
 
                                   return FutureBuilder(
-                                    future: loadCache(),
+                                    future: cacheFuture,
                                     builder: (context, snapshot) {
                                       if (snapshot.connectionState ==
                                           ConnectionState.waiting) {
@@ -2278,7 +2296,7 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
                   ? SouvenirModel.fromFirestore(fullDoc)
                   : SouvenirModel(
                     id: docId,
-                    userId: currentUser!.uid,
+                    userId: currentUser?.uid ?? '',
                     texte: memory['texte'] ?? '',
                     date: memory['date'] as DateTime,
                     estPublic: memory['estPublic'] ?? false,
@@ -2319,11 +2337,31 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
         );
       }
     } else if (action == 'supprimer') {
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (confirmCtx) => AlertDialog(
+          title: Text(AppLocalizations.of(context)?.delete ?? 'Supprimer ?'),
+          content: const Text('Voulez-vous vraiment supprimer cet élément ? Cette action est irréversible.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(confirmCtx, false),
+              child: Text(AppLocalizations.of(context)?.cancel ?? 'Annuler'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(confirmCtx, true),
+              style: TextButton.styleFrom(foregroundColor: Colors.red),
+              child: Text(AppLocalizations.of(context)?.delete ?? 'Supprimer'),
+            ),
+          ],
+        ),
+      );
+      if (confirm != true || !mounted) return;
       try {
         await FirebaseFirestore.instance
             .collection(collection)
             .doc(docId)
             .delete();
+        if (!mounted) return;
         _loadDayMemories();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -2334,6 +2372,7 @@ class _DayDetailsPageState extends State<DayDetailsPage> {
           ),
         );
       } catch (e) {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Erreur lors de la suppression : $e')),
         );

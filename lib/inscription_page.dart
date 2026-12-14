@@ -23,8 +23,8 @@ enum AuthFlow {
   changeNumber_EnterNew,
   changeNumber_VerifyNew,
   recoveryInfo,
-  emailInput,       // NOUVEAU
-  emailOtpVerify,   // NOUVEAU
+  emailInput, // NOUVEAU
+  emailOtpVerify, // NOUVEAU
 }
 
 class InscriptionPage extends StatefulWidget {
@@ -44,7 +44,7 @@ class _InscriptionPageState extends State<InscriptionPage> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _firstNameController = TextEditingController(); // Prénom
-  final _lastNameController = TextEditingController();  // Nom
+  final _lastNameController = TextEditingController(); // Nom
   final _usernameController = TextEditingController();
   final _otpController = TextEditingController();
   final _emailController = TextEditingController();
@@ -80,7 +80,9 @@ class _InscriptionPageState extends State<InscriptionPage> {
     if (_phoneNumber.isEmpty && _auth.currentUser?.phoneNumber != null) {
       _phoneNumber = _auth.currentUser!.phoneNumber!;
     }
-    debugPrint('[AUTH] InscriptionPage initState with initialFlow=$_currentFlow, phone=$_phoneNumber');
+    debugPrint(
+      '[AUTH] InscriptionPage initState with initialFlow=$_currentFlow, phone=$_phoneNumber',
+    );
   }
 
   @override
@@ -96,11 +98,12 @@ class _InscriptionPageState extends State<InscriptionPage> {
     super.dispose();
   }
 
-  void _resetToStart() {
+  Future<void> _resetToStart() async {
     debugPrint('[AUTH] Reset flow to start');
     if (_auth.currentUser != null) {
-      _auth.signOut();
+      await _auth.signOut();
     }
+    if (!mounted) return;
     setState(() {
       _currentFlow = AuthFlow.phoneInput;
       _isLoading = false;
@@ -109,6 +112,11 @@ class _InscriptionPageState extends State<InscriptionPage> {
       _nameController.clear();
       _firstNameController.clear();
       _lastNameController.clear();
+      _usernameController.clear();
+      _usernameError = '';
+      _isCheckingUsername = false;
+      _profileImage = null;
+      _acceptTerms = false;
       _emailController.clear();
       _emailOtpController.clear();
       _phoneNumber = '';
@@ -131,7 +139,9 @@ class _InscriptionPageState extends State<InscriptionPage> {
       initialDate: initialDate,
       firstDate: DateTime(1900),
       lastDate: DateTime.now(),
-      helpText: AppLocalizations.of(context)?.authChooseBirthdate ?? 'Choisissez votre date de naissance',
+      helpText:
+          AppLocalizations.of(context)?.authChooseBirthdate ??
+          'Choisissez votre date de naissance',
     );
 
     if (picked != null && mounted) {
@@ -147,7 +157,9 @@ class _InscriptionPageState extends State<InscriptionPage> {
     required AuthFlow nextFlow,
   }) async {
     final normalizedPhoneNumber = _normalizePhoneNumber(phoneNumber);
-    debugPrint('[AUTH] _sendOtp requested: raw=$phoneNumber normalized=$normalizedPhoneNumber nextFlow=$nextFlow');
+    debugPrint(
+      '[AUTH] _sendOtp requested: raw=$phoneNumber normalized=$normalizedPhoneNumber nextFlow=$nextFlow',
+    );
     if (!_isValidE164PhoneNumber(normalizedPhoneNumber)) {
       debugPrint('[AUTH] _sendOtp aborted: invalid E164 number');
       if (mounted) {
@@ -171,16 +183,50 @@ class _InscriptionPageState extends State<InscriptionPage> {
       await _auth.verifyPhoneNumber(
         phoneNumber: normalizedPhoneNumber,
         verificationCompleted: (credential) async {
-          debugPrint('[AUTH] verificationCompleted triggered');
+          debugPrint(
+            '[AUTH] verificationCompleted triggered (nextFlow=$nextFlow)',
+          );
           if (!mounted) return;
-          await _signInAndNavigate(credential);
-          if (mounted) setState(() => _isLoading = false);
+          if (nextFlow == AuthFlow.changeNumber_VerifyNew) {
+            try {
+              final credResult = await _auth.signInWithCredential(credential);
+              if (credResult.additionalUserInfo?.isNewUser == true) {
+                await credResult.user?.delete();
+              } else {
+                await _auth.signOut();
+              }
+              if (mounted) {
+                setState(() {
+                  _currentFlow = AuthFlow.recoveryInfo;
+                  _nameController.text =
+                      (_recoveryUserData?['name'] as String? ?? '').trim();
+                  _usernameController.text =
+                      (_recoveryUserData?['username'] as String? ?? '').trim();
+                  final birthValue = _recoveryUserData?['birthDate'];
+                  if (birthValue is Timestamp) {
+                    _birthDate = birthValue.toDate();
+                    _birthDateController.text = DateFormat(
+                      'dd/MM/yyyy',
+                    ).format(_birthDate!);
+                  }
+                  _isLoading = false;
+                });
+              }
+            } catch (e) {
+              debugPrint('[AUTH] verificationCompleted recovery error: $e');
+              if (mounted) setState(() => _isLoading = false);
+            }
+          } else {
+            await _signInAndNavigate(credential);
+            if (mounted) setState(() => _isLoading = false);
+          }
         },
         verificationFailed: (FirebaseAuthException e) {
           if (!mounted) return;
           debugPrint('[AUTH] verificationFailed: ${e.code} — ${e.message}');
           setState(() => _isLoading = false);
-          final errPrefix = AppLocalizations.of(context)?.authErrorPrefix ?? 'Erreur :';
+          final errPrefix =
+              AppLocalizations.of(context)?.authErrorPrefix ?? 'Erreur :';
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('$errPrefix ${e.message ?? e.code}'),
@@ -190,7 +236,9 @@ class _InscriptionPageState extends State<InscriptionPage> {
         },
         codeSent: (verificationId, resendToken) {
           if (!mounted) return;
-          debugPrint('[AUTH] codeSent: verificationId=$verificationId resendToken=$resendToken');
+          debugPrint(
+            '[AUTH] codeSent: verificationId=$verificationId resendToken=$resendToken',
+          );
           setState(() {
             _verificationId = verificationId;
             _currentFlow = nextFlow;
@@ -198,7 +246,9 @@ class _InscriptionPageState extends State<InscriptionPage> {
           });
         },
         codeAutoRetrievalTimeout: (verificationId) {
-          debugPrint('[AUTH] codeAutoRetrievalTimeout: verificationId=$verificationId');
+          debugPrint(
+            '[AUTH] codeAutoRetrievalTimeout: verificationId=$verificationId',
+          );
           if (mounted) _verificationId = verificationId;
         },
       );
@@ -290,7 +340,9 @@ class _InscriptionPageState extends State<InscriptionPage> {
               .where('phoneNumber', isEqualTo: _phoneNumber)
               .limit(1)
               .get();
-      debugPrint('[AUTH] Firestore result: ${userQuery.docs.length} doc(s) found');
+      debugPrint(
+        '[AUTH] Firestore result: ${userQuery.docs.length} doc(s) found',
+      );
       setState(() {
         _isExistingUser = userQuery.docs.isNotEmpty;
       });
@@ -319,7 +371,9 @@ class _InscriptionPageState extends State<InscriptionPage> {
 
     setState(() => _isLoading = true);
     try {
-      final callable = FirebaseFunctions.instance.httpsCallable('preparePhoneChange');
+      final callable = FirebaseFunctions.instance.httpsCallable(
+        'preparePhoneChange',
+      );
       final result = await callable.call({'oldPhoneNumber': _oldPhoneNumber});
 
       final data = Map<String, dynamic>.from(result.data as Map);
@@ -330,9 +384,9 @@ class _InscriptionPageState extends State<InscriptionPage> {
       });
     } catch (e) {
       final err = e.toString().replaceAll(RegExp(r'\[.*?\]'), '').trim();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(err), backgroundColor: Colors.red),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(err), backgroundColor: Colors.red));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -369,7 +423,8 @@ class _InscriptionPageState extends State<InscriptionPage> {
           _isExistingUser = false;
           _isLoading = false;
           _currentFlow = AuthFlow.newUserInfo;
-          if (_phoneNumber.isEmpty && userCredential.user?.phoneNumber != null) {
+          if (_phoneNumber.isEmpty &&
+              userCredential.user?.phoneNumber != null) {
             _phoneNumber = userCredential.user!.phoneNumber!;
           }
         });
@@ -384,7 +439,9 @@ class _InscriptionPageState extends State<InscriptionPage> {
       print('signInWithCredential error: $e');
       if (!mounted) return;
       setState(() => _isLoading = false);
-      final failPrefix = AppLocalizations.of(context)?.authLoginFailedPrefix ?? 'Connexion échouée :';
+      final failPrefix =
+          AppLocalizations.of(context)?.authLoginFailedPrefix ??
+          'Connexion échouée :';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('$failPrefix $e'),
@@ -399,7 +456,7 @@ class _InscriptionPageState extends State<InscriptionPage> {
       source: ImageSource.gallery,
       imageQuality: 50,
     );
-    if (pickedFile != null) {
+    if (pickedFile != null && mounted) {
       setState(() => _profileImage = File(pickedFile.path));
     }
   }
@@ -410,7 +467,7 @@ class _InscriptionPageState extends State<InscriptionPage> {
       debugPrint('[AUTH] Uploading profile picture for uid=$uid');
       final ref = FirebaseStorage.instance
           .ref()
-          .child('profile_pictures')
+          .child('profile_images')
           .child('$uid.jpg');
       await ref.putFile(_profileImage!);
       debugPrint('[AUTH] Profile picture upload completed for uid=$uid');
@@ -424,7 +481,8 @@ class _InscriptionPageState extends State<InscriptionPage> {
   List<String> _generateSearchKeywords(String username, String name) {
     final Set<String> keywords = {};
     void addSubstrings(String input) {
-      final clean = input.toLowerCase().replaceAll(RegExp(r'[^\w\s]'), '').trim();
+      final clean =
+          input.toLowerCase().replaceAll(RegExp(r'[^\w\s]'), '').trim();
       for (int i = 1; i <= clean.length; i++) {
         keywords.add(clean.substring(0, i));
       }
@@ -435,6 +493,7 @@ class _InscriptionPageState extends State<InscriptionPage> {
         }
       }
     }
+
     addSubstrings(username);
     addSubstrings(name);
     return keywords.where((k) => k.isNotEmpty).toList();
@@ -457,28 +516,36 @@ class _InscriptionPageState extends State<InscriptionPage> {
       return;
     }
 
-    if (!_formKey.currentState!.validate() || _usernameError.isNotEmpty) return;
+    if (!_formKey.currentState!.validate() ||
+        _usernameError.isNotEmpty ||
+        _isCheckingUsername) {
+      return;
+    }
     setState(() => _isLoading = true);
 
     final user = _auth.currentUser;
     if (user == null) {
       debugPrint('[AUTH] _createAccount aborted: no current user');
-      _resetToStart();
+      await _resetToStart();
       return;
     }
 
     try {
       debugPrint('[AUTH] Creating profile for uid=${user.uid}');
+      final normalizedUsername = _usernameController.text.toLowerCase().trim();
       String profileImageUrl = await _uploadProfilePicture(user.uid);
-      final batch = _firestore.batch();
+      final deviceFingerprint = await DeviceService.getDeviceFingerprint();
 
       final userData = {
         'uid': user.uid,
-        'phoneNumber': _phoneNumber.isNotEmpty ? _phoneNumber : (user.phoneNumber ?? ''),
+        'phoneNumber':
+            _phoneNumber.isNotEmpty ? _phoneNumber : (user.phoneNumber ?? ''),
         'firstName': _firstNameController.text.trim(),
         'lastName': _lastNameController.text.trim(),
-        'name': '${_firstNameController.text.trim()} ${_lastNameController.text.trim()}'.trim(),
-        'username': _usernameController.text.toLowerCase().trim(),
+        'name':
+            '${_firstNameController.text.trim()} ${_lastNameController.text.trim()}'
+                .trim(),
+        'username': normalizedUsername,
         'searchKeywords': _generateSearchKeywords(
           _usernameController.text.trim(),
           '${_firstNameController.text.trim()} ${_lastNameController.text.trim()}',
@@ -491,7 +558,7 @@ class _InscriptionPageState extends State<InscriptionPage> {
         'profileImageUrl': profileImageUrl,
         'qualiteDeVieActuelle': _qualityOfLife.toInt(),
         'qualityOfLife': _qualityOfLife.toInt(),
-        'deviceFingerprint': await DeviceService.getDeviceFingerprint(),
+        'deviceFingerprint': deviceFingerprint,
         'accountBlocked': false,
         'recoveryStatus': 'none',
         'notificationPrefs': {
@@ -507,17 +574,23 @@ class _InscriptionPageState extends State<InscriptionPage> {
         },
       };
 
-      batch.set(_firestore.collection('users').doc(user.uid), userData);
+      final usernameRef = _firestore
+          .collection('usernames')
+          .doc(normalizedUsername);
+      final userRef = _firestore.collection('users').doc(user.uid);
 
-      batch.set(
-        _firestore
-            .collection('usernames')
-            .doc(_usernameController.text.toLowerCase().trim()),
-        {'uid': user.uid},
+      await _firestore.runTransaction((tx) async {
+        final existingUsername = await tx.get(usernameRef);
+        if (existingUsername.exists &&
+            existingUsername.data()?['uid'] != user.uid) {
+          throw StateError('USERNAME_TAKEN');
+        }
+        tx.set(userRef, userData);
+        tx.set(usernameRef, {'uid': user.uid});
+      });
+      debugPrint(
+        '[AUTH] Account profile created and transaction committed for uid=${user.uid}',
       );
-
-      await batch.commit();
-      debugPrint('[AUTH] Account profile created and batch committed for uid=${user.uid}');
 
       if (mounted) {
         Navigator.of(context).pushAndRemoveUntil(
@@ -528,11 +601,22 @@ class _InscriptionPageState extends State<InscriptionPage> {
     } catch (e) {
       debugPrint('[AUTH] _createAccount error: $e');
       if (mounted) {
+        final isTaken = e.toString().contains('USERNAME_TAKEN');
+        if (isTaken) {
+          setState(() {
+            _usernameError =
+                AppLocalizations.of(context)?.authUsernameTaken ??
+                'Ce pseudo est déjà pris';
+          });
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              AppLocalizations.of(context)?.authProfileCreationError ??
-                  "Erreur lors de la création du profil.",
+              isTaken
+                  ? (AppLocalizations.of(context)?.authUsernameTaken ??
+                      'Ce pseudo est déjà pris')
+                  : (AppLocalizations.of(context)?.authProfileCreationError ??
+                      "Erreur lors de la création du profil."),
             ),
           ),
         );
@@ -558,13 +642,17 @@ class _InscriptionPageState extends State<InscriptionPage> {
 
     setState(() => _isLoading = true);
     try {
-      final callable = FirebaseFunctions.instance.httpsCallable('sendEmailLoginOtp');
+      final callable = FirebaseFunctions.instance.httpsCallable(
+        'sendEmailLoginOtp',
+      );
       await callable.call({'email': email});
+      if (!mounted) return;
       setState(() {
         _isLoading = false;
         _currentFlow = AuthFlow.emailOtpVerify;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() => _isLoading = false);
       final cleanErr = e.toString().replaceAll(RegExp(r'\[.*?\]'), '').trim();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -591,7 +679,9 @@ class _InscriptionPageState extends State<InscriptionPage> {
 
     setState(() => _isLoading = true);
     try {
-      final callable = FirebaseFunctions.instance.httpsCallable('verifyEmailLoginOtp');
+      final callable = FirebaseFunctions.instance.httpsCallable(
+        'verifyEmailLoginOtp',
+      );
       final result = await callable.call({'email': email, 'code': code});
       final customToken = result.data['customToken'] as String?;
 
@@ -603,13 +693,22 @@ class _InscriptionPageState extends State<InscriptionPage> {
             (_) => false,
           );
         }
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Code invalide ou expiré.'),
+            backgroundColor: Colors.red,
+          ),
+        );
       }
     } catch (e) {
-      setState(() => _isLoading = false);
+      if (!mounted) return;
       final cleanErr = e.toString().replaceAll(RegExp(r'\[.*?\]'), '').trim();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(cleanErr), backgroundColor: Colors.red),
       );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -646,14 +745,17 @@ class _InscriptionPageState extends State<InscriptionPage> {
       final deviceFingerprint = await DeviceService.getDeviceFingerprint();
       final birthDateStr = DateFormat('yyyy-MM-dd').format(_birthDate!);
 
-      final callable = FirebaseFunctions.instance.httpsCallable('verifyAndApplyPhoneChange');
+      final callable = FirebaseFunctions.instance.httpsCallable(
+        'verifyAndApplyPhoneChange',
+      );
       final result = await callable.call({
         'oldPhoneNumber': _oldPhoneNumber,
         'newPhoneNumber': _newPhoneNumber,
         'username': _usernameController.text.trim(),
         'fullName': _nameController.text.trim(),
         'birthDate': birthDateStr,
-        'emailOtpCode': _recoveryHasEmail ? _emailOtpController.text.trim() : null,
+        'emailOtpCode':
+            _recoveryHasEmail ? _emailOtpController.text.trim() : null,
         'deviceFingerprint': deviceFingerprint,
       });
 
@@ -706,7 +808,9 @@ class _InscriptionPageState extends State<InscriptionPage> {
             children: [
               const Icon(Icons.phonelink_erase_rounded, color: Colors.red),
               const SizedBox(width: 8),
-              Expanded(child: Text(l10n?.accountSecurityTitle ?? "Sécurité du compte")),
+              Expanded(
+                child: Text(l10n?.accountSecurityTitle ?? "Sécurité du compte"),
+              ),
             ],
           ),
           content: Column(
@@ -739,7 +843,8 @@ class _InscriptionPageState extends State<InscriptionPage> {
                   path: 'contact@daytalia.com',
                   queryParameters: {
                     'subject': 'Assistance changement de numéro Daytalia',
-                    'body': 'Bonjour,\n\nJe souhaite changer mon numéro de téléphone mais je n\'ai plus accès à mon ancien appareil.\nAncien numéro : $_oldPhoneNumber\nNouveau numéro : $_newPhoneNumber\nPseudo : ${_usernameController.text}\n\nMerci.',
+                    'body':
+                        'Bonjour,\n\nJe souhaite changer mon numéro de téléphone mais je n\'ai plus accès à mon ancien appareil.\nAncien numéro : $_oldPhoneNumber\nNouveau numéro : $_newPhoneNumber\nPseudo : ${_usernameController.text}\n\nMerci.',
                   },
                 );
                 if (await canLaunchUrl(emailUri)) {
@@ -754,18 +859,35 @@ class _InscriptionPageState extends State<InscriptionPage> {
   }
 
   Future<void> _checkUsername(String username) async {
-    if (username.length < 3) return;
+    final cleaned = username.trim().toLowerCase();
+    if (cleaned.length < 3) {
+      if (_usernameError.isNotEmpty || _isCheckingUsername) {
+        setState(() {
+          _usernameError = '';
+          _isCheckingUsername = false;
+        });
+      }
+      return;
+    }
     setState(() => _isCheckingUsername = true);
-    final doc =
-        await _firestore
-            .collection('usernames')
-            .doc(username.toLowerCase())
-            .get();
-    if (mounted) {
+    try {
+      final doc = await _firestore.collection('usernames').doc(cleaned).get();
+      if (!mounted) return;
+      // Ignorer la réponse si l'utilisateur a modifié le champ entre-temps
+      if (_usernameController.text.trim().toLowerCase() != cleaned) return;
       setState(() {
-        _usernameError = doc.exists ? (AppLocalizations.of(context)?.authUsernameTaken ?? 'Ce pseudo est déjà pris') : '';
+        _usernameError =
+            doc.exists
+                ? (AppLocalizations.of(context)?.authUsernameTaken ??
+                    'Ce pseudo est déjà pris')
+                : '';
         _isCheckingUsername = false;
       });
+    } catch (e) {
+      debugPrint('[AUTH] _checkUsername error: $e');
+      if (mounted && _usernameController.text.trim().toLowerCase() == cleaned) {
+        setState(() => _isCheckingUsername = false);
+      }
     }
   }
 
@@ -881,7 +1003,9 @@ class _InscriptionPageState extends State<InscriptionPage> {
             dropdownTextStyle: TextStyle(color: textColor),
             dropdownIcon: Icon(Icons.arrow_drop_down, color: textColor),
             decoration: InputDecoration(
-              labelText: AppLocalizations.of(context)?.authPhoneNumberLabel ?? 'Numéro de téléphone',
+              labelText:
+                  AppLocalizations.of(context)?.authPhoneNumberLabel ??
+                  'Numéro de téléphone',
               labelStyle: TextStyle(color: subtitleColor),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
@@ -915,7 +1039,7 @@ class _InscriptionPageState extends State<InscriptionPage> {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
-                backgroundColor: themeColor,
+              backgroundColor: themeColor,
               foregroundColor: btnTextColor,
               elevation: 0,
             ),
@@ -931,7 +1055,8 @@ class _InscriptionPageState extends State<InscriptionPage> {
                       ),
                     )
                     : Text(
-                      AppLocalizations.of(context)?.authContinueBtn ?? 'Continuer',
+                      AppLocalizations.of(context)?.authContinueBtn ??
+                          'Continuer',
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
@@ -942,10 +1067,15 @@ class _InscriptionPageState extends State<InscriptionPage> {
           // Bouton basculer vers e-mail
           OutlinedButton.icon(
             icon: const Icon(Icons.email_outlined),
-            label: Text(AppLocalizations.of(context)?.loginWithEmail ?? 'Se connecter par e-mail'),
+            label: Text(
+              AppLocalizations.of(context)?.loginWithEmail ??
+                  'Se connecter par e-mail',
+            ),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(double.infinity, 50),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
             ),
             onPressed: () => setState(() => _currentFlow = AuthFlow.emailInput),
           ),
@@ -956,7 +1086,10 @@ class _InscriptionPageState extends State<InscriptionPage> {
                 () => setState(
                   () => _currentFlow = AuthFlow.changeNumber_EnterOld,
                 ),
-            child: Text(AppLocalizations.of(context)?.authRecoverAccountBtn ?? 'Récupérer mon compte'),
+            child: Text(
+              AppLocalizations.of(context)?.authRecoverAccountBtn ??
+                  'Récupérer mon compte',
+            ),
           ),
           const SizedBox(height: 12),
           Wrap(
@@ -967,12 +1100,17 @@ class _InscriptionPageState extends State<InscriptionPage> {
                 AppLocalizations.of(context)?.authOver13Prefix ??
                     "En continuant, vous confirmez avoir plus de 13 ans et accepter nos ",
                 textAlign: TextAlign.center,
-                style: TextStyle(color: subtitleColor, fontSize: 11, height: 1.3),
+                style: TextStyle(
+                  color: subtitleColor,
+                  fontSize: 11,
+                  height: 1.3,
+                ),
               ),
               GestureDetector(
                 onTap: () => LegalService.openTerms(context),
                 child: Text(
-                  AppLocalizations.of(context)?.authTermsEula ?? "Conditions d'utilisation (EULA)",
+                  AppLocalizations.of(context)?.authTermsEula ??
+                      "Conditions d'utilisation (EULA)",
                   style: TextStyle(
                     color: Theme.of(context).colorScheme.primary,
                     fontSize: 11,
@@ -983,12 +1121,17 @@ class _InscriptionPageState extends State<InscriptionPage> {
               ),
               Text(
                 AppLocalizations.of(context)?.authAndThe ?? " et la ",
-                style: TextStyle(color: subtitleColor, fontSize: 11, height: 1.3),
+                style: TextStyle(
+                  color: subtitleColor,
+                  fontSize: 11,
+                  height: 1.3,
+                ),
               ),
               GestureDetector(
                 onTap: () => LegalService.openPrivacy(context),
                 child: Text(
-                  AppLocalizations.of(context)?.authPrivacyPolicyLink ?? "Politique de confidentialité",
+                  AppLocalizations.of(context)?.authPrivacyPolicyLink ??
+                      "Politique de confidentialité",
                   style: TextStyle(
                     color: Theme.of(context).colorScheme.primary,
                     fontSize: 11,
@@ -999,7 +1142,11 @@ class _InscriptionPageState extends State<InscriptionPage> {
               ),
               Text(
                 ".",
-                style: TextStyle(color: subtitleColor, fontSize: 11, height: 1.3),
+                style: TextStyle(
+                  color: subtitleColor,
+                  fontSize: 11,
+                  height: 1.3,
+                ),
               ),
             ],
           ),
@@ -1015,7 +1162,8 @@ class _InscriptionPageState extends State<InscriptionPage> {
     final l10n = AppLocalizations.of(context);
     final hintText =
         isOldNumber
-            ? (l10n?.authEnterOldNumberTitle ?? 'Entrez le numéro associé à votre compte')
+            ? (l10n?.authEnterOldNumberTitle ??
+                'Entrez le numéro associé à votre compte')
             : (l10n?.authEnterNewNumberTitle ?? 'Entrez votre nouveau numéro');
 
     final textColor = isDarkMode ? Colors.white : Colors.black87;
@@ -1064,8 +1212,10 @@ class _InscriptionPageState extends State<InscriptionPage> {
           const SizedBox(height: 12),
           Text(
             isOldNumber
-                ? (l10n?.authOldNumberSubtitle ?? 'Nous allons identifier le compte associé à ce numéro.')
-                : (l10n?.authNewNumberSubtitle ?? 'Nous allons envoyer un code sur votre nouveau numéro.'),
+                ? (l10n?.authOldNumberSubtitle ??
+                    'Nous allons identifier le compte associé à ce numéro.')
+                : (l10n?.authNewNumberSubtitle ??
+                    'Nous allons envoyer un code sur votre nouveau numéro.'),
             textAlign: TextAlign.center,
             style: TextStyle(color: subtitleColor, height: 1.4),
           ),
@@ -1075,7 +1225,9 @@ class _InscriptionPageState extends State<InscriptionPage> {
             dropdownTextStyle: TextStyle(color: textColor),
             dropdownIcon: Icon(Icons.arrow_drop_down, color: textColor),
             decoration: InputDecoration(
-              labelText: AppLocalizations.of(context)?.authPhoneNumberLabel ?? 'Numéro de téléphone',
+              labelText:
+                  AppLocalizations.of(context)?.authPhoneNumberLabel ??
+                  'Numéro de téléphone',
               labelStyle: TextStyle(color: subtitleColor),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
@@ -1112,7 +1264,7 @@ class _InscriptionPageState extends State<InscriptionPage> {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
-                backgroundColor: themeColor,
+              backgroundColor: themeColor,
               foregroundColor: btnTextColor,
               elevation: 0,
             ),
@@ -1182,7 +1334,9 @@ class _InscriptionPageState extends State<InscriptionPage> {
             fontWeight: FontWeight.bold,
           ),
           decoration: InputDecoration(
-            labelText: AppLocalizations.of(context)?.authVerificationCodeLabel ?? 'Code de vérification',
+            labelText:
+                AppLocalizations.of(context)?.authVerificationCodeLabel ??
+                'Code de vérification',
             labelStyle: TextStyle(
               color: subtitleColor,
               letterSpacing: 0,
@@ -1231,7 +1385,10 @@ class _InscriptionPageState extends State<InscriptionPage> {
                   )
                   : Text(
                     AppLocalizations.of(context)?.authVerifyBtn ?? 'Vérifier',
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
         ),
       ],
@@ -1240,7 +1397,8 @@ class _InscriptionPageState extends State<InscriptionPage> {
 
   Widget _buildEmailInputUI(bool isDarkMode) {
     final textColor = isDarkMode ? Colors.white : Colors.black87;
-    final subtitleColor = isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600;
+    final subtitleColor =
+        isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600;
     final cardColor = isDarkMode ? Colors.grey.shade900 : Colors.white;
     final themeColor = Theme.of(context).colorScheme.primary;
 
@@ -1258,9 +1416,14 @@ class _InscriptionPageState extends State<InscriptionPage> {
           Icon(Icons.mark_email_read_outlined, size: 48, color: themeColor),
           const SizedBox(height: 16),
           Text(
-            AppLocalizations.of(context)?.loginWithEmail ?? "Connexion par e-mail",
+            AppLocalizations.of(context)?.loginWithEmail ??
+                "Connexion par e-mail",
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: textColor),
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+              color: textColor,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
@@ -1275,26 +1438,46 @@ class _InscriptionPageState extends State<InscriptionPage> {
             keyboardType: TextInputType.emailAddress,
             style: TextStyle(color: textColor),
             decoration: InputDecoration(
-              labelText: AppLocalizations.of(context)?.emailAddressLabel ?? "Adresse e-mail",
+              labelText:
+                  AppLocalizations.of(context)?.emailAddressLabel ??
+                  "Adresse e-mail",
               prefixIcon: const Icon(Icons.email_outlined),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
             ),
           ),
           const SizedBox(height: 24),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               minimumSize: const Size(double.infinity, 52),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
             ),
             onPressed: _isLoading ? null : _sendEmailOtp,
-            child: _isLoading
-                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                : Text(AppLocalizations.of(context)?.sendCode ?? "Envoyer le code"),
+            child:
+                _isLoading
+                    ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                    )
+                    : Text(
+                      AppLocalizations.of(context)?.sendCode ??
+                          "Envoyer le code",
+                    ),
           ),
           const SizedBox(height: 12),
           TextButton(
             onPressed: () => setState(() => _currentFlow = AuthFlow.phoneInput),
-            child: Text(AppLocalizations.of(context)?.loginWithPhone ?? "Se connecter avec un numéro"),
+            child: Text(
+              AppLocalizations.of(context)?.loginWithPhone ??
+                  "Se connecter avec un numéro",
+            ),
           ),
         ],
       ),
@@ -1317,13 +1500,20 @@ class _InscriptionPageState extends State<InscriptionPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            AppLocalizations.of(context)?.codeReceivedByEmailTitle ?? "Code reçu par e-mail",
+            AppLocalizations.of(context)?.codeReceivedByEmailTitle ??
+                "Code reçu par e-mail",
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: textColor),
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: textColor,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
-            AppLocalizations.of(context)?.enter6DigitCodeSentTo(_emailController.text.trim()) ??
+            AppLocalizations.of(
+                  context,
+                )?.enter6DigitCodeSentTo(_emailController.text.trim()) ??
                 "Veuillez saisir le code à 6 chiffres envoyé à ${_emailController.text.trim()}",
             textAlign: TextAlign.center,
             style: const TextStyle(color: Colors.grey, fontSize: 13),
@@ -1333,22 +1523,41 @@ class _InscriptionPageState extends State<InscriptionPage> {
             controller: _emailOtpController,
             keyboardType: TextInputType.number,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 26, letterSpacing: 8, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              fontSize: 26,
+              letterSpacing: 8,
+              fontWeight: FontWeight.bold,
+            ),
             decoration: InputDecoration(
               hintText: "000000",
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
             ),
           ),
           const SizedBox(height: 24),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               minimumSize: const Size(double.infinity, 52),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
             ),
             onPressed: _isLoading ? null : _verifyEmailOtpAndLogin,
-            child: _isLoading
-                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                : Text(AppLocalizations.of(context)?.authVerifyBtn ?? "Vérifier et se connecter"),
+            child:
+                _isLoading
+                    ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                    )
+                    : Text(
+                      AppLocalizations.of(context)?.authVerifyBtn ??
+                          "Vérifier et se connecter",
+                    ),
           ),
         ],
       ),
@@ -1357,7 +1566,8 @@ class _InscriptionPageState extends State<InscriptionPage> {
 
   Widget _buildRecoveryInfoUI(bool isDarkMode) {
     final textColor = isDarkMode ? Colors.white : Colors.black87;
-    final subtitleColor = isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600;
+    final subtitleColor =
+        isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600;
     final btnColor = Theme.of(context).colorScheme.primary;
     final btnTextColor = Colors.white;
 
@@ -1374,13 +1584,20 @@ class _InscriptionPageState extends State<InscriptionPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              AppLocalizations.of(context)?.identityVerificationTitle ?? "Vérification d'identité",
+              AppLocalizations.of(context)?.identityVerificationTitle ??
+                  "Vérification d'identité",
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: textColor),
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: textColor,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
-              AppLocalizations.of(context)?.confirmSignupInfoToTransfer(_newPhoneNumber ?? '') ??
+              AppLocalizations.of(
+                    context,
+                  )?.confirmSignupInfoToTransfer(_newPhoneNumber ?? '') ??
                   "Pour transférer votre compte vers votre nouveau numéro ($_newPhoneNumber), confirmez vos informations d'inscription.",
               textAlign: TextAlign.center,
               style: TextStyle(color: subtitleColor, fontSize: 13, height: 1.4),
@@ -1390,24 +1607,38 @@ class _InscriptionPageState extends State<InscriptionPage> {
             // 1. Nom et Prénom
             _buildTextField(
               controller: _nameController,
-              label: AppLocalizations.of(context)?.fullNameLabel ?? "Nom et Prénom",
+              label:
+                  AppLocalizations.of(context)?.fullNameLabel ??
+                  "Nom et Prénom",
               icon: Icons.person_outline,
               isDarkMode: isDarkMode,
-              validator: (v) => (v == null || v.trim().isEmpty)
-                  ? (AppLocalizations.of(context)?.pleaseEnterFullName ?? "Veuillez entrer votre nom et prénom")
-                  : null,
+              validator:
+                  (v) =>
+                      (v == null || v.trim().isEmpty)
+                          ? (AppLocalizations.of(
+                                context,
+                              )?.pleaseEnterFullName ??
+                              "Veuillez entrer votre nom et prénom")
+                          : null,
             ),
             const SizedBox(height: 14),
 
             // 2. Nom d'utilisateur (Pseudo)
             _buildTextField(
               controller: _usernameController,
-              label: AppLocalizations.of(context)?.usernamePseudoLabel ?? "Nom d'utilisateur (Pseudo)",
+              label:
+                  AppLocalizations.of(context)?.usernamePseudoLabel ??
+                  "Nom d'utilisateur (Pseudo)",
               icon: Icons.alternate_email,
               isDarkMode: isDarkMode,
-              validator: (v) => (v == null || v.trim().isEmpty)
-                  ? (AppLocalizations.of(context)?.pleaseEnterUsername ?? "Veuillez entrer votre pseudo")
-                  : null,
+              validator:
+                  (v) =>
+                      (v == null || v.trim().isEmpty)
+                          ? (AppLocalizations.of(
+                                context,
+                              )?.pleaseEnterUsername ??
+                              "Veuillez entrer votre pseudo")
+                          : null,
             ),
             const SizedBox(height: 14),
 
@@ -1417,12 +1648,19 @@ class _InscriptionPageState extends State<InscriptionPage> {
               child: AbsorbPointer(
                 child: _buildTextField(
                   controller: _birthDateController,
-                  label: AppLocalizations.of(context)?.birthDateLabel ?? "Date de naissance",
+                  label:
+                      AppLocalizations.of(context)?.birthDateLabel ??
+                      "Date de naissance",
                   icon: Icons.cake_outlined,
                   isDarkMode: isDarkMode,
-                  validator: (_) => _birthDate == null
-                      ? (AppLocalizations.of(context)?.pleaseChooseBirthDate ?? "Veuillez choisir votre date de naissance")
-                      : null,
+                  validator:
+                      (_) =>
+                          _birthDate == null
+                              ? (AppLocalizations.of(
+                                    context,
+                                  )?.pleaseChooseBirthDate ??
+                                  "Veuillez choisir votre date de naissance")
+                              : null,
                 ),
               ),
             ),
@@ -1433,10 +1671,14 @@ class _InscriptionPageState extends State<InscriptionPage> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.primary.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.3),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.primary.withValues(alpha: 0.3),
                   ),
                 ),
                 child: Column(
@@ -1452,9 +1694,14 @@ class _InscriptionPageState extends State<InscriptionPage> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            AppLocalizations.of(context)?.codeSentToEmail(_recoveryMaskedEmail ?? '') ??
+                            AppLocalizations.of(context)?.codeSentToEmail(
+                                  _recoveryMaskedEmail ?? '',
+                                ) ??
                                 "Code envoyé à ${_recoveryMaskedEmail ?? 'votre e-mail'}",
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
                           ),
                         ),
                       ],
@@ -1464,17 +1711,34 @@ class _InscriptionPageState extends State<InscriptionPage> {
                       controller: _emailOtpController,
                       keyboardType: TextInputType.number,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 22, letterSpacing: 6, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        fontSize: 22,
+                        letterSpacing: 6,
+                        fontWeight: FontWeight.bold,
+                      ),
                       decoration: InputDecoration(
-                        hintText: AppLocalizations.of(context)?.sixDigitCodeHint ?? "Code à 6 chiffres",
-                        hintStyle: TextStyle(letterSpacing: 0, fontSize: 14, color: subtitleColor),
+                        hintText:
+                            AppLocalizations.of(context)?.sixDigitCodeHint ??
+                            "Code à 6 chiffres",
+                        hintStyle: TextStyle(
+                          letterSpacing: 0,
+                          fontSize: 14,
+                          color: subtitleColor,
+                        ),
                         filled: true,
                         fillColor: isDarkMode ? Colors.black26 : Colors.white,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
-                      validator: (v) => (v == null || v.trim().length != 6)
-                          ? (AppLocalizations.of(context)?.sixDigitCodeRequired ?? "Code à 6 chiffres requis")
-                          : null,
+                      validator:
+                          (v) =>
+                              (v == null || v.trim().length != 6)
+                                  ? (AppLocalizations.of(
+                                        context,
+                                      )?.sixDigitCodeRequired ??
+                                      "Code à 6 chiffres requis")
+                                  : null,
                     ),
                   ],
                 ),
@@ -1485,16 +1749,25 @@ class _InscriptionPageState extends State<InscriptionPage> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: isDarkMode ? Colors.white.withOpacity(0.04) : Colors.grey.shade100,
+                  color:
+                      isDarkMode
+                          ? Colors.white.withOpacity(0.04)
+                          : Colors.grey.shade100,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.shield_outlined, color: Colors.green.shade600, size: 20),
+                    Icon(
+                      Icons.shield_outlined,
+                      color: Colors.green.shade600,
+                      size: 20,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        AppLocalizations.of(context)?.deviceFingerprintCheckInProgress ??
+                        AppLocalizations.of(
+                              context,
+                            )?.deviceFingerprintCheckInProgress ??
                             "Vérification de sécurité par empreinte d'appareil en cours.",
                         style: TextStyle(fontSize: 12, color: subtitleColor),
                       ),
@@ -1509,17 +1782,31 @@ class _InscriptionPageState extends State<InscriptionPage> {
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 minimumSize: const Size(double.infinity, 54),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
                 backgroundColor: btnColor,
                 foregroundColor: btnTextColor,
               ),
               onPressed: _isLoading ? null : _submitPhoneChangeVerification,
-              child: _isLoading
-                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                  : Text(
-                      AppLocalizations.of(context)?.validatePhoneChangeBtn ?? "Valider le changement de numéro",
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                    ),
+              child:
+                  _isLoading
+                      ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
+                      )
+                      : Text(
+                        AppLocalizations.of(context)?.validatePhoneChangeBtn ??
+                            "Valider le changement de numéro",
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
             ),
           ],
         ),
@@ -1540,7 +1827,8 @@ class _InscriptionPageState extends State<InscriptionPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            AppLocalizations.of(context)?.authFinalizeSignupTitle ?? 'Finalisez votre inscription',
+            AppLocalizations.of(context)?.authFinalizeSignupTitle ??
+                'Finalisez votre inscription',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 22,
@@ -1613,20 +1901,37 @@ class _InscriptionPageState extends State<InscriptionPage> {
               Expanded(
                 child: _buildTextField(
                   controller: _firstNameController,
-                  label: AppLocalizations.of(context)?.authFirstNameLabel ?? 'Prénom',
+                  label:
+                      AppLocalizations.of(context)?.authFirstNameLabel ??
+                      'Prénom',
                   icon: Icons.person_outline,
                   isDarkMode: isDarkMode,
-                  validator: (v) => (v == null || v.trim().isEmpty) ? (AppLocalizations.of(context)?.authRequiredField ?? 'Requis') : null,
+                  validator:
+                      (v) =>
+                          (v == null || v.trim().isEmpty)
+                              ? (AppLocalizations.of(
+                                    context,
+                                  )?.authRequiredField ??
+                                  'Requis')
+                              : null,
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: _buildTextField(
                   controller: _lastNameController,
-                  label: AppLocalizations.of(context)?.authLastNameLabel ?? 'Nom',
+                  label:
+                      AppLocalizations.of(context)?.authLastNameLabel ?? 'Nom',
                   icon: Icons.badge_outlined,
                   isDarkMode: isDarkMode,
-                  validator: (v) => (v == null || v.trim().isEmpty) ? (AppLocalizations.of(context)?.authRequiredField ?? 'Requis') : null,
+                  validator:
+                      (v) =>
+                          (v == null || v.trim().isEmpty)
+                              ? (AppLocalizations.of(
+                                    context,
+                                  )?.authRequiredField ??
+                                  'Requis')
+                              : null,
                 ),
               ),
             ],
@@ -1637,13 +1942,18 @@ class _InscriptionPageState extends State<InscriptionPage> {
             child: AbsorbPointer(
               child: _buildTextField(
                 controller: _birthDateController,
-                label: AppLocalizations.of(context)?.authBirthDateLabel ?? 'Date de naissance',
+                label:
+                    AppLocalizations.of(context)?.authBirthDateLabel ??
+                    'Date de naissance',
                 icon: Icons.cake_outlined,
                 isDarkMode: isDarkMode,
                 validator:
                     (_) =>
                         _birthDate == null
-                            ? (AppLocalizations.of(context)?.authBirthDateRequired ?? 'Veuillez choisir votre date de naissance')
+                            ? (AppLocalizations.of(
+                                  context,
+                                )?.authBirthDateRequired ??
+                                'Veuillez choisir votre date de naissance')
                             : null,
               ),
             ),
@@ -1672,11 +1982,15 @@ class _InscriptionPageState extends State<InscriptionPage> {
                     : null,
             validator: (v) {
               final l10n = AppLocalizations.of(context);
-              if (v == null || v.isEmpty) return l10n?.authUsernameRequired ?? 'Veuillez entrer un pseudo';
+              if (v == null || v.isEmpty)
+                return l10n?.authUsernameRequired ??
+                    'Veuillez entrer un pseudo';
               if (v.length < 3)
-                return l10n?.authUsernameMinLength ?? 'Le pseudo doit faire au moins 3 caractères';
+                return l10n?.authUsernameMinLength ??
+                    'Le pseudo doit faire au moins 3 caractères';
               if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(v))
-                return l10n?.authUsernameInvalidFormat ?? 'Format invalide (lettres, chiffres, _ )';
+                return l10n?.authUsernameInvalidFormat ??
+                    'Format invalide (lettres, chiffres, _ )';
               return null;
             },
           ),
@@ -1727,13 +2041,15 @@ class _InscriptionPageState extends State<InscriptionPage> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
-                      AppLocalizations.of(context)?.authAcceptPrefix ?? "J'accepte les ",
+                      AppLocalizations.of(context)?.authAcceptPrefix ??
+                          "J'accepte les ",
                       style: TextStyle(color: subtitleColor, fontSize: 13),
                     ),
                     GestureDetector(
                       onTap: () => LegalService.openTerms(context),
                       child: Text(
-                        AppLocalizations.of(context)?.authTermsEula ?? "Conditions d'utilisation (EULA)",
+                        AppLocalizations.of(context)?.authTermsEula ??
+                            "Conditions d'utilisation (EULA)",
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.primary,
                           fontSize: 13,
@@ -1749,7 +2065,8 @@ class _InscriptionPageState extends State<InscriptionPage> {
                     GestureDetector(
                       onTap: () => LegalService.openPrivacy(context),
                       child: Text(
-                        AppLocalizations.of(context)?.authPrivacyPolicyLink ?? "Politique de confidentialité",
+                        AppLocalizations.of(context)?.authPrivacyPolicyLink ??
+                            "Politique de confidentialité",
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.primary,
                           fontSize: 13,
@@ -1786,7 +2103,8 @@ class _InscriptionPageState extends State<InscriptionPage> {
                       ),
                     )
                     : Text(
-                      AppLocalizations.of(context)?.authFinishSignupBtn ?? "Terminer l'inscription",
+                      AppLocalizations.of(context)?.authFinishSignupBtn ??
+                          "Terminer l'inscription",
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,

@@ -80,6 +80,12 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
   int? _completingChapter;
   int? _rewritingChapter;
   final Map<int, _ChapterDiff> _pendingDiffs = {};
+  final Set<int> _acceptingDiffs = {};
+
+  bool get _isAnyAiBusy =>
+      _generatingChapter != null ||
+      _completingChapter != null ||
+      _rewritingChapter != null;
 
   // Édition manuelle & Sélections
   final Map<int, bool> _editModes = {};
@@ -301,7 +307,10 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
       return '__IMG_TOKEN_${imageTags.length - 1}__';
     });
 
-    text = text.replaceAll(RegExp(r'<think>[\s\S]*?<\/think>', dotAll: true), '');
+    text = text.replaceAll(
+      RegExp(r'<think>[\s\S]*?<\/think>', dotAll: true),
+      '',
+    );
     text = text.replaceAll(RegExp(r'```[\s\S]*?```'), '');
     text = text.replaceAll(RegExp(r'^\s*#{1,6}\s+.*$', multiLine: true), '');
     text = text.replaceAll('**', '');
@@ -346,10 +355,8 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
     if (normA.length >= 30 && normB.contains(normA)) return true;
     if (normB.length >= 30 && normA.contains(normB)) return true;
 
-    final wordsA =
-        normA.split(' ').where((w) => w.length >= 4).toSet();
-    final wordsB =
-        normB.split(' ').where((w) => w.length >= 4).toSet();
+    final wordsA = normA.split(' ').where((w) => w.length >= 4).toSet();
+    final wordsB = normB.split(' ').where((w) => w.length >= 4).toSet();
     if (wordsA.length < 3 || wordsB.length < 3) return false;
     final inter = wordsA.intersection(wordsB).length;
     final union = wordsA.union(wordsB).length;
@@ -496,16 +503,11 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
     required bool includeUsedForInspiration,
   }) async {
     if (_user == null) {
-      return const _FetchResult(
-        newElements: [],
-        usedElements: [],
-        newRefs: [],
-      );
+      return const _FetchResult(newElements: [], usedElements: [], newRefs: []);
     }
 
     final newElements = <Map<String, dynamic>>[];
     final usedElements = <Map<String, dynamic>>[];
-    final newRefs = <DocumentReference>[];
     final coveredDayKeys = <String>{};
 
     final themesRef = _db
@@ -533,8 +535,7 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
           final text = (data['texte'] as String? ?? '').trim();
           if (text.isEmpty) continue;
 
-          final date =
-              (data['date'] as Timestamp?)?.toDate() ?? DateTime.now();
+          final date = (data['date'] as Timestamp?)?.toDate() ?? DateTime.now();
           coveredDayKeys.add('${date.year}-${date.month}-${date.day}');
 
           final bool isAlreadyUsed =
@@ -545,11 +546,11 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
             'texte': text,
             'label': '$themeNom — $stNom',
             'date': date,
+            'ref': doc.reference,
           };
 
           if (!isAlreadyUsed) {
             newElements.add(entry);
-            newRefs.add(doc.reference);
             addedForSub++;
           } else if (includeUsedForInspiration) {
             usedElements.add(entry);
@@ -586,11 +587,11 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
             'texte': text,
             'label': 'Souvenir ($qualLabel)',
             'date': date,
+            'ref': doc.reference,
           };
 
           if (!isAlreadyUsed) {
             newElements.add(entry);
-            newRefs.add(doc.reference);
           } else if (includeUsedForInspiration) {
             usedElements.add(entry);
           }
@@ -628,11 +629,11 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
             'texte': text,
             'label': 'Journée',
             'date': date,
+            'ref': doc.reference,
           };
 
           if (!isAlreadyUsed) {
             newElements.add(entry);
-            newRefs.add(doc.reference);
           } else if (includeUsedForInspiration) {
             usedElements.add(entry);
           }
@@ -658,10 +659,13 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
             ? usedElements.sublist(usedElements.length - 20)
             : usedElements;
 
+    final safeNewRefs =
+        safeNew.map((e) => e['ref']).whereType<DocumentReference>().toList();
+
     return _FetchResult(
       newElements: safeNew,
       usedElements: safeUsed,
-      newRefs: newRefs,
+      newRefs: safeNewRefs,
     );
   }
 
@@ -669,7 +673,9 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
   String _formatElementsForPrompt(List<Map<String, dynamic>> elements) {
     return elements
         .map((e) {
-          final dateStr = DateFormat('dd/MM/yyyy').format(e['date'] as DateTime);
+          final dateStr = DateFormat(
+            'dd/MM/yyyy',
+          ).format(e['date'] as DateTime);
           return '- Date : $dateStr | Thème : ${e['label']} | Récit : ${e['texte']}';
         })
         .join('\n');
@@ -685,7 +691,7 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
     required bool isUpdate,
     required bool onlyUnused,
   }) async {
-    if (_user == null) return;
+    if (_user == null || _isAnyAiBusy) return;
     setState(() => _generatingChapter = chapterNumber);
 
     try {
@@ -709,7 +715,9 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
               content: Text(
                 onlyUnused
                     ? 'Aucune nouvelle journée ou souvenir non utilisé. Décochez "Uniquement les récits non utilisés" ou ajoutez une consigne.'
-                    : (AppLocalizations.of(context)?.addContentBeforeGenerating ??
+                    : (AppLocalizations.of(
+                          context,
+                        )?.addContentBeforeGenerating ??
                         'Ajoutez d\'abord des journées ou souvenirs (ou une consigne) avant de générer ce chapitre.'),
               ),
               backgroundColor: Colors.orange,
@@ -722,7 +730,9 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
       final formattedNew = _formatElementsForPrompt(fetch.newElements);
       final formattedUsed = _formatElementsForPrompt(fetch.usedElements);
       final existing =
-          isUpdate ? (_chaptersData[chapterNumber]?['content'] as String?) : null;
+          isUpdate
+              ? (_chaptersData[chapterNumber]?['content'] as String?)
+              : null;
       final previousContent =
           _chaptersData[chapterNumber - 1]?['content'] as String? ?? '';
       final maxPromptChars = _isVip ? 60000 : 22000;
@@ -872,7 +882,7 @@ ${customPrompt.isNotEmpty ? "\nCONSIGNE SPÉCIFIQUE :\n$customPrompt" : ""}
     required String customPrompt,
     required bool onlyUnused,
   }) async {
-    if (_user == null) return;
+    if (_user == null || _isAnyAiBusy) return;
     setState(() => _completingChapter = chapterNumber);
 
     try {
@@ -987,12 +997,19 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
       Map<String, dynamic>? parsedJson;
 
       try {
-        final cleanedRaw = raw
-            .replaceAll(RegExp(r'<think>[\s\S]*?<\/think>', dotAll: true), '')
-            .replaceAll(RegExp(r'^```(?:json)?\s*', multiLine: true), '')
-            .replaceAll(RegExp(r'\s*```$', multiLine: true), '')
-            .trim();
-        final match = RegExp(r'\{[\s\S]*\}', dotAll: true).firstMatch(cleanedRaw);
+        final cleanedRaw =
+            raw
+                .replaceAll(
+                  RegExp(r'<think>[\s\S]*?<\/think>', dotAll: true),
+                  '',
+                )
+                .replaceAll(RegExp(r'^```(?:json)?\s*', multiLine: true), '')
+                .replaceAll(RegExp(r'\s*```$', multiLine: true), '')
+                .trim();
+        final match = RegExp(
+          r'\{[\s\S]*\}',
+          dotAll: true,
+        ).firstMatch(cleanedRaw);
         if (match != null) {
           parsedJson = jsonDecode(match.group(0)!) as Map<String, dynamic>;
         }
@@ -1031,7 +1048,9 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
               break;
 
             case 'replace':
-              if (isValidIndex && !isImageParagraph && cleanedOpText.isNotEmpty) {
+              if (isValidIndex &&
+                  !isImageParagraph &&
+                  cleanedOpText.isNotEmpty) {
                 // Pour un replace, on dédoublonne contre les AUTRES paragraphes (pas contre le paragraphe lui-même)
                 final otherNormSentences = <String>[];
                 for (var j = 0; j < paragraphs.length; j++) {
@@ -1039,9 +1058,9 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
                     continue;
                   }
                   otherNormSentences.addAll(
-                    _splitSentences(paragraphs[j])
-                        .map(_normalizeForCompare)
-                        .where((s) => s.length >= 18),
+                    _splitSentences(
+                      paragraphs[j],
+                    ).map(_normalizeForCompare).where((s) => s.length >= 18),
                   );
                 }
                 final deduped = _deduplicateAgainstExisting(
@@ -1067,9 +1086,9 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
                     appendEnd.add(deduped);
                   }
                   existingNormSentences.addAll(
-                    _splitSentences(deduped)
-                        .map(_normalizeForCompare)
-                        .where((s) => s.length >= 18),
+                    _splitSentences(
+                      deduped,
+                    ).map(_normalizeForCompare).where((s) => s.length >= 18),
                   );
                 }
               }
@@ -1089,9 +1108,9 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
                     appendEnd.add(deduped);
                   }
                   existingNormSentences.addAll(
-                    _splitSentences(deduped)
-                        .map(_normalizeForCompare)
-                        .where((s) => s.length >= 18),
+                    _splitSentences(
+                      deduped,
+                    ).map(_normalizeForCompare).where((s) => s.length >= 18),
                   );
                 }
               }
@@ -1142,6 +1161,7 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
         return;
       }
 
+      if (!mounted) return;
       setState(() {
         _pendingDiffs[chapterNumber] = _ChapterDiff(
           originalContent: existingContent,
@@ -1177,7 +1197,7 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
     required String customPrompt,
     required bool onlyUnused,
   }) async {
-    if (_user == null || _rewritingChapter != null) return;
+    if (_user == null || _isAnyAiBusy) return;
     setState(() => _rewritingChapter = chapterNumber);
 
     try {
@@ -1208,7 +1228,9 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
       );
       final ctxBefore = existingContent.substring(ctxStart, rawIdx).trim();
       final ctxAfter =
-          existingContent.substring(rawIdx + selectedText.length, ctxEnd).trim();
+          existingContent
+              .substring(rawIdx + selectedText.length, ctxEnd)
+              .trim();
 
       const systemMsg =
           'Tu es un écrivain biographe. Réécris et améliore UNIQUEMENT le passage indiqué à la 1ère personne ("je") en français. Texte narratif pur, SANS crochets [...], SANS guillemets autour de la réponse, et SANS répéter les phrases du contexte avant ou après.';
@@ -1227,15 +1249,17 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
             ],
           )).trim();
 
-      var replacement = _sanitizeAiText(rawReplacement)
-          .replaceAll(RegExp(r'^["«]\s*|\s*["»]$'), '')
-          .trim();
+      var replacement =
+          _sanitizeAiText(
+            rawReplacement,
+          ).replaceAll(RegExp(r'^["«]\s*|\s*["»]$'), '').trim();
 
       // Dédoublonner par rapport au contexte avant/après
-      final neighborSentences = [
-        ..._splitSentences(ctxBefore),
-        ..._splitSentences(ctxAfter),
-      ].map(_normalizeForCompare).where((s) => s.length >= 18).toList();
+      final neighborSentences =
+          [
+            ..._splitSentences(ctxBefore),
+            ..._splitSentences(ctxAfter),
+          ].map(_normalizeForCompare).where((s) => s.length >= 18).toList();
       replacement = _deduplicateAgainstExisting(replacement, neighborSentences);
 
       if (replacement.isEmpty) throw Exception("Réponse vide de l'IA.");
@@ -1245,6 +1269,7 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
           replacement +
           existingContent.substring(rawIdx + selectedText.length);
 
+      if (!mounted) return;
       setState(() {
         _pendingDiffs[chapterNumber] = _ChapterDiff(
           originalContent: existingContent,
@@ -1280,11 +1305,9 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
       final chunk = uniqueRefs.skip(i).take(450);
       final batch = _db.batch();
       for (final ref in chunk) {
-        batch.set(
-          ref,
-          {'lastAnalyzedAutobiographie': Timestamp.now()},
-          SetOptions(merge: true),
-        );
+        batch.set(ref, {
+          'lastAnalyzedAutobiographie': Timestamp.now(),
+        }, SetOptions(merge: true));
       }
       await batch.commit();
     }
@@ -1292,7 +1315,12 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
 
   Future<void> _acceptDiff(int chapterNumber) async {
     final diff = _pendingDiffs[chapterNumber];
-    if (diff == null || _user == null) return;
+    if (diff == null ||
+        _user == null ||
+        _acceptingDiffs.contains(chapterNumber)) {
+      return;
+    }
+    _acceptingDiffs.add(chapterNumber);
     try {
       final updatePayload = <String, dynamic>{
         'number': chapterNumber,
@@ -1346,6 +1374,8 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
           SnackBar(content: Text('Erreur: $e'), backgroundColor: Colors.red),
         );
       }
+    } finally {
+      _acceptingDiffs.remove(chapterNumber);
     }
   }
 
@@ -1363,7 +1393,10 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
 
   // --- MOTEUR DE DIFF LCS (PARAGRAPHES + PHRASES) ---
 
-  List<_DiffSegment> _computeLcsDiff(List<String> oldList, List<String> newList) {
+  List<_DiffSegment> _computeLcsDiff(
+    List<String> oldList,
+    List<String> newList,
+  ) {
     final m = oldList.length;
     final n = newList.length;
     final dp = List.generate(m + 1, (_) => List<int>.filled(n + 1, 0));
@@ -1593,11 +1626,16 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
     final file = await picker.pickImage(source: source, imageQuality: 85);
     if (file == null || !mounted) return;
 
+    bool loaderOpen = true;
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const Center(child: CircularProgressIndicator()),
-    );
+      builder:
+          (_) => const PopScope(
+            canPop: false,
+            child: Center(child: CircularProgressIndicator()),
+          ),
+    ).whenComplete(() => loaderOpen = false);
 
     try {
       final bytes = await file.readAsBytes();
@@ -1606,11 +1644,17 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
       );
       await ref.putData(bytes, SettableMetadata(contentType: 'image/jpeg'));
       final url = await ref.getDownloadURL();
-      if (mounted) Navigator.pop(context);
-      _insertImageTagInText(chapterNumber, url);
+      if (mounted && loaderOpen) {
+        loaderOpen = false;
+        Navigator.pop(context);
+      }
+      if (mounted) _insertImageTagInText(chapterNumber, url);
     } catch (e) {
       if (mounted) {
-        Navigator.pop(context);
+        if (loaderOpen) {
+          loaderOpen = false;
+          Navigator.pop(context);
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Erreur lors de l\'envoi de l\'image : $e'),
@@ -1879,7 +1923,8 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
         (AppLocalizations.of(context)?.visibilityLabel ?? 'Visibilité')
             .replaceAll(':', '')
             .trim();
-    final statusColor = _isAutobiographiePublic ? primaryColor : Colors.red.shade400;
+    final statusColor =
+        _isAutobiographiePublic ? primaryColor : Colors.red.shade400;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
@@ -1894,7 +1939,10 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
               ),
               const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: statusColor.withValues(alpha: isDark ? 0.18 : 0.12),
                   borderRadius: BorderRadius.circular(20),
@@ -1915,8 +1963,10 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
                     const SizedBox(width: 4),
                     Text(
                       _isAutobiographiePublic
-                          ? (AppLocalizations.of(context)?.publicPost ?? 'Public')
-                          : (AppLocalizations.of(context)?.privatePost ?? 'Privé'),
+                          ? (AppLocalizations.of(context)?.publicPost ??
+                              'Public')
+                          : (AppLocalizations.of(context)?.privatePost ??
+                              'Privé'),
                       style: TextStyle(
                         color: statusColor,
                         fontWeight: FontWeight.bold,
@@ -2153,7 +2203,9 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
                     ),
                     tooltip:
                         isEditMode
-                            ? (AppLocalizations.of(context)?.saveChapterTooltip ??
+                            ? (AppLocalizations.of(
+                                  context,
+                                )?.saveChapterTooltip ??
                                 'Sauvegarder')
                             : (AppLocalizations.of(
                                   context,
@@ -2169,6 +2221,7 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
                               .collection('chapters')
                               .doc('chapter_$num')
                               .update({'content': newText});
+                          if (!mounted) return;
                           setState(() {
                             _chaptersData[num] = {
                               ..._chaptersData[num]!,
@@ -2179,7 +2232,6 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
                             _editControllers.remove(num);
                             _editImages.remove(num);
                           });
-                          if (!mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(
@@ -2634,11 +2686,7 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
     ),
   );
 
-  Widget _buildDiffRichText(
-    _ChapterDiff diff,
-    bool isDark,
-    Color? textColor,
-  ) {
+  Widget _buildDiffRichText(_ChapterDiff diff, bool isDark, Color? textColor) {
     final segments = _buildChapterDiffSegments(
       diff.originalContent,
       diff.newContent,
@@ -2814,7 +2862,10 @@ class _ThemeSelectionDialogState extends State<_ThemeSelectionDialog> {
               title: Text(
                 AppLocalizations.of(context)?.onlyUnusedStories ??
                     'Uniquement les récits non encore utilisés',
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               subtitle: Text(
                 AppLocalizations.of(context)?.onlyUnusedStoriesHint ??

@@ -16,9 +16,12 @@ class ShareAppService {
     final defaultMsg =
         l10n?.shareAppDefaultMessage ??
         'Découvre Daytalia, mon journal de vie personnel avec souvenirs, capsules temporelles et autobiographie IA !';
+    final box = context.findRenderObject() as RenderBox?;
+    final origin = box != null ? (box.localToGlobal(Offset.zero) & box.size) : null;
     await Share.share(
       '$defaultMsg\n$appStoreUrl',
       subject: l10n?.shareAppSubject ?? 'Découvre Daytalia',
+      sharePositionOrigin: origin,
     );
   }
 
@@ -51,6 +54,7 @@ class ShareAppService {
     ];
 
     int selectedPresetIndex = 0;
+    bool linkCopied = false;
     final TextEditingController messageController = TextEditingController(
       text: presets[0]['text'],
     );
@@ -217,19 +221,27 @@ class ShareAppService {
                                   const ClipboardData(text: appStoreUrl),
                                 );
                                 if (ctx.mounted) {
-                                  ScaffoldMessenger.of(ctx).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        l10n?.shareLinkCopied ??
-                                            'Lien copié dans le presse-papiers !',
-                                      ),
-                                      duration: const Duration(seconds: 2),
-                                    ),
-                                  );
+                                  setSheetState(() => linkCopied = true);
+                                  Future.delayed(const Duration(seconds: 2), () {
+                                    if (ctx.mounted) {
+                                      setSheetState(() => linkCopied = false);
+                                    }
+                                  });
                                 }
                               },
-                              icon: const Icon(Icons.copy, size: 16),
-                              label: Text(l10n?.copyLink ?? 'Copier'),
+                              icon: Icon(
+                                linkCopied ? Icons.check_rounded : Icons.copy,
+                                size: 16,
+                                color: linkCopied ? Colors.green : null,
+                              ),
+                              label: Text(
+                                linkCopied
+                                    ? 'Copié !'
+                                    : (l10n?.copyLink ?? 'Copier'),
+                                style: TextStyle(
+                                  color: linkCopied ? Colors.green : null,
+                                ),
+                              ),
                               style: TextButton.styleFrom(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 8,
@@ -249,11 +261,17 @@ class ShareAppService {
                               customText.isEmpty
                                   ? appStoreUrl
                                   : '$customText\n$appStoreUrl';
+                          final box = ctx.findRenderObject() as RenderBox?;
+                          final origin =
+                              box != null
+                                  ? (box.localToGlobal(Offset.zero) & box.size)
+                                  : null;
                           Navigator.pop(ctx);
                           await Share.share(
                             sharePayload,
                             subject:
                                 l10n?.shareAppSubject ?? 'Découvre Daytalia',
+                            sharePositionOrigin: origin,
                           );
                         },
                         icon: const Icon(Icons.send_rounded),

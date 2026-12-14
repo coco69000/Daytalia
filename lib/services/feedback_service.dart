@@ -35,6 +35,7 @@ class FeedbackService {
     String selectedCategory = 'suggestion';
     final TextEditingController messageController = TextEditingController();
     bool isSending = false;
+    String? errorText;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -151,6 +152,11 @@ class FeedbackService {
                       TextField(
                         controller: messageController,
                         maxLines: 4,
+                        onChanged: (_) {
+                          if (errorText != null) {
+                            setSheetState(() => errorText = null);
+                          }
+                        },
                         style: TextStyle(color: textColor, fontSize: 14),
                         decoration: InputDecoration(
                           filled: true,
@@ -159,6 +165,7 @@ class FeedbackService {
                               l10n?.feedbackHint ??
                               'Décrivez votre idée, remarque ou problème...',
                           hintStyle: TextStyle(color: subTextColor),
+                          errorText: errorText,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
                             borderSide: BorderSide.none,
@@ -174,19 +181,19 @@ class FeedbackService {
                                 : () async {
                                   final text = messageController.text.trim();
                                   if (text.isEmpty) {
-                                    ScaffoldMessenger.of(ctx).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
+                                    setSheetState(() {
+                                      errorText =
                                           l10n?.feedbackEmptyError ??
-                                              'Veuillez saisir votre message avant d\'envoyer.',
-                                        ),
-                                      ),
-                                    );
+                                          'Veuillez saisir votre message avant d\'envoyer.';
+                                    });
                                     return;
                                   }
 
-                                  setSheetState(() => isSending = true);
-                                  final sent = await _submitFeedback(
+                                  setSheetState(() {
+                                    errorText = null;
+                                    isSending = true;
+                                  });
+                                  final result = await _submitFeedback(
                                     category: selectedCategory,
                                     message: text,
                                   );
@@ -195,17 +202,27 @@ class FeedbackService {
                                     Navigator.pop(ctx);
                                   }
                                   if (context.mounted) {
+                                    final String feedbackMsg;
+                                    final Color snackColor;
+                                    if (result == _FeedbackSubmitResult.firestoreSaved) {
+                                      feedbackMsg =
+                                          l10n?.feedbackSuccess ??
+                                          'Merci pour votre retour !';
+                                      snackColor = Colors.green;
+                                    } else if (result == _FeedbackSubmitResult.emailOpened) {
+                                      feedbackMsg =
+                                          l10n?.feedbackEmailOpened ??
+                                          'Ouverture de votre application e-mail...';
+                                      snackColor = primary;
+                                    } else {
+                                      feedbackMsg =
+                                          'Impossible d\'envoyer le retour. Écrivez-nous à ${LegalService.contactEmail}';
+                                      snackColor = Colors.orange;
+                                    }
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
-                                        content: Text(
-                                          sent
-                                              ? (l10n?.feedbackSuccess ??
-                                                  'Merci pour votre retour !')
-                                              : (l10n?.feedbackEmailOpened ??
-                                                  'Ouverture de votre application e-mail...'),
-                                        ),
-                                        backgroundColor:
-                                            sent ? Colors.green : primary,
+                                        content: Text(feedbackMsg),
+                                        backgroundColor: snackColor,
                                       ),
                                     );
                                   }
@@ -267,7 +284,7 @@ class FeedbackService {
     messageController.dispose();
   }
 
-  static Future<bool> _submitFeedback({
+  static Future<_FeedbackSubmitResult> _submitFeedback({
     required String category,
     required String message,
   }) async {
@@ -281,17 +298,22 @@ class FeedbackService {
           'platform': kIsWeb ? 'web' : Platform.operatingSystem,
           'createdAt': FieldValue.serverTimestamp(),
         });
-        return true;
+        return _FeedbackSubmitResult.firestoreSaved;
       }
     } catch (e) {
       debugPrint('[FeedbackService] Firestore fallback to email: $e');
     }
 
-    await _openEmailClient(category: category, message: message);
-    return false;
+    final emailOpened = await _openEmailClient(
+      category: category,
+      message: message,
+    );
+    return emailOpened
+        ? _FeedbackSubmitResult.emailOpened
+        : _FeedbackSubmitResult.failed;
   }
 
-  static Future<void> _openEmailClient({
+  static Future<bool> _openEmailClient({
     required String category,
     required String message,
   }) async {
@@ -301,9 +323,12 @@ class FeedbackService {
       'mailto:${LegalService.contactEmail}?subject=$subject&body=$body',
     );
     try {
-      await launchUrl(mailUri, mode: LaunchMode.externalApplication);
+      return await launchUrl(mailUri, mode: LaunchMode.externalApplication);
     } catch (e) {
       debugPrint('[FeedbackService] Erreur mailto: $e');
+      return false;
     }
   }
 }
+
+enum _FeedbackSubmitResult { firestoreSaved, emailOpened, failed }

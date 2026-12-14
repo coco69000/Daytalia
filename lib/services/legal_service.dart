@@ -467,7 +467,7 @@ class LegalService {
                     label: const Text('Ouvrir sur le site officiel'),
                     onPressed: () {
                       Navigator.pop(ctx);
-                      launchUrl(Uri.parse(privacyUrl), mode: LaunchMode.externalApplication);
+                      openUrl(context, privacyUrl);
                     },
                   ),
                 ),
@@ -644,7 +644,7 @@ class LegalService {
                     label: const Text('Ouvrir sur le site officiel'),
                     onPressed: () {
                       Navigator.pop(ctx);
-                      launchUrl(Uri.parse(termsUrl), mode: LaunchMode.externalApplication);
+                      openUrl(context, termsUrl);
                     },
                   ),
                 ),

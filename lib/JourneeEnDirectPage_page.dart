@@ -73,6 +73,15 @@ class _JourneeEnDirectPageState extends State<JourneeEnDirectPage> {
     }
   }
 
+  @override
+  void dispose() {
+    _speech.stop();
+    _controller.dispose();
+    _focusNode.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
   Future<void> _checkVipStatus() async {
     final subData = await getUserSubscriptionData();
     if (mounted) {
@@ -244,7 +253,7 @@ void _showColorPickerDialog() {
                 Navigator.pop(ctx);
                 try {
                   final List<XFile> images = await _picker.pickMultiImage(imageQuality: 85);
-                  if (images.isNotEmpty) {
+                  if (images.isNotEmpty && mounted) {
                     setState(() {
                       _displayMedia.addAll(images.map((f) => MediaItem(file: f, isVideo: false)));
                     });
@@ -293,6 +302,7 @@ void _showColorPickerDialog() {
                       }
                       return;
                     }
+                    if (!mounted) return;
                     setState(() {
                       _displayMedia.add(MediaItem(file: video, isVideo: true));
                     });
@@ -321,10 +331,12 @@ void _showColorPickerDialog() {
 void _toggleListening() async {
   // 1. Vérifier le statut VIP
   final subData = await getUserSubscriptionData();
+  if (!mounted) return;
   final bool isVip = subData['isVip'] ?? false;
 
   // 2. Demander la permission micro
   var status = await Permission.microphone.request();
+  if (!mounted) return;
   if (!status.isGranted) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(AppLocalizations.of(context)?.micPermissionDenied ?? "Permission microphone refusée")),
@@ -336,11 +348,19 @@ void _toggleListening() async {
   bool available = await _speech.initialize(
     onStatus: (val) {
       if (val == 'done' || val == 'notListening') {
-        if (mounted) setState(() => _isListening = false);
+        if (mounted) {
+          setState(() => _isListening = false);
+          if (isVip && _vipAudioBuffer.isNotEmpty) {
+            final textToProcess = _vipAudioBuffer;
+            _vipAudioBuffer = "";
+            _processVipTextWithAI(textToProcess);
+          }
+        }
       }
     },
     onError: (errorNotification) {
       if (mounted) {
+        setState(() => _isListening = false);
         final errPrefix = AppLocalizations.of(context)?.voiceSpeechError ?? 'Erreur vocale :';
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('$errPrefix ${errorNotification.errorMsg}')),
@@ -348,6 +368,7 @@ void _toggleListening() async {
       }
     },
   );
+  if (!mounted) return;
 
   if (!available) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -360,7 +381,7 @@ void _toggleListening() async {
   if (_isListening) {
     setState(() => _isListening = false);
     await _speech.stop();
-    if (isVip && _vipAudioBuffer.isNotEmpty) {
+    if (mounted && isVip && _vipAudioBuffer.isNotEmpty) {
       final textToProcess = _vipAudioBuffer;
       _vipAudioBuffer = "";
       _processVipTextWithAI(textToProcess);
@@ -386,17 +407,19 @@ void _toggleListening() async {
         }
         _vipAudioBuffer += words;
       } else {
+        final plainText = _controller.document.toPlainText();
+        final maxOffset = plainText.isNotEmpty ? plainText.length - 1 : 0;
         final selection = _controller.selection;
-        final plainBefore = selection.start > 0
-            ? _controller.document.toPlainText().substring(0, selection.start)
-            : '';
+        final start = selection.isValid ? selection.start.clamp(0, maxOffset) : maxOffset;
+        final end = selection.isValid ? selection.end.clamp(start, maxOffset) : start;
+        final plainBefore = start > 0 ? plainText.substring(0, start) : '';
         final needsSpace = plainBefore.isNotEmpty && !plainBefore.endsWith(' ') && !plainBefore.endsWith('\n');
         final textToInsert = needsSpace ? ' $words' : words;
 
-        final lengthToReplace = selection.end - selection.start;
-        _controller.document.replace(selection.start, lengthToReplace, textToInsert);
+        final lengthToReplace = end - start;
+        _controller.document.replace(start, lengthToReplace, textToInsert);
         _controller.updateSelection(
-          TextSelection.collapsed(offset: selection.start + textToInsert.length),
+          TextSelection.collapsed(offset: start + textToInsert.length),
           quill.ChangeSource.local,
         );
       }
@@ -427,12 +450,16 @@ Future<void> _processVipTextWithAI(String rawText) async {
     String correctedText = correctedTextRaw.trim().replaceAll(RegExp(r'^"|"$'), '').trim();
 
     if (mounted && correctedText.isNotEmpty) {
+      final plainText = _controller.document.toPlainText();
+      final maxOffset = plainText.isNotEmpty ? plainText.length - 1 : 0;
       final selection = _controller.selection;
-      final lengthToReplace = selection.end - selection.start;
+      final start = selection.isValid ? selection.start.clamp(0, maxOffset) : maxOffset;
+      final end = selection.isValid ? selection.end.clamp(start, maxOffset) : start;
+      final lengthToReplace = end - start;
 
-      _controller.document.replace(selection.start, lengthToReplace, correctedText);
+      _controller.document.replace(start, lengthToReplace, correctedText);
       _controller.updateSelection(
-        TextSelection.collapsed(offset: selection.start + correctedText.length),
+        TextSelection.collapsed(offset: start + correctedText.length),
         quill.ChangeSource.local,
       );
 
@@ -475,6 +502,8 @@ Future<void> _processVipTextWithAI(String rawText) async {
     }
 
     final now = DateTime.now();
+
+    String? existingLiveDocId = widget.journeeToEdit?.id;
 
     // Si on éditait une journée en direct et que minuit (00h) est dépassé -> terminé
     if (widget.journeeToEdit != null) {
@@ -519,8 +548,17 @@ Future<void> _processVipTextWithAI(String rawText) async {
         }
         return;
       }
+
+      // Si une journée en direct non finalisée existe déjà aujourd'hui, on la met à jour au lieu d'en créer un doublon
+      for (final d in existingSnap.docs) {
+        if (d.data()['note'] == null) {
+          existingLiveDocId = d.id;
+          break;
+        }
+      }
     }
 
+    if (!mounted) return;
     setState(() => _isLoading = true);
 
     try {
@@ -531,10 +569,11 @@ Future<void> _processVipTextWithAI(String rawText) async {
       for (final media in _displayMedia) {
         if (media.file != null) {
           final file = media.file!;
-          final fileExt = p.extension(file.name);
+          final rawExt = p.extension(file.name).replaceAll('.', '').toLowerCase();
+          final ext = rawExt.isNotEmpty ? rawExt : 'jpeg';
           final isVid = media.isVideo;
           final folder = isVid ? 'videos' : 'photos';
-          final mimeType = isVid ? 'video/mp4' : 'image/${fileExt.replaceAll('.', '')}';
+          final mimeType = isVid ? 'video/mp4' : 'image/$ext';
 
           final fileName = '$userId/$folder/${DateTime.now().millisecondsSinceEpoch}_${p.basename(file.name)}';
           final fileBytes = await file.readAsBytes();
@@ -582,10 +621,10 @@ Future<void> _processVipTextWithAI(String rawText) async {
         journeeData['userCountry'] = userCountry;
       }
 
-      if (widget.journeeToEdit != null) {
+      if (existingLiveDocId != null) {
         await FirebaseFirestore.instance
             .collection('journees')
-            .doc(widget.journeeToEdit!.id)
+            .doc(existingLiveDocId)
             .update(journeeData);
       } else {
         await FirebaseFirestore.instance.collection('journees').add(journeeData);

@@ -376,7 +376,9 @@ class _ProfilePageState extends State<ProfilePage> {
 
       _pinnedJournees = filteredJournees;
 
-      setState(() {});
+      if (mounted) {
+        setState(() {});
+      }
     } catch (e) {
       print('Erreur de chargement des éléments épinglés : $e');
     }
@@ -482,18 +484,26 @@ class _ProfilePageState extends State<ProfilePage> {
     String itemType,
   ) async {
     // Affiche un loader pendant la récupération des données complètes
+    bool loaderOpen = true;
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => const Center(child: CircularProgressIndicator()),
-    );
+      builder: (_) => const PopScope(
+        canPop: false,
+        child: Center(child: CircularProgressIndicator()),
+      ),
+    ).whenComplete(() => loaderOpen = false);
 
     try {
       final docId = pinnedData['id'];
 
       if (itemType == 'journee') {
         final doc = await _firestore.collection('journees').doc(docId).get();
-        Navigator.pop(context); // Ferme le loader
+        if (!mounted) return;
+        if (loaderOpen) {
+          loaderOpen = false;
+          Navigator.pop(context); // Ferme le loader
+        }
 
         if (doc.exists) {
           final journee = JourneeModel.fromFirestore(doc);
@@ -510,7 +520,11 @@ class _ProfilePageState extends State<ProfilePage> {
         }
       } else {
         final doc = await _firestore.collection('souvenirs').doc(docId).get();
-        Navigator.pop(context); // Ferme le loader
+        if (!mounted) return;
+        if (loaderOpen) {
+          loaderOpen = false;
+          Navigator.pop(context); // Ferme le loader
+        }
 
         if (doc.exists) {
           final souvenir = SouvenirModel.fromFirestore(doc);
@@ -527,10 +541,15 @@ class _ProfilePageState extends State<ProfilePage> {
         }
       }
     } catch (e) {
-      Navigator.pop(context); // Ferme le loader en cas d'erreur
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Erreur: $e')));
+      if (mounted) {
+        if (loaderOpen) {
+          loaderOpen = false;
+          Navigator.pop(context); // Ferme le loader en cas d'erreur
+        }
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Erreur: $e')));
+      }
     }
   }
 
@@ -1258,11 +1277,15 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _showLikesPopup() async {
+    bool loaderOpen = true;
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => const Center(child: CircularProgressIndicator()),
-    );
+      builder: (_) => const PopScope(
+        canPop: false,
+        child: Center(child: CircularProgressIndicator()),
+      ),
+    ).whenComplete(() => loaderOpen = false);
 
     try {
       final likersSnapshot =
@@ -1273,10 +1296,6 @@ class _ProfilePageState extends State<ProfilePage> {
               .orderBy('count', descending: true)
               .limit(100)
               .get();
-
-      Navigator.of(context).pop();
-
-      if (!mounted) return;
 
       final likers = await Future.wait(
         likersSnapshot.docs.map((doc) async {
@@ -1292,6 +1311,12 @@ class _ProfilePageState extends State<ProfilePage> {
           };
         }),
       );
+
+      if (!mounted) return;
+      if (loaderOpen) {
+        loaderOpen = false;
+        Navigator.of(context).pop();
+      }
 
       showDialog(
         context: context,
@@ -1363,7 +1388,10 @@ class _ProfilePageState extends State<ProfilePage> {
       );
     } catch (e) {
       if (mounted) {
-        Navigator.of(context).pop();
+        if (loaderOpen) {
+          loaderOpen = false;
+          Navigator.of(context).pop();
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text("Erreur lors du chargement des likes: $e")),
         );
@@ -4044,6 +4072,7 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   void _showSettingsBottomSheet() {
+    final pageContext = context;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -4296,7 +4325,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     isDarkMode: isDarkMode,
                     onTap: () {
                       Navigator.pop(context);
-                      ShareAppService.showShareAppSheet(context);
+                      if (mounted) ShareAppService.showShareAppSheet(pageContext);
                     },
                   ),
                   _buildSettingTile(
@@ -4310,7 +4339,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     isDarkMode: isDarkMode,
                     onTap: () {
                       Navigator.pop(context);
-                      FeedbackService.showFeedbackSheet(context);
+                      if (mounted) FeedbackService.showFeedbackSheet(pageContext);
                     },
                   ),
                   _buildSettingTile(
@@ -4323,7 +4352,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     isDarkMode: isDarkMode,
                     onTap: () {
                       Navigator.pop(context);
-                      LegalService.showPrivacyCenter(context);
+                      if (mounted) LegalService.showPrivacyCenter(pageContext);
                     },
                   ),
                   _buildSettingTile(
@@ -4334,7 +4363,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     isDarkMode: isDarkMode,
                     onTap: () {
                       Navigator.pop(context);
-                      LegalService.openTerms(context);
+                      if (mounted) LegalService.openTerms(pageContext);
                     },
                   ),
                   _buildSettingTile(

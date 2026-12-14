@@ -102,8 +102,12 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   debugPrint('[BOOT] WidgetsFlutterBinding initialized');
 
-  // Initialisation de RevenueCat
-  await initializeRevenueCat();
+  // Initialisation de RevenueCat (non-bloquant si erreur réseau/plateforme)
+  try {
+    await initializeRevenueCat();
+  } catch (e) {
+    debugPrint('[BOOT] RevenueCat init error (non-fatal): $e');
+  }
 
   // 2. Charger les préférences de thème, couleur et langue IMMÉDIATEMENT
   await _loadInitialAppBrightness();
@@ -373,8 +377,8 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 }
 
 // --- CONFIGURATION DE LA VERSION ACTUELLE (DAYTALIA) ---
-const int CURRENT_APP_BUILD_NUMBER = 12;
-const String CURRENT_APP_VERSION_NAME = "1.0.0";
+const int CURRENT_APP_BUILD_NUMBER = 14;
+const String CURRENT_APP_VERSION_NAME = "1.0.1";
 
 // URL du Play Store et de l'App Store par défaut
 const String ANDROID_STORE_URL =
@@ -434,6 +438,16 @@ class ForceUpdateGate extends StatefulWidget {
 
 class _ForceUpdateGateState extends State<ForceUpdateGate> {
   bool _hasShownSoftDialog = false;
+  late final Stream<DocumentSnapshot> _appVersionStream;
+
+  @override
+  void initState() {
+    super.initState();
+    _appVersionStream = FirebaseFirestore.instance
+        .collection('config')
+        .doc('app_version')
+        .snapshots();
+  }
 
   void _showSoftUpdateDialog(
     BuildContext context,
@@ -512,11 +526,7 @@ class _ForceUpdateGateState extends State<ForceUpdateGate> {
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<DocumentSnapshot>(
-      stream:
-          FirebaseFirestore.instance
-              .collection('config')
-              .doc('app_version')
-              .snapshots(),
+      stream: _appVersionStream,
       builder: (context, snapshot) {
         if (!snapshot.hasData || !snapshot.data!.exists) {
           return widget.child;
@@ -815,71 +825,10 @@ class AuthWrapper extends StatelessWidget {
         }
 
         if (authSnapshot.hasData) {
-          return FutureBuilder<DocumentSnapshot>(
-            future:
-                FirebaseFirestore.instance
-                    .collection('users')
-                    .doc(authSnapshot.data!.uid)
-                    .get(),
-            builder: (context, userDocSnapshot) {
-              // Écran de chargement stylisé (pendant vérification profil)
-              if (userDocSnapshot.connectionState == ConnectionState.waiting) {
-                return Scaffold(
-                  backgroundColor: bgColor,
-                  body: Center(
-                    child: CircularProgressIndicator(color: spinnerColor),
-                  ),
-                );
-              }
-
-              if (userDocSnapshot.hasError) {
-                return Scaffold(
-                  backgroundColor: bgColor,
-                  body: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24.0),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.wifi_off_rounded,
-                            size: 48,
-                            color: Colors.orange,
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            AppLocalizations.of(context)?.profileLoadError ??
-                                'Impossible de charger votre profil. Vérifiez votre connexion.',
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 16),
-                          ElevatedButton(
-                            onPressed: () => FirebaseAuth.instance.signOut(),
-                            child: Text(AppLocalizations.of(context)?.logout ?? 'Se déconnecter'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              }
-
-              if (!userDocSnapshot.hasData || !userDocSnapshot.data!.exists) {
-                return const InscriptionPage(initialFlow: AuthFlow.newUserInfo);
-              }
-
-              final userData =
-                  userDocSnapshot.data!.data() as Map<String, dynamic>? ?? {};
-              final bool accountBlocked =
-                  userData['accountBlocked'] == true ||
-                  userData['recoveryStatus'] == 'pending';
-
-              if (accountBlocked) {
-                return AccountBlockedPage(userId: authSnapshot.data!.uid);
-              }
-
-              return const AppInitializer(child: HomeBarrePage());
-            },
+          return _AuthenticatedUserGate(
+            uid: authSnapshot.data!.uid,
+            bgColor: bgColor,
+            spinnerColor: spinnerColor,
           );
         }
 
@@ -906,6 +855,128 @@ class AuthWrapper extends StatelessWidget {
             return const InscriptionPage();
           },
         );
+      },
+    );
+  }
+}
+
+class _AuthenticatedUserGate extends StatefulWidget {
+  final String uid;
+  final Color bgColor;
+  final Color spinnerColor;
+
+  const _AuthenticatedUserGate({
+    required this.uid,
+    required this.bgColor,
+    required this.spinnerColor,
+  });
+
+  @override
+  State<_AuthenticatedUserGate> createState() => _AuthenticatedUserGateState();
+}
+
+class _AuthenticatedUserGateState extends State<_AuthenticatedUserGate> {
+  late Future<DocumentSnapshot> _userDocFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _userDocFuture = _loadUserDoc();
+  }
+
+  @override
+  void didUpdateWidget(covariant _AuthenticatedUserGate oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.uid != widget.uid) {
+      _userDocFuture = _loadUserDoc();
+    }
+  }
+
+  Future<DocumentSnapshot> _loadUserDoc() {
+    return FirebaseFirestore.instance
+        .collection('users')
+        .doc(widget.uid)
+        .get();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<DocumentSnapshot>(
+      future: _userDocFuture,
+      builder: (context, userDocSnapshot) {
+        if (userDocSnapshot.connectionState == ConnectionState.waiting) {
+          return Scaffold(
+            backgroundColor: widget.bgColor,
+            body: Center(
+              child: CircularProgressIndicator(color: widget.spinnerColor),
+            ),
+          );
+        }
+
+        if (userDocSnapshot.hasError) {
+          return Scaffold(
+            backgroundColor: widget.bgColor,
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.wifi_off_rounded,
+                      size: 48,
+                      color: Colors.orange,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      AppLocalizations.of(context)?.profileLoadError ??
+                          'Impossible de charger votre profil. Vérifiez votre connexion.',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ElevatedButton(
+                          onPressed: () {
+                            setState(() {
+                              _userDocFuture = _loadUserDoc();
+                            });
+                          },
+                          child: const Text('Réessayer'),
+                        ),
+                        const SizedBox(width: 12),
+                        TextButton(
+                          onPressed: () => FirebaseAuth.instance.signOut(),
+                          child: Text(
+                            AppLocalizations.of(context)?.logout ??
+                                'Se déconnecter',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+
+        if (!userDocSnapshot.hasData || !userDocSnapshot.data!.exists) {
+          return const InscriptionPage(initialFlow: AuthFlow.newUserInfo);
+        }
+
+        final userData =
+            userDocSnapshot.data!.data() as Map<String, dynamic>? ?? {};
+        final bool accountBlocked =
+            userData['accountBlocked'] == true ||
+            userData['recoveryStatus'] == 'pending';
+
+        if (accountBlocked) {
+          return AccountBlockedPage(userId: widget.uid);
+        }
+
+        return const AppInitializer(child: HomeBarrePage());
       },
     );
   }
@@ -1096,11 +1167,12 @@ class _AppInitializerState extends State<AppInitializer> {
       }
     } else {
       OneSignal.User.pushSubscription.addObserver((state) {
+        final activeUser = FirebaseAuth.instance.currentUser;
         final newId = OneSignal.User.pushSubscription.id;
-        if (newId != null && newId.isNotEmpty) {
+        if (activeUser != null && newId != null && newId.isNotEmpty) {
           FirebaseFirestore.instance
               .collection('users')
-              .doc(user.uid)
+              .doc(activeUser.uid)
               .set({'oneSignalPlayerId': newId}, SetOptions(merge: true))
               .catchError((e) {
                 debugPrint("--- ERREUR OneSignal observer: $e");
@@ -1179,32 +1251,38 @@ class _HomeBarrePageState extends State<HomeBarrePage>
     final startOfDay = DateTime(now.year, now.month, now.day);
     final endOfDay = DateTime(now.year, now.month, now.day, 23, 59, 59, 999);
 
-    final query = await FirebaseFirestore.instance
-        .collection('journees')
-        .where('userId', isEqualTo: user.uid)
-        .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
-        .where('date', isLessThanOrEqualTo: Timestamp.fromDate(endOfDay))
-        .get();
+    try {
+      final query = await FirebaseFirestore.instance
+          .collection('journees')
+          .where('userId', isEqualTo: user.uid)
+          .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
+          .where('date', isLessThanOrEqualTo: Timestamp.fromDate(endOfDay))
+          .get();
 
-    JourneeModel? liveJournee;
-    bool hasConfirmed = false;
+      JourneeModel? liveJournee;
+      bool hasConfirmed = false;
 
-    for (final doc in query.docs) {
-      final data = doc.data();
-      if (data['note'] != null) {
-        hasConfirmed = true;
-      } else {
-        liveJournee ??= JourneeModel.fromFirestore(doc);
+      for (final doc in query.docs) {
+        final data = doc.data();
+        if (data['note'] != null) {
+          hasConfirmed = true;
+        } else {
+          liveJournee ??= JourneeModel.fromFirestore(doc);
+        }
       }
-    }
 
-    return {
-      'hasConfirmed': hasConfirmed,
-      'liveJournee': liveJournee,
-    };
+      return {
+        'hasConfirmed': hasConfirmed,
+        'liveJournee': liveJournee,
+      };
+    } catch (e) {
+      debugPrint('Erreur vérification journée du jour: $e');
+      return {'hasConfirmed': false, 'liveJournee': null};
+    }
   }
 
   void _showAddOptionsDialog() {
+    final statusFuture = _getTodayJourneeStatus();
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1235,7 +1313,7 @@ class _HomeBarrePageState extends State<HomeBarrePage>
               ),
             ),
             child: FutureBuilder<Map<String, dynamic>>(
-              future: _getTodayJourneeStatus(),
+              future: statusFuture,
               builder: (context, snapshot) {
                 final bool isLoadingStatus =
                     snapshot.connectionState == ConnectionState.waiting;

@@ -16,6 +16,7 @@ class ExportService {
       'Ã¨': 'è',
       'Ãª': 'ê',
       'Ã«': 'ë',
+      'Ã\u00A0': 'à',
       'Ã ': 'à',
       'Ã¢': 'â',
       'Ã®': 'î',
@@ -77,7 +78,9 @@ class ExportService {
     );
 
     final cleanAuthor = _cleanText(authorName);
-    final RegExp imgRegExp = RegExp(r'\[IMAGE:(.*?)\]');
+    final safeAuthorFileName =
+        cleanAuthor.replaceAll(RegExp(r'[^\w\-]+'), '_').replaceAll(RegExp(r'_+'), '_');
+    final RegExp imgRegExp = RegExp(r'\[(?:IMAGE|PHOTO_FOR_PARAGRAPH_HERE):(.*?)\]');
 
     // Page de garde
     pdf.addPage(
@@ -130,9 +133,16 @@ class ExportService {
         rawContent.replaceAll(imgRegExp, '\n[Photo]\n').trim(),
       );
 
+      final chapterParagraphs = cleanContent
+          .split(RegExp(r'\r?\n'))
+          .map((p) => p.trim())
+          .where((p) => p.isNotEmpty)
+          .toList();
+
       pdf.addPage(
         pw.MultiPage(
           pageFormat: PdfPageFormat.a4,
+          maxPages: 200,
           margin: const pw.EdgeInsets.symmetric(horizontal: 40, vertical: 48),
           build:
               (context) => [
@@ -148,9 +158,11 @@ class ExportService {
                   ),
                 ),
                 pw.SizedBox(height: 16),
-                pw.Paragraph(
-                  text: cleanContent,
-                  style: const pw.TextStyle(fontSize: 12, lineSpacing: 5),
+                ...chapterParagraphs.map(
+                  (paragraph) => pw.Paragraph(
+                    text: paragraph,
+                    style: const pw.TextStyle(fontSize: 12, lineSpacing: 5),
+                  ),
                 ),
               ],
         ),
@@ -159,7 +171,7 @@ class ExportService {
 
     await Printing.layoutPdf(
       onLayout: (PdfPageFormat format) async => pdf.save(),
-      name: 'Autobiographie_${cleanAuthor.replaceAll(' ', '_')}.pdf',
+      name: 'Autobiographie_$safeAuthorFileName.pdf',
     );
   }
 
@@ -207,7 +219,7 @@ class ExportService {
     <w:p><w:r><w:br w:type="page"/></w:r></w:p>
 ''');
 
-    final RegExp imgRegExp = RegExp(r'\[IMAGE:(.*?)\]');
+    final RegExp imgRegExp = RegExp(r'\[(?:IMAGE|PHOTO_FOR_PARAGRAPH_HERE):(.*?)\]');
     for (var i = 0; i < chapters.length; i++) {
       final chap = chapters[i];
       final num = chap['number'] ?? (i + 1);
@@ -247,7 +259,9 @@ class ExportService {
 
     final zipEncoder = ZipEncoder();
     final docxBytes = Uint8List.fromList(zipEncoder.encode(archive));
-    final filename = 'Autobiographie_${cleanAuthor.replaceAll(' ', '_')}.docx';
+    final safeAuthorFileName =
+        cleanAuthor.replaceAll(RegExp(r'[^\w\-]+'), '_').replaceAll(RegExp(r'_+'), '_');
+    final filename = 'Autobiographie_$safeAuthorFileName.docx';
 
     await Share.shareXFiles([
       XFile.fromData(

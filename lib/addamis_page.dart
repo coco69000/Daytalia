@@ -69,6 +69,9 @@ class _AddFriendsPageState extends State<AddFriendsPage>
     return variants;
   }
 
+  final Set<String> _processingRequestIds = {};
+  final Set<String> _sendingFriendUserIds = {};
+
   @override
   void initState() {
     super.initState();
@@ -76,7 +79,7 @@ class _AddFriendsPageState extends State<AddFriendsPage>
     // _loadThemePreferences(); // SUPPRIMÉ
     _loadFriendRequests();
     _loadFriends().then((_) {
-      _loadAllSuggestions();
+      if (mounted) _loadAllSuggestions();
     });
 
     _searchController.addListener(() {
@@ -122,6 +125,7 @@ class _AddFriendsPageState extends State<AddFriendsPage>
             .get();
       }
 
+      if (!mounted) return;
       setState(() {
         final myFriendIds = _friends.map((f) => f['id'] as String).toSet();
         _searchResults =
@@ -142,13 +146,17 @@ class _AddFriendsPageState extends State<AddFriendsPage>
                 .toList();
       });
     } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Erreur de recherche : $e')));
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Erreur de recherche : $e')));
+      }
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -272,7 +280,7 @@ class _AddFriendsPageState extends State<AddFriendsPage>
             'id': doc.id,
             'name': doc.data()['name'] ?? '',
             'username': doc.data()['username'] ?? '',
-            'profilePicUrl': doc.data()['profilePicUrl'] ?? doc.data()['profileImageUrl'] ?? '',
+            'profilePicUrl': doc.data()['profileImageUrl'] ?? doc.data()['profilePicUrl'] ?? '',
           });
         }
       }
@@ -330,6 +338,7 @@ class _AddFriendsPageState extends State<AddFriendsPage>
   }
 
   Future<void> _loadAllSuggestions() async {
+    if (!mounted) return;
     print("[DEBUG] _loadAllSuggestions: DÉBUT du chargement de toutes les suggestions.");
     setState(() => _isLoadingSuggestions = true);
 
@@ -638,7 +647,8 @@ class _AddFriendsPageState extends State<AddFriendsPage>
 
   void _sendFriendRequest(String userId) async {
     final currentUser = FirebaseAuth.instance.currentUser;
-    if (currentUser == null) return;
+    if (currentUser == null || _sendingFriendUserIds.contains(userId)) return;
+    _sendingFriendUserIds.add(userId);
     try {
       final friendRequestRef = FirebaseFirestore.instance.collection('friend_requests');
       final existingRequest =
@@ -647,9 +657,11 @@ class _AddFriendsPageState extends State<AddFriendsPage>
               .where('receiverId', isEqualTo: userId)
               .get();
       if (existingRequest.docs.isNotEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context)?.friendRequestAlreadySent ?? 'Demande d\'ami déjà envoyée')),
-        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(AppLocalizations.of(context)?.friendRequestAlreadySent ?? 'Demande d\'ami déjà envoyée')),
+          );
+        }
         return;
       }
       final existingRequestReverse =
@@ -658,9 +670,11 @@ class _AddFriendsPageState extends State<AddFriendsPage>
               .where('receiverId', isEqualTo: currentUser.uid)
               .get();
       if (existingRequestReverse.docs.isNotEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context)?.userAlreadySentRequest ?? 'Cet utilisateur vous a déjà envoyé une demande.')),
-        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(AppLocalizations.of(context)?.userAlreadySentRequest ?? 'Cet utilisateur vous a déjà envoyé une demande.')),
+          );
+        }
         return;
       }
       final existingFriendship =
@@ -672,9 +686,11 @@ class _AddFriendsPageState extends State<AddFriendsPage>
         (doc) => (doc.data()['users'] as List).contains(userId),
       );
       if (isAlreadyFriend) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context)?.alreadyFriendsMessage ?? 'Vous êtes déjà amis')),
-        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(AppLocalizations.of(context)?.alreadyFriendsMessage ?? 'Vous êtes déjà amis')),
+          );
+        }
         return;
       }
       await friendRequestRef.add({
@@ -694,35 +710,47 @@ class _AddFriendsPageState extends State<AddFriendsPage>
         setState(() {
           _suggestions.removeWhere((u) => u['id'] == userId);
           _contactsOnApp.removeWhere((u) => u['id'] == userId);
+          _searchResults.removeWhere((u) => u['id'] == userId);
         });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context)?.friendRequestSentMessage ?? 'Demande d\'ami envoyée')),
+        );
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context)?.friendRequestSentMessage ?? 'Demande d\'ami envoyée')),
-      );
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${AppLocalizations.of(context)?.friendRequestSendError ?? 'Erreur lors de l\'envoi de la demande :'} $e')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${AppLocalizations.of(context)?.friendRequestSendError ?? 'Erreur lors de l\'envoi de la demande :'} $e')),
+        );
+      }
+    } finally {
+      _sendingFriendUserIds.remove(userId);
     }
   }
 
   void _handleFriendRequest(String requestId, bool accept) async {
+    if (_processingRequestIds.contains(requestId)) return;
+    _processingRequestIds.add(requestId);
     try {
-      final requestDoc =
-          await FirebaseFirestore.instance
-              .collection('friend_requests')
-              .doc(requestId)
-              .get();
+      final db = FirebaseFirestore.instance;
+      final requestRef = db.collection('friend_requests').doc(requestId);
+      final requestDoc = await requestRef.get();
       if (!requestDoc.exists) return;
       final requestData = requestDoc.data()!;
+
+      final batch = db.batch();
       if (accept) {
-        await FirebaseFirestore.instance.collection('friends').add({
+        final newFriendRef = db.collection('friends').doc();
+        batch.set(newFriendRef, {
           'users': [requestData['senderId'], requestData['receiverId']],
           'timestamp': FieldValue.serverTimestamp(),
         });
+      }
+      batch.delete(requestRef);
+      await batch.commit();
 
+      if (accept) {
         final myDoc =
-            await FirebaseFirestore.instance
+            await db
                 .collection('users')
                 .doc(requestData['receiverId'])
                 .get();
@@ -733,10 +761,8 @@ class _AddFriendsPageState extends State<AddFriendsPage>
           title: 'Demande acceptée !',
           message: '$myName a accepté votre demande d\'ami.',
           notifType: 'amis_retour',
+          senderName: myName,
         );
-      }
-      await requestDoc.reference.delete();
-      if (accept) {
         await _loadFriends();
       }
       if (!mounted) return;
@@ -744,9 +770,13 @@ class _AddFriendsPageState extends State<AddFriendsPage>
         SnackBar(content: Text(accept ? (AppLocalizations.of(context)?.friendAddedMessage ?? 'Ami ajouté') : (AppLocalizations.of(context)?.requestDeclinedMessage ?? 'Demande refusée'))),
       );
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erreur lors du traitement de la demande : $e')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erreur lors du traitement de la demande : $e')),
+        );
+      }
+    } finally {
+      _processingRequestIds.remove(requestId);
     }
   }
 
@@ -1021,7 +1051,9 @@ class _AddFriendsPageState extends State<AddFriendsPage>
                 leading: CircleAvatar(
                   backgroundColor: theme.primaryColor.withOpacity(0.2),
                   child: Text(
-                    contact.displayName?.isNotEmpty == true ? contact.displayName![0] : '?',
+                    contact.displayName?.trim().isNotEmpty == true
+                        ? contact.displayName!.trim().characters.first
+                        : '?',
                     style: TextStyle(color: theme.primaryColor),
                   ),
                 ),

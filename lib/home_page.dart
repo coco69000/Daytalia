@@ -37,9 +37,9 @@ Future<Map<String, dynamic>> getUserSubscriptionData() async {
   if (user == null) {
     return {
       'isVip': false,
-      'lastIaUpdate': null,
-      'lastAutobioUpdate': null,
-      'autobioPrompt': '',
+      'lastIaAnalysisUpdate': null,
+      'lastAutobiographyUpdate': null,
+      'autobiographyGeneralPrompt': '',
     };
   }
   try {
@@ -50,7 +50,7 @@ Future<Map<String, dynamic>> getUserSubscriptionData() async {
             .get();
     if (userDoc.exists) {
       return {
-        'isVip': userDoc.data()?['isVip'] ?? false,
+        'isVip': userDoc.data()?['isVip'] == true,
         'lastIaAnalysisUpdate':
             userDoc.data()?['lastIaAnalysisUpdate'] as Timestamp?,
         'lastAutobiographyUpdate':
@@ -60,13 +60,13 @@ Future<Map<String, dynamic>> getUserSubscriptionData() async {
       };
     }
   } catch (e) {
-    print("Erreur de récupération des données d'abonnement: $e");
+    debugPrint("Erreur de récupération des données d'abonnement: $e");
   }
   return {
     'isVip': false,
-    'lastIaUpdate': null,
-    'lastAutobioUpdate': null,
-    'autobioPrompt': '',
+    'lastIaAnalysisUpdate': null,
+    'lastAutobiographyUpdate': null,
+    'autobiographyGeneralPrompt': '',
   };
 }
 
@@ -787,7 +787,12 @@ class HomePageState extends State<HomePage>
   bool _isLoading = false;
 
   late PageController _verticalMainPageController;
-  late PageController _journeePageController;
+  late PageController _myJourneesPageController;
+  late PageController _friendsJourneesPageController;
+  late PageController _globalJourneesPageController;
+  Timer? _midnightTimer;
+  final Set<String> _loadingUserIds = {};
+  String _lastJourneeFilterSortKey = '';
   StreamSubscription<QuerySnapshot>? _myJourneesSubscription;
   StreamSubscription<QuerySnapshot>? _friendsJourneesSubscription;
   List<StreamSubscription<QuerySnapshot>> _friendsJourneesSubscriptions = [];
@@ -864,7 +869,9 @@ class HomePageState extends State<HomePage>
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
     _verticalMainPageController = PageController(initialPage: 0);
-    _journeePageController = PageController(viewportFraction: 0.85);
+    _myJourneesPageController = PageController(viewportFraction: 0.85);
+    _friendsJourneesPageController = PageController(viewportFraction: 0.85);
+    _globalJourneesPageController = PageController(viewportFraction: 0.85);
     _scheduleMidnightUpdate();
     _loadGlobalPreferences(); // <-- NOUVEL APPEL
     _setupRealtimeListeners();
@@ -1022,33 +1029,43 @@ class HomePageState extends State<HomePage>
 
   Future<void> _preloadUsers(List<String> userIds) async {
     final missingIds = userIds
-        .where((id) => id.isNotEmpty && !_userCache.containsKey(id))
+        .where(
+          (id) =>
+              id.isNotEmpty &&
+              !_userCache.containsKey(id) &&
+              !_loadingUserIds.contains(id),
+        )
         .toSet()
         .toList();
     if (missingIds.isEmpty) return;
+    _loadingUserIds.addAll(missingIds);
 
     const chunkSize = 30;
-    for (var i = 0; i < missingIds.length; i += chunkSize) {
-      final chunk = missingIds.sublist(
-        i,
-        i + chunkSize > missingIds.length ? missingIds.length : i + chunkSize,
-      );
-      try {
-        final snap = await _firestore
-            .collection('users')
-            .where(FieldPath.documentId, whereIn: chunk)
-            .get();
+    try {
+      for (var i = 0; i < missingIds.length; i += chunkSize) {
+        final chunk = missingIds.sublist(
+          i,
+          i + chunkSize > missingIds.length ? missingIds.length : i + chunkSize,
+        );
+        try {
+          final snap = await _firestore
+              .collection('users')
+              .where(FieldPath.documentId, whereIn: chunk)
+              .get();
 
-        if (mounted) {
-          setState(() {
-            for (var doc in snap.docs) {
-              _userCache[doc.id] = doc.data();
-            }
-          });
+          if (mounted) {
+            setState(() {
+              for (var doc in snap.docs) {
+                _userCache[doc.id] = doc.data();
+              }
+            });
+          }
+        } catch (e) {
+          debugPrint('[USER_CACHE] Preload error: $e');
         }
-      } catch (e) {
-        debugPrint('[USER_CACHE] Preload error: $e');
       }
+    } finally {
+      _loadingUserIds.removeAll(missingIds);
     }
   }
 
@@ -1056,6 +1073,10 @@ class HomePageState extends State<HomePage>
     if (_userCache.containsKey(userId)) {
       return _userCache[userId]!;
     }
+    if (_loadingUserIds.contains(userId)) {
+      return const {'username': 'Utilisateur Inconnu'};
+    }
+    _loadingUserIds.add(userId);
 
     try {
       final userDoc = await _firestore.collection('users').doc(userId).get();
@@ -1070,6 +1091,8 @@ class HomePageState extends State<HomePage>
       }
     } catch (e) {
       debugPrint("Erreur de récupération des données utilisateur pour $userId: $e");
+    } finally {
+      _loadingUserIds.remove(userId);
     }
     const fallback = {'_missing': true, 'username': 'Utilisateur Inconnu'};
     _userCache[userId] = fallback;
@@ -1085,11 +1108,19 @@ class HomePageState extends State<HomePage>
         journeeFilterNotifier.value,
       );
 
+      final filterSortKey = '${journeeFilterNotifier.value}|$_journeeSortOrder';
+      final bool filterOrSortChanged = filterSortKey != _lastJourneeFilterSortKey;
+      _lastJourneeFilterSortKey = filterSortKey;
+
       final currentIds = _displayedJournees.map((j) => j.id).whereType<String>().toSet();
       final filteredById = {for (final j in _filteredJournees) if (j.id != null) j.id!: j};
+      final int targetCount = math.min(_maxDisplayedCards, _filteredJournees.length);
 
-      // Conserver l'ordre existant si les cartes affichées existent toujours (évite le re-mélange lors d'un like/réaction)
-      if (_displayedJournees.isNotEmpty && currentIds.every(filteredById.containsKey)) {
+      // Conserver l'ordre existant uniquement si filtre/tri inchangés, cartes toujours présentes, et quota atteint
+      if (!filterOrSortChanged &&
+          _displayedJournees.isNotEmpty &&
+          _displayedJournees.length >= targetCount &&
+          currentIds.every(filteredById.containsKey)) {
         _displayedJournees = _displayedJournees.map((j) => filteredById[j.id!]!).toList();
       } else {
         List<JourneeModel> listeMelangee = List.from(_filteredJournees);
@@ -1166,11 +1197,15 @@ class HomePageState extends State<HomePage>
     if (mounted && snapshot.exists) {
       final data = snapshot.data();
       final blocked = List<String>.from(data?['blockedUsers'] ?? []);
-      setState(() {
-        _blockedUserIds = blocked;
-      });
-      _setupFriendsJourneesListener();
-      _setupGlobalJourneesListener();
+      final oldSet = _blockedUserIds.toSet();
+      final newSet = blocked.toSet();
+      if (oldSet.length != newSet.length || !oldSet.containsAll(newSet)) {
+        setState(() {
+          _blockedUserIds = blocked;
+        });
+        _setupFriendsJourneesListener();
+        _setupGlobalJourneesListener();
+      }
     }
   });
 
@@ -1184,10 +1219,18 @@ class HomePageState extends State<HomePage>
       .listen((snapshot) {
     if (mounted) {
       setState(() {
-        _friendIds = snapshot.docs.map((doc) {
-          List<String> users = List<String>.from(doc['users']);
-          return users.firstWhere((id) => id != currentUser.uid);
-        }).toList();
+        _friendIds = snapshot.docs
+            .map((doc) {
+              final rawUsers = doc.data()['users'];
+              final List<String> users =
+                  rawUsers is List ? rawUsers.whereType<String>().toList() : [];
+              return users.firstWhere(
+                (id) => id != currentUser.uid,
+                orElse: () => '',
+              );
+            })
+            .where((id) => id.isNotEmpty)
+            .toList();
       });
       // À chaque modification de la liste d'amis, on met à jour l'écoute des journées des amis
       _setupFriendsJourneesListener();
@@ -1332,12 +1375,13 @@ void _setupFriendsJourneesListener() {
 
   void _scheduleMidnightUpdate() {
     if (!mounted) return;
+    _midnightTimer?.cancel();
 
     final now = DateTime.now();
     final tomorrow = DateTime(now.year, now.month, now.day + 1);
     final timeUntilMidnight = tomorrow.difference(now);
 
-    Future.delayed(timeUntilMidnight, () {
+    _midnightTimer = Timer(timeUntilMidnight, () {
       if (mounted) {
         setState(() {
           _today = tomorrow;
@@ -1351,9 +1395,12 @@ void _setupFriendsJourneesListener() {
 
   @override
   void dispose() {
+    _midnightTimer?.cancel();
     _tabController?.dispose();
     _verticalMainPageController.dispose();
-    _journeePageController.dispose();
+    _myJourneesPageController.dispose();
+    _friendsJourneesPageController.dispose();
+    _globalJourneesPageController.dispose();
     _friendRequestsSubscription?.cancel();
     _friendsSubscription?.cancel();
     _blockedUsersSubscription?.cancel();
@@ -1368,6 +1415,8 @@ void _setupFriendsJourneesListener() {
     _controller.dispose();
     journeeFilterNotifier.removeListener(_updateDisplayedJournees);
     souvenirFilterNotifier.removeListener(_updateDisplayedSouvenirs);
+    journeeFilterNotifier.dispose();
+    souvenirFilterNotifier.dispose();
     _tabTitleNotifier.dispose();
     super.dispose();
   }
@@ -1411,10 +1460,18 @@ void _setupFriendsJourneesListener() {
       if (mounted) {
         setState(() {
           _friendIds =
-              friendsSnapshot.docs.map((doc) {
-                List<String> users = List<String>.from(doc['users']);
-                return users.firstWhere((id) => id != currentUser.uid);
-              }).toList();
+              friendsSnapshot.docs
+                  .map((doc) {
+                    final rawUsers = (doc.data() as Map<String, dynamic>?)?['users'];
+                    final List<String> users =
+                        rawUsers is List ? rawUsers.whereType<String>().toList() : [];
+                    return users.firstWhere(
+                      (id) => id != currentUser.uid,
+                      orElse: () => '',
+                    );
+                  })
+                  .where((id) => id.isNotEmpty)
+                  .toList();
         });
       }
     } catch (e) {
@@ -2080,14 +2137,16 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
               ValueListenableBuilder<String>(
                 valueListenable: journeeFilterNotifier,
                 builder: (context, filter, _) {
-                  final journeesAffichees =
-                      _myJournees.where((j) {
-                        final isToday =
-                            j.date.year == _today.year &&
-                            j.date.month == _today.month &&
-                            j.date.day == _today.day;
-                        return j.note != null || isToday;
-                      }).toList();
+                  final journeesAffichees = _filterJournees(
+                    _myJournees.where((j) {
+                      final isToday =
+                          j.date.year == _today.year &&
+                          j.date.month == _today.month &&
+                          j.date.day == _today.day;
+                      return j.note != null || isToday;
+                    }).toList(),
+                    filter,
+                  );
 
                   return _buildJourneeList(
                     journeesAffichees,
@@ -2095,6 +2154,7 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
                     showRepublishButton: false,
                     hasUserPostedToday: hasPostedToday,
                     isMyJourneesFeed: true,
+                    pageController: _myJourneesPageController,
                   );
                 },
               )
@@ -2678,6 +2738,7 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
       AppLocalizations.of(context)?.friendsJourneesTitle ?? 'Journées de mes amis',
       showRepublishButton: true,
       hasUserPostedToday: hasPostedToday,
+      pageController: _friendsJourneesPageController,
     );
   }
 
@@ -2762,6 +2823,7 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
                 AppLocalizations.of(context)?.worldJourneesTitle ?? 'Journées mondiales',
                 showRepublishButton: true,
                 hasUserPostedToday: hasPostedToday,
+                pageController: _globalJourneesPageController,
               ),
               // Overlay flou + switch d'activation — clippé pour ne pas déborder sur la barre du haut
               if (!_shareInGlobalFeed)
@@ -3006,6 +3068,8 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
     final currentUser = FirebaseAuth.instance.currentUser;
     if (currentUser == null) return;
 
+    final qolFuture = _fetchQolData(currentUser.uid);
+
     // Ouvrir immédiatement la boîte de dialogue
     showDialog(
       context: context,
@@ -3014,7 +3078,7 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
         final bgColor = isDark ? const Color(0xFF121212) : Colors.white;
 
         return FutureBuilder<Map<String, dynamic>>(
-          future: _fetchQolData(currentUser.uid),
+          future: qolFuture,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return Dialog(
@@ -3706,14 +3770,34 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
                               child: OutlinedButton(
                                 onPressed: () async {
                                   if (!isIAAnalysisActive) {
+                                    // Si déjà analysé et en cooldown, réactiver l'affichage sans relancer un appel IA
+                                    final hasExistingIa =
+                                        (userData['iaAnalyse'] as String?)
+                                            ?.isNotEmpty ==
+                                        true;
+                                    if (hasExistingIa && !canUpdateIA) {
+                                      setStateDialog(
+                                        () => isIAAnalysisActive = true,
+                                      );
+                                      await FirebaseFirestore.instance
+                                          .collection('users')
+                                          .doc(currentUser.uid)
+                                          .update({'isIAAnalysisActive': true});
+                                      return;
+                                    }
+
+                                    bool loaderOpen = true;
                                     showDialog(
                                       context: context,
                                       barrierDismissible: false,
                                       builder:
-                                          (context) => const Center(
-                                            child: CircularProgressIndicator(),
+                                          (_) => const PopScope(
+                                            canPop: false,
+                                            child: Center(
+                                              child: CircularProgressIndicator(),
+                                            ),
                                           ),
-                                    );
+                                    ).whenComplete(() => loaderOpen = false);
                                     try {
                                       final resultIA =
                                           await analyseEmotionsEtSouvenirsParIA();
@@ -3727,30 +3811,37 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
                                             'iaRecommendations':
                                                 resultIA['recommandations'],
                                             'isIAAnalysisActive': true,
+                                            'lastIaAnalysisUpdate':
+                                                FieldValue.serverTimestamp(),
                                           });
-                                      setStateDialog(() {
-                                        isIAAnalysisActive = true;
-                                        userData['iaQualiteDeVie'] =
-                                            resultIA['qualiteDeVie'];
-                                        userData['iaAnalyse'] =
-                                            resultIA['analyse'];
-                                        userData['iaRecommendations'] =
-                                            resultIA['recommandations'];
-                                      });
+                                      if (context.mounted) {
+                                        setStateDialog(() {
+                                          isIAAnalysisActive = true;
+                                          userData['iaQualiteDeVie'] =
+                                              resultIA['qualiteDeVie'];
+                                          userData['iaAnalyse'] =
+                                              resultIA['analyse'];
+                                          userData['iaRecommendations'] =
+                                              resultIA['recommandations'];
+                                        });
+                                      }
                                     } catch (e) {
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            'Une erreur est survenue: $e',
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(
+                                          context,
+                                        ).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              'Une erreur est survenue: $e',
+                                            ),
                                           ),
-                                        ),
-                                      );
+                                        );
+                                      }
                                     } finally {
-                                      Navigator.of(
-                                        context,
-                                      ).pop(); // Enlève le loader
+                                      if (context.mounted && loaderOpen) {
+                                        loaderOpen = false;
+                                        Navigator.of(context).pop();
+                                      }
                                     }
                                   } else {
                                     setStateDialog(
@@ -4066,7 +4157,7 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
                         ),
                     ],
                   ),
-                  if (!isMyJournees && !hasUserPostedToday)
+                  if (!isMyJournees && !hasUserPostedToday && !isMentioned)
                     Expanded(
                       child: Stack(
                         children: [
@@ -4130,7 +4221,7 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
                     const SizedBox(height: 10),
 
                   // 2. TEXTE & IMAGES (Qui peuvent scroller si c'est trop long)
-                  if (!isMyJournees && !hasUserPostedToday)
+                  if (!isMyJournees && !hasUserPostedToday && !isMentioned)
                     const SizedBox.shrink()
                   else
                     Expanded(
@@ -4526,6 +4617,7 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
     bool showRepublishButton = false,
     required bool hasUserPostedToday,
     bool isMyJourneesFeed = false,
+    required PageController pageController,
   }) {
     final currentUser = FirebaseAuth.instance.currentUser;
 
@@ -4555,7 +4647,7 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
         children: [
           Expanded(
             child: PageView.builder(
-              controller: _journeePageController,
+              controller: pageController,
               itemCount: displayItems.length,
               itemBuilder: (context, index) {
                 final journee = displayItems[index];
@@ -5814,6 +5906,7 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
         ],
       ),
     );
+    controller.dispose();
 
     if (motif == null || motif.isEmpty) return;
 
@@ -5901,12 +5994,13 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
     required bool hasUserPostedToday,
   }) {
     final currentUid = FirebaseAuth.instance.currentUser?.uid;
-    final cachedUser = currentUid != null ? _userCache[currentUid] : null;
+    final authorUid = souvenir.userId.isNotEmpty ? souvenir.userId : currentUid;
+    final cachedUser = authorUid != null ? _userCache[authorUid] : null;
     final Map<String, dynamic> personalizationPreferences =
         cachedUser?['personalizationPreferences'] ?? {};
 
-    if (cachedUser == null && currentUid != null) {
-      _getUserData(currentUid);
+    if (cachedUser == null && authorUid != null) {
+      _getUserData(authorUid);
     }
 
     final isDark = appBrightnessNotifier.value == Brightness.dark;
@@ -6177,14 +6271,17 @@ Réponds simplement avec les 3 conseils, un par ligne, sans numérotation, sans 
           .doc(currentUser.uid)
           .update({'qualiteDeVieActuelle': nouvelleQualiteDeVie});
 
+      if (!mounted) return;
       setState(() {
-        _souvenirs.remove(souvenir);
+        _mySouvenirs.removeWhere((s) => s.id == souvenir.id);
+        _souvenirs.removeWhere((s) => s.id == souvenir.id);
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppLocalizations.of(context)?.souvenirDeletedSuccess ?? 'Souvenir supprimé avec succès')),
       );
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('${AppLocalizations.of(context)?.deleteError ?? "Erreur lors de la suppression : "}$e')),
       );
@@ -6921,14 +7018,16 @@ Réponds STRICTEMENT avec du JSON valide sous ce format :
           .doc(currentUser.uid)
           .update({'qualiteDeVieActuelle': nouvelleQualiteDeVie});
 
+      if (!mounted) return;
       setState(() {
-        _myJournees.remove(journee);
+        _myJournees.removeWhere((j) => j.id == journee.id);
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppLocalizations.of(context)?.journeeDeletedSuccess ?? 'Journée supprimée avec succès')),
       );
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('${AppLocalizations.of(context)?.deleteError ?? "Erreur lors de la suppression : "}$e')),
       );
@@ -7109,6 +7208,59 @@ Réponds STRICTEMENT avec du JSON valide sous ce format :
     String design,
     String color,
   ) {
+    bool isSearching = false;
+    String? searchError;
+    List<MapEntry<JourneeModel, double>>? displayedSimilarities;
+    DateTime? lastSearchDate;
+    bool hasResultsInCache = false;
+
+    Future<void> loadCache() async {
+      if (journee.id == null) return;
+      final doc =
+          await FirebaseFirestore.instance
+              .collection('journees')
+              .doc(journee.id)
+              .get();
+      if (!doc.exists) return;
+
+      final data = doc.data();
+      final cache = data?['similarJourneesCache'] as Map<String, dynamic>?;
+      final lastSearchTimestamp =
+          data?['lastSimilaritySearchDate'] as Timestamp?;
+
+      if (lastSearchTimestamp != null) {
+        lastSearchDate = lastSearchTimestamp.toDate();
+      }
+
+      if (cache != null && cache.isNotEmpty) {
+        hasResultsInCache = true;
+        final futures =
+            cache.entries.map((entry) async {
+              final journeeDoc =
+                  await FirebaseFirestore.instance
+                      .collection('journees')
+                      .doc(entry.key)
+                      .get();
+              if (journeeDoc.exists) {
+                return MapEntry(
+                  JourneeModel.fromFirestore(journeeDoc),
+                  (entry.value as num).toDouble(),
+                );
+              }
+              return null;
+            }).toList();
+
+        final results =
+            (await Future.wait(futures))
+                .whereType<MapEntry<JourneeModel, double>>()
+                .toList();
+        results.sort((a, b) => b.value.compareTo(a.value));
+        displayedSimilarities = results;
+      }
+    }
+
+    final Future<void> cacheFuture = loadCache();
+
     showGeneralDialog(
       context: context,
       barrierDismissible: true,
@@ -7163,119 +7315,74 @@ Réponds STRICTEMENT avec du JSON valide sous ce format :
                             child: SingleChildScrollView(
                               child: StatefulBuilder(
                                 builder: (
-                                  BuildContext context,
+                                  BuildContext dialogCtx,
                                   StateSetter setDialogState,
                                 ) {
-                                  bool isSearching = false;
-                                  String? searchError;
-                                  List<MapEntry<JourneeModel, double>>?
-                                  displayedSimilarities;
-                                  DateTime? lastSearchDate;
-                                  bool hasResultsInCache = false;
-
-                                  // ✅ Chargement du cache Firestore
-                                  Future<void> loadCache() async {
-                                    if (journee.id == null) return;
-                                    final doc =
-                                        await FirebaseFirestore.instance
-                                            .collection('journees')
-                                            .doc(journee.id)
-                                            .get();
-                                    if (!doc.exists) return;
-
-                                    final data = doc.data();
-                                    final cache =
-                                        data?['similarJourneesCache']
-                                            as Map<String, dynamic>?;
-                                    final lastSearchTimestamp =
-                                        data?['lastSimilaritySearchDate']
-                                            as Timestamp?;
-
-                                    if (lastSearchTimestamp != null) {
-                                      lastSearchDate =
-                                          lastSearchTimestamp.toDate();
-                                    }
-
-                                    if (cache != null && cache.isNotEmpty) {
-                                      hasResultsInCache = true;
-                                      final futures =
-                                          cache.entries.map((entry) async {
-                                            final journeeDoc =
-                                                await FirebaseFirestore.instance
-                                                    .collection('journees')
-                                                    .doc(entry.key)
-                                                    .get();
-                                            if (journeeDoc.exists) {
-                                              return MapEntry(
-                                                JourneeModel.fromFirestore(
-                                                  journeeDoc,
-                                                ),
-                                                (entry.value as num).toDouble(),
-                                              );
-                                            }
-                                            return null;
-                                          }).toList();
-
-                                      final results =
-                                          (await Future.wait(futures))
-                                              .whereType<
-                                                MapEntry<JourneeModel, double>
-                                              >()
-                                              .toList();
-                                      results.sort(
-                                        (a, b) => b.value.compareTo(a.value),
-                                      );
-                                      displayedSimilarities = results;
-                                    }
-                                  }
-
                                   // ✅ Lancer une recherche / mise à jour
                                   Future<void> handleSearch() async {
+                                    if (!dialogCtx.mounted) return;
                                     setDialogState(() {
                                       isSearching = true;
                                       searchError = null;
                                     });
 
                                     try {
-                                      final results =
+                                      final newResults =
                                           await _findSimilarJournees(
                                             journee,
                                             searchAfter: lastSearchDate,
                                           );
+                                      final Map<String, MapEntry<JourneeModel, double>> mergedById = {};
+                                      for (final e in displayedSimilarities ?? const <MapEntry<JourneeModel, double>>[]) {
+                                        if (e.key.id != null) mergedById[e.key.id!] = e;
+                                      }
+                                      for (final e in newResults.entries) {
+                                        if (e.key.id != null) mergedById[e.key.id!] = e;
+                                      }
+                                      final mergedList = mergedById.values.toList()
+                                        ..sort((a, b) => b.value.compareTo(a.value));
 
-                                      await FirebaseFirestore.instance
-                                          .collection('journees')
-                                          .doc(journee.id)
-                                          .set({
-                                            'similarJourneesCache': results.map(
-                                              (key, value) =>
-                                                  MapEntry(key.id!, value),
-                                            ),
-                                            'lastSimilaritySearchDate':
-                                                FieldValue.serverTimestamp(),
-                                          }, SetOptions(merge: true));
+                                      if (journee.id != null) {
+                                        await FirebaseFirestore.instance
+                                            .collection('journees')
+                                            .doc(journee.id)
+                                            .set({
+                                              'similarJourneesCache': {
+                                                for (final e in mergedList)
+                                                  if (e.key.id != null)
+                                                    e.key.id!: e.value,
+                                              },
+                                              'lastSimilaritySearchDate':
+                                                  FieldValue.serverTimestamp(),
+                                            }, SetOptions(merge: true));
+                                      }
 
-                                      setDialogState(() {
-                                        displayedSimilarities =
-                                            results.entries.toList();
-                                        hasResultsInCache = results.isNotEmpty;
-                                        lastSearchDate = DateTime.now();
-                                      });
+                                      if (dialogCtx.mounted) {
+                                        setDialogState(() {
+                                          displayedSimilarities = mergedList;
+                                          hasResultsInCache = mergedList.isNotEmpty;
+                                          lastSearchDate = DateTime.now();
+                                        });
+                                      }
                                     } catch (e) {
-                                      setDialogState(() {
-                                        searchError =
-                                            "Erreur : ${e.toString()}";
-                                      });
+                                      if (dialogCtx.mounted) {
+                                        setDialogState(() {
+                                          searchError =
+                                              "Erreur : ${e.toString()}";
+                                        });
+                                      }
                                     } finally {
-                                      setDialogState(() {
-                                        isSearching = false;
-                                      });
+                                      if (dialogCtx.mounted) {
+                                        setDialogState(() {
+                                          isSearching = false;
+                                        });
+                                      }
                                     }
                                   }
 
                                   // ✅ Affichage via FutureBuilder
                                   return FutureBuilder(
-                                    future: loadCache(),
+                                    future: cacheFuture,
                                     builder: (context, snapshot) {
                                       if (snapshot.connectionState ==
                                           ConnectionState.waiting) {
@@ -7696,8 +7803,10 @@ class _CommentsSectionState extends State<CommentsSection> {
                             .primary
                             .withValues(alpha: isDark ? 0.28 : 0.14),
                         child: Text(
-                          ((data['username'] as String?) ?? 'A')[0]
-                              .toUpperCase(),
+                          (() {
+                            final uname = (data['username'] as String?)?.trim() ?? '';
+                            return uname.isNotEmpty ? uname[0].toUpperCase() : 'A';
+                          })(),
                           style: TextStyle(
                             color: Theme.of(context).colorScheme.primary,
                           ),

@@ -14,6 +14,7 @@ class NotificationService {
     required String title,
     required String message,
     required String notifType,
+    String? senderName,
     Map<String, dynamic>? extraData,
   }) async {
     final currentUser = FirebaseAuth.instance.currentUser;
@@ -22,7 +23,7 @@ class NotificationService {
     try {
       await _firestore.collection('notification_queue').add({
         'senderId': currentUser.uid,
-        'senderName': currentUser.displayName ?? 'Un ami',
+        'senderName': senderName ?? currentUser.displayName ?? 'Un ami',
         'receiverId': receiverId,
         'title': title,
         'message': message,
@@ -55,25 +56,31 @@ class NotificationService {
     final currentUser = FirebaseAuth.instance.currentUser;
     if (currentUser == null) return;
 
-    final journeeDoc =
-        await _firestore.collection('journees').doc(journeeId).get();
-    if (!journeeDoc.exists) return;
+    try {
+      final journeeDoc =
+          await _firestore.collection('journees').doc(journeeId).get();
+      if (!journeeDoc.exists) return;
 
-    final data = journeeDoc.data();
-    if (data == null) return;
+      final data = journeeDoc.data();
+      if (data == null) return;
 
-    final ownerId = data['userId'] as String?;
-    if (ownerId == null || ownerId == currentUser.uid) return;
+      final ownerId = data['userId'] as String?;
+      if (ownerId == null || ownerId == currentUser.uid) return;
 
-    // Détection robuste insensible aux problèmes d'encodage
-    final notifType = action.toLowerCase().contains('comment') ? 'commentaires' : 'reactions';
-    await sendTargetedNotification(
-      receiverId: ownerId,
-      title: 'Nouvelle interaction !',
-      message: '$interactorName a $action votre journée.',
-      notifType: notifType,
-      extraData: {'journeeId': journeeId},
-    );
+      // Détection robuste insensible aux problèmes d'encodage
+      final notifType =
+          action.toLowerCase().contains('comment') ? 'commentaires' : 'reactions';
+      await sendTargetedNotification(
+        receiverId: ownerId,
+        title: 'Nouvelle interaction !',
+        message: '$interactorName a $action votre journée.',
+        notifType: notifType,
+        senderName: interactorName,
+        extraData: {'journeeId': journeeId},
+      );
+    } catch (e) {
+      debugPrint('[NotificationService] Erreur notifyOwnerOnInteraction: $e');
+    }
   }
 
   static Future<void> notifyMention(
@@ -92,25 +99,48 @@ class NotificationService {
     final currentUser = FirebaseAuth.instance.currentUser;
     if (currentUser == null) return;
 
-    final friendsSnapshot =
-        await _firestore
-            .collection('friends')
-            .where('users', arrayContains: currentUser.uid)
-            .get();
+    try {
+      final friendsSnapshot =
+          await _firestore
+              .collection('friends')
+              .where('users', arrayContains: currentUser.uid)
+              .get();
 
-    final friendIds =
-        friendsSnapshot.docs
-            .expand((doc) => List<String>.from(doc['users']))
-            .toSet()
-          ..remove(currentUser.uid);
+      final friendIds =
+          friendsSnapshot.docs
+              .expand((doc) {
+                final users = doc.data()['users'];
+                return users is List ? users.whereType<String>() : const <String>[];
+              })
+              .toSet()
+            ..remove(currentUser.uid);
 
-    for (final friendId in friendIds) {
-      await sendTargetedNotification(
-        receiverId: friendId,
-        title: 'Nouvelle journée !',
-        message: '$authorName a partagé sa journée.',
-        notifType: 'post_amis',
-      );
+      if (friendIds.isEmpty) return;
+
+      final idsList = friendIds.toList();
+      const batchLimit = 450;
+      for (int i = 0; i < idsList.length; i += batchLimit) {
+        final chunk = idsList.sublist(
+          i,
+          (i + batchLimit > idsList.length) ? idsList.length : i + batchLimit,
+        );
+        final batch = _firestore.batch();
+        for (final friendId in chunk) {
+          final ref = _firestore.collection('notification_queue').doc();
+          batch.set(ref, {
+            'senderId': currentUser.uid,
+            'senderName': authorName,
+            'receiverId': friendId,
+            'title': 'Nouvelle journée !',
+            'message': '$authorName a partagé sa journée.',
+            'notifType': 'post_amis',
+            'createdAt': FieldValue.serverTimestamp(),
+          });
+        }
+        await batch.commit();
+      }
+    } catch (e) {
+      debugPrint('[NotificationService] Erreur notifyFriendsOfNewPost: $e');
     }
   }
 }

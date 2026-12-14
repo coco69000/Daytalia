@@ -106,6 +106,8 @@ class _OnboardingTutorialPageState extends State<OnboardingTutorialPage> {
     ];
   }
 
+  bool _isNavigating = false;
+
   @override
   void dispose() {
     _pageController.dispose();
@@ -113,6 +115,8 @@ class _OnboardingTutorialPageState extends State<OnboardingTutorialPage> {
   }
 
   Future<void> _completeTutorial() async {
+    if (_isNavigating) return;
+    _isNavigating = true;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('introTutorialCompleted', true);
     if (!mounted) return;
@@ -127,6 +131,8 @@ class _OnboardingTutorialPageState extends State<OnboardingTutorialPage> {
   }
 
   Future<void> _skipTutorial() async {
+    if (_isNavigating) return;
+    _isNavigating = true;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('introTutorialCompleted', true);
     if (!mounted) return;
@@ -141,6 +147,8 @@ class _OnboardingTutorialPageState extends State<OnboardingTutorialPage> {
   }
 
   Future<void> _goToSignIn() async {
+    if (_isNavigating) return;
+    _isNavigating = true;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('introTutorialCompleted', true);
     if (!mounted) return;

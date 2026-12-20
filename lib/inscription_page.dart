@@ -835,12 +835,20 @@ class _InscriptionPageState extends State<InscriptionPage> {
       final customToken = result.data['customToken'] as String?;
 
       if (customToken != null) {
-        await _auth.signInWithCustomToken(customToken);
-        if (mounted) {
+        final cred = await _auth.signInWithCustomToken(customToken);
+        final uid = cred.user?.uid;
+        if (uid == null) {
+          throw StateError('UID utilisateur introuvable.');
+        }
+        final userDoc = await _firestore.collection('users').doc(uid).get();
+        if (!mounted) return;
+        if (userDoc.exists) {
           Navigator.of(context).pushAndRemoveUntil(
             MaterialPageRoute(builder: (_) => const HomeBarrePage()),
             (_) => false,
           );
+        } else {
+          setState(() => _currentFlow = AuthFlow.newUserInfo);
         }
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

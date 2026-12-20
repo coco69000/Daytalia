@@ -419,7 +419,8 @@ class LegalService {
                       '• Google Firebase : Authentification, base de données Firestore et stockage sécurisé.\n'
                       '• RevenueCat : Gestion et validation des abonnements intégrés.\n'
                       '• OneSignal & Firebase Cloud Messaging : Notifications push.\n'
-                      '• API d\'Intelligence Artificielle : Traitement textuel anonymisé pour l\'assistance à la rédaction de l\'autobiographie. Aucune donnée d\'entraînement commercial n\'est revendue.',
+                      '• SiliconFlow (modèles IA : Qwen, DeepSeek, Mistral, GLM) : Traitement textuel via Cloud Functions sécurisées pour l\'assistance à la rédaction de l\'autobiographie et les analyses de souvenirs. Aucune donnée n\'est revendue.\n'
+                      '• Brevo (SMTP transactionnel) : Envoi des codes de vérification par e-mail (association d\'e-mail, connexion, changement de numéro).',
                       isDark,
                     ),
                     const SizedBox(height: 16),

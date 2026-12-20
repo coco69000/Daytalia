@@ -5013,7 +5013,7 @@ class _VipSubscriptionDialogState extends State<_VipSubscriptionDialog> {
               const SizedBox(height: 8),
               Text(
                 AppLocalizations.of(context)?.subscriptionAutoRenewNote ??
-                    "Abonnement renouvelé automatiquement selon les conditions du store. Résiliable à tout moment.",
+                    "Abonnement renouvelé automatiquement sauf résiliation au moins 24 h avant la fin de la période en cours via les paramètres de votre compte App Store / Google Play.",
                 style: TextStyle(
                   fontSize: 10,
                   color:

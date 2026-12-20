@@ -578,15 +578,30 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
         if (effectiveKeys != null && !effectiveKeys.contains(stKey)) continue;
 
         final extraitsSnap = await stDoc.reference.collection('extraits').get();
+        final sortedExtraitDocs = extraitsSnap.docs.toList()
+          ..sort((a, b) {
+            final da =
+                (a.data()['date'] is Timestamp)
+                    ? (a.data()['date'] as Timestamp).toDate()
+                    : DateTime(1970);
+            final db =
+                (b.data()['date'] is Timestamp)
+                    ? (b.data()['date'] as Timestamp).toDate()
+                    : DateTime(1970);
+            return db.compareTo(da);
+          });
 
         int addedForSub = 0;
-        for (final doc in extraitsSnap.docs) {
+        for (final doc in sortedExtraitDocs) {
           if (addedForSub >= 15) break;
           final data = doc.data();
           final text = (data['texte'] as String? ?? '').trim();
           if (text.isEmpty) continue;
 
-          final date = (data['date'] as Timestamp?)?.toDate() ?? DateTime.now();
+          final date =
+              (data['date'] is Timestamp)
+                  ? (data['date'] as Timestamp).toDate()
+                  : DateTime.now();
           coveredDayKeys.add('${date.year}-${date.month}-${date.day}');
 
           final bool isAlreadyUsed =

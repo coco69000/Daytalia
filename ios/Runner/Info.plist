@@ -76,12 +76,8 @@
 		<string>Daytalia utilise votre micro pour vous permettre de dicter vos récits de journée vocalement.</string>
 		<key>NSSpeechRecognitionUsageDescription</key>
 		<string>Daytalia utilise la reconnaissance vocale pour transformer vos paroles en texte dans votre journal.</string>
-		<key>NSUserTrackingUsageDescription</key>
-		<string>Cette app utilise le suivi pour améliorer la diffusion de certaines notifications.</string>
-		<key>NSLocationWhenInUseUsageDescription</key>
-		<string>Daytalia utilise votre position pour vous proposer des contenus locaux pertinents.</string>
-		<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-		<string>L'accès à votre position est nécessaire pour les fonctionnalités de suivi en direct.</string>
+		<key>ITSAppUsesNonExemptEncryption</key>
+		<false/>
 		<key>UIBackgroundModes</key>
 		<array>
 			<string>remote-notification</string>

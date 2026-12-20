@@ -351,11 +351,13 @@ class _InscriptionPageState extends State<InscriptionPage> {
       debugPrint(
         '[AUTH] Firestore result: ${userQuery.docs.length} doc(s) found',
       );
+      if (!mounted) return;
       setState(() {
         _isExistingUser = userQuery.docs.isNotEmpty;
       });
     } catch (e) {
       debugPrint('[AUTH] Firestore query error: $e');
+      if (!mounted) return;
       setState(() => _isExistingUser = false);
     }
     await _sendOtp(
@@ -385,12 +387,14 @@ class _InscriptionPageState extends State<InscriptionPage> {
       final result = await callable.call({'oldPhoneNumber': _oldPhoneNumber});
 
       final data = Map<String, dynamic>.from(result.data as Map);
+      if (!mounted) return;
       setState(() {
         _recoveryHasEmail = data['hasEmail'] == true;
         _recoveryMaskedEmail = data['maskedEmail'] as String?;
         _currentFlow = AuthFlow.changeNumber_EnterNew;
       });
     } catch (e) {
+      if (!mounted) return;
       final err = e.toString().replaceAll(RegExp(r'\[.*?\]'), '').trim();
       ScaffoldMessenger.of(
         context,
@@ -548,6 +552,10 @@ class _InscriptionPageState extends State<InscriptionPage> {
         'uid': user.uid,
         'phoneNumber':
             _phoneNumber.isNotEmpty ? _phoneNumber : (user.phoneNumber ?? ''),
+        if (user.email != null && user.email!.isNotEmpty) ...{
+          'email': user.email!.trim().toLowerCase(),
+          'emailVerified': user.emailVerified,
+        },
         'firstName': _firstNameController.text.trim(),
         'lastName': _lastNameController.text.trim(),
         'name':
@@ -699,6 +707,17 @@ class _InscriptionPageState extends State<InscriptionPage> {
       }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(message), backgroundColor: Colors.red),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      final message = e.toString().replaceAll(RegExp(r'\[.*?\]'), '').trim();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            message.isNotEmpty ? message : 'Connexion impossible.',
+          ),
+          backgroundColor: Colors.red,
+        ),
       );
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -911,6 +930,7 @@ class _InscriptionPageState extends State<InscriptionPage> {
         }
       }
     } catch (e) {
+      if (!mounted) return;
       final rawError = e.toString().replaceAll(RegExp(r'\[.*?\]'), '').trim();
 
       if (rawError.contains('DEVICE_MISMATCH:')) {

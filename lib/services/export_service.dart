@@ -128,16 +128,82 @@ class ExportService {
       final num = chap['number'] ?? (i + 1);
       final rawContent = chap['content'] as String? ?? '';
 
-      // Nettoyage des images et correction de l'encodage du texte
-      final cleanContent = _cleanText(
-        rawContent.replaceAll(imgRegExp, '\n[Photo]\n').trim(),
-      );
+      final List<pw.Widget> contentWidgets = [];
+      int lastEnd = 0;
+      for (final match in imgRegExp.allMatches(rawContent)) {
+        if (match.start > lastEnd) {
+          final textPart = _cleanText(
+            rawContent.substring(lastEnd, match.start).trim(),
+          );
+          for (final p
+              in textPart
+                  .split(RegExp(r'\r?\n'))
+                  .map((s) => s.trim())
+                  .where((s) => s.isNotEmpty)) {
+            contentWidgets.add(
+              pw.Paragraph(
+                text: p,
+                style: const pw.TextStyle(fontSize: 12, lineSpacing: 5),
+              ),
+            );
+          }
+        }
 
-      final chapterParagraphs = cleanContent
-          .split(RegExp(r'\r?\n'))
-          .map((p) => p.trim())
-          .where((p) => p.isNotEmpty)
-          .toList();
+        final url = match.group(1)?.trim() ?? '';
+        bool embedded = false;
+        if (url.startsWith('http://') || url.startsWith('https://')) {
+          try {
+            final img = await networkImage(url).timeout(
+              const Duration(seconds: 8),
+            );
+            contentWidgets.add(
+              pw.Padding(
+                padding: const pw.EdgeInsets.symmetric(vertical: 10),
+                child: pw.Center(
+                  child: pw.Image(
+                    img,
+                    fit: pw.BoxFit.contain,
+                    height: 240,
+                  ),
+                ),
+              ),
+            );
+            embedded = true;
+          } catch (_) {}
+        }
+        if (!embedded) {
+          contentWidgets.add(
+            pw.Padding(
+              padding: const pw.EdgeInsets.symmetric(vertical: 6),
+              child: pw.Text(
+                '[Photo]',
+                style: pw.TextStyle(
+                  fontSize: 10,
+                  fontStyle: pw.FontStyle.italic,
+                  color: PdfColors.grey600,
+                ),
+              ),
+            ),
+          );
+        }
+        lastEnd = match.end;
+      }
+
+      if (lastEnd < rawContent.length) {
+        final remaining = _cleanText(rawContent.substring(lastEnd).trim());
+        for (final p
+            in remaining
+                .split(RegExp(r'\r?\n'))
+                .map((s) => s.trim())
+                .where((s) => s.isNotEmpty)) {
+          contentWidgets.add(
+            pw.Paragraph(
+              text: p,
+              style: const pw.TextStyle(fontSize: 12, lineSpacing: 5),
+            ),
+          );
+        }
+      }
 
       pdf.addPage(
         pw.MultiPage(
@@ -158,12 +224,7 @@ class ExportService {
                   ),
                 ),
                 pw.SizedBox(height: 16),
-                ...chapterParagraphs.map(
-                  (paragraph) => pw.Paragraph(
-                    text: paragraph,
-                    style: const pw.TextStyle(fontSize: 12, lineSpacing: 5),
-                  ),
-                ),
+                ...contentWidgets,
               ],
         ),
       );
@@ -225,7 +286,10 @@ class ExportService {
       final num = chap['number'] ?? (i + 1);
       final rawContent = chap['content'] as String? ?? '';
       final cleanContent = _cleanText(
-        rawContent.replaceAll(imgRegExp, '').trim(),
+        rawContent.replaceAllMapped(imgRegExp, (m) {
+          final url = m.group(1)?.trim() ?? '';
+          return url.isNotEmpty ? '\n[Photo : $url]\n' : '\n[Photo]\n';
+        }).trim(),
       );
 
       // Titre Chapitre

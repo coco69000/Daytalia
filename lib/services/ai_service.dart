@@ -89,14 +89,16 @@ class AiService {
   }
 
   /// Confirme la mise à jour du cooldown d'autobiographie côté serveur (uniquement après acceptation par l'utilisateur)
-  static Future<void> confirmAutobiographyUpdate() async {
+  static Future<bool> confirmAutobiographyUpdate() async {
     final user = FirebaseAuth.instance.currentUser;
-    if (user == null) return;
+    if (user == null) return false;
     try {
       final callable = _functions.httpsCallable('confirmAutobiographyUpdate');
       await callable.call();
+      return true;
     } catch (e) {
       debugPrint('[AiService] Erreur confirmAutobiographyUpdate : $e');
+      rethrow;
     }
   }
 

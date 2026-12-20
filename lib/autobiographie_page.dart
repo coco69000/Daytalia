@@ -171,10 +171,23 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
 
   Future<void> _toggleVisibility(bool v) async {
     if (_user == null) return;
+    final previous = _isAutobiographiePublic;
     setState(() => _isAutobiographiePublic = v);
-    await _db.collection('users').doc(_user!.uid).set({
-      'isAutobiographiePublic': v,
-    }, SetOptions(merge: true));
+    try {
+      await _db.collection('users').doc(_user!.uid).set({
+        'isAutobiographiePublic': v,
+      }, SetOptions(merge: true));
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isAutobiographiePublic = previous);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Impossible de modifier la visibilité : $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _loadCategories() async {
@@ -302,10 +315,13 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
   /// tout en préservant intacts les tags [IMAGE:https://...].
   String _sanitizeAiText(String raw) {
     final imageTags = <String>[];
-    var text = raw.replaceAllMapped(_kImageTagRegex, (m) {
-      imageTags.add(m.group(0)!);
-      return '__IMG_TOKEN_${imageTags.length - 1}__';
-    });
+    var text = raw.replaceAllMapped(
+      RegExp(r'\[IMAGE:[^\]]+\]|PHOTO_FOR_PARAGRAPH_HERE'),
+      (m) {
+        imageTags.add(m.group(0)!);
+        return '__IMG_TOKEN_${imageTags.length - 1}__';
+      },
+    );
 
     text = text.replaceAll(
       RegExp(r'<think>[\s\S]*?<\/think>', dotAll: true),
@@ -349,14 +365,40 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
         .toList();
   }
 
+  static const Set<String> _negationWords = {
+    'ne',
+    'pas',
+    'non',
+    'ni',
+    'jamais',
+    'rien',
+    'plus',
+    'aucun',
+    'aucune',
+    'personne',
+    'sans',
+    'not',
+    'no',
+    'never',
+  };
+
   bool _isSimilarSentence(String normA, String normB) {
     if (normA.length < 18 || normB.length < 18) return false;
     if (normA == normB) return true;
+
+    final tokensA = normA.split(' ').where((w) => w.isNotEmpty).toSet();
+    final tokensB = normB.split(' ').where((w) => w.isNotEmpty).toSet();
+    final negA = tokensA.intersection(_negationWords);
+    final negB = tokensB.intersection(_negationWords);
+    if (negA.length != negB.length || !negA.containsAll(negB)) {
+      return false;
+    }
+
     if (normA.length >= 30 && normB.contains(normA)) return true;
     if (normB.length >= 30 && normA.contains(normB)) return true;
 
-    final wordsA = normA.split(' ').where((w) => w.length >= 4).toSet();
-    final wordsB = normB.split(' ').where((w) => w.length >= 4).toSet();
+    final wordsA = tokensA.where((w) => w.length >= 4).toSet();
+    final wordsB = tokensB.where((w) => w.length >= 4).toSet();
     if (wordsA.length < 3 || wordsB.length < 3) return false;
     final inter = wordsA.intersection(wordsB).length;
     final union = wordsA.union(wordsB).length;
@@ -376,7 +418,9 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
     for (final p in paragraphs) {
       final trimmedP = p.trim();
       if (trimmedP.isEmpty) continue;
-      if (_kImageTagRegex.hasMatch(trimmedP)) {
+      final textWithoutImages =
+          trimmedP.replaceAll(_kImageTagRegex, '').trim();
+      if (textWithoutImages.isEmpty) {
         keptParagraphs.add(trimmedP);
         continue;
       }
@@ -384,7 +428,14 @@ class _AutobiographiePageState extends State<AutobiographiePage> {
       final sentences = _splitSentences(trimmedP);
       final keptSentences = <String>[];
       for (final s in sentences) {
-        final norm = _normalizeForCompare(s);
+        if (_kImageTagRegex.hasMatch(s) &&
+            s.replaceAll(_kImageTagRegex, '').trim().isEmpty) {
+          keptSentences.add(s);
+          continue;
+        }
+        final norm = _normalizeForCompare(
+          s.replaceAll(_kImageTagRegex, ' '),
+        );
         final isDupExisting = existingNormSentences.any(
           (e) => _isSimilarSentence(norm, e),
         );
@@ -785,7 +836,7 @@ ${customPrompt.isNotEmpty ? "\nCONSIGNE SPÉCIFIQUE :\n$customPrompt" : ""}
       final rawResult = await AiService.generateCompletion(
         actionType: 'autobiographie',
         maxTokens: 2800,
-        deferCooldown: isUpdate,
+        deferCooldown: true,
         messages: [
           {'role': 'user', 'content': prompt},
         ],
@@ -799,6 +850,11 @@ ${customPrompt.isNotEmpty ? "\nCONSIGNE SPÉCIFIQUE :\n$customPrompt" : ""}
                   "La réponse générée par l'IA est vide.")
               : "La réponse générée par l'IA est vide.",
         );
+      }
+
+      if (!isUpdate && !_isVip) {
+        await AiService.confirmAutobiographyUpdate();
+        await _loadVipData();
       }
 
       // Si le chapitre existe déjà : afficher le Diff pour validation avant d'écraser !
@@ -1044,6 +1100,11 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
             case 'delete':
               if (isValidIndex && !isImageParagraph) {
                 deleted.add(idx);
+                final removedNorms =
+                    _splitSentences(
+                      paragraphs[idx],
+                    ).map(_normalizeForCompare).toSet();
+                existingNormSentences.removeWhere(removedNorms.contains);
               }
               break;
 
@@ -1068,6 +1129,16 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
                   otherNormSentences,
                 );
                 if (deduped.isNotEmpty) {
+                  final oldNorms =
+                      _splitSentences(
+                        paragraphs[idx],
+                      ).map(_normalizeForCompare).toSet();
+                  existingNormSentences.removeWhere(oldNorms.contains);
+                  existingNormSentences.addAll(
+                    _splitSentences(
+                      deduped,
+                    ).map(_normalizeForCompare).where((s) => s.length >= 18),
+                  );
                   replacements[idx] = deduped;
                 }
               }
@@ -1331,6 +1402,11 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
         updatePayload['themesUsed'] = diff.themesUsed;
       }
 
+      if (!_isVip) {
+        await AiService.confirmAutobiographyUpdate();
+        await _loadVipData();
+      }
+
       await _db
           .collection('users')
           .doc(_user!.uid)
@@ -1339,13 +1415,12 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
           .set(updatePayload, SetOptions(merge: true));
 
       if (diff.usedRefs.isNotEmpty) {
-        await _markRefsAsAnalyzed(diff.usedRefs);
-        await _checkThemesForUpdates();
-      }
-
-      if (!_isVip) {
-        await AiService.confirmAutobiographyUpdate();
-        await _loadVipData();
+        try {
+          await _markRefsAsAnalyzed(diff.usedRefs);
+          await _checkThemesForUpdates();
+        } catch (e) {
+          debugPrint('[AUTOBIO] Erreur marquage références: $e');
+        }
       }
 
       if (mounted) {
@@ -1382,10 +1457,8 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
   void _rejectDiff(int chapterNumber) {
     setState(() => _pendingDiffs.remove(chapterNumber));
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          AppLocalizations.of(context)?.cancel ?? 'Modification annulée.',
-        ),
+      const SnackBar(
+        content: Text('Modification refusée.'),
         backgroundColor: Colors.orange,
       ),
     );
@@ -1687,7 +1760,7 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
 
   Future<void> _pickFirebaseImage(int chapterNumber) async {
     if (_user == null) return;
-    final List<String> allUrls = [];
+    final Set<String> urlSet = {};
     try {
       final jSnap =
           await _db
@@ -1696,7 +1769,11 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
               .get();
       for (final doc in jSnap.docs) {
         final urls = doc.data()['photoUrls'];
-        if (urls is List) allUrls.addAll(List<String>.from(urls));
+        if (urls is List) {
+          for (final u in urls) {
+            if (u is String && u.trim().isNotEmpty) urlSet.add(u.trim());
+          }
+        }
       }
       final sSnap =
           await _db
@@ -1705,9 +1782,16 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
               .get();
       for (final doc in sSnap.docs) {
         final urls = doc.data()['photoUrls'];
-        if (urls is List) allUrls.addAll(List<String>.from(urls));
+        if (urls is List) {
+          for (final u in urls) {
+            if (u is String && u.trim().isNotEmpty) urlSet.add(u.trim());
+          }
+        }
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[AUTOBIO] Erreur chargement photos: $e');
+    }
+    final List<String> allUrls = urlSet.toList();
 
     if (!mounted) return;
     if (allUrls.isEmpty) {
@@ -1742,7 +1826,26 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
                       onTap: () => Navigator.pop(ctx, allUrls[i]),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(8),
-                        child: Image.network(allUrls[i], fit: BoxFit.cover),
+                        child: Image.network(
+                          allUrls[i],
+                          fit: BoxFit.cover,
+                          loadingBuilder:
+                              (_, child, progress) =>
+                                  progress == null
+                                      ? child
+                                      : const Center(
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      ),
+                          errorBuilder:
+                              (_, __, ___) => const Center(
+                                child: Icon(
+                                  Icons.broken_image_outlined,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                        ),
                       ),
                     ),
               ),
@@ -1811,10 +1914,21 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
                   subtitle: const Text('Mise en page livre avec page de garde'),
                   onTap: () async {
                     Navigator.pop(ctx);
-                    await ExportService.exportToPdf(
-                      authorName: _authorName,
-                      chapters: chaptersList,
-                    );
+                    try {
+                      await ExportService.exportToPdf(
+                        authorName: _authorName,
+                        chapters: chaptersList,
+                      );
+                    } catch (e) {
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Erreur export PDF : $e'),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
+                      }
+                    }
                   },
                 ),
                 ListTile(
@@ -1831,10 +1945,21 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
                   ),
                   onTap: () async {
                     Navigator.pop(ctx);
-                    await ExportService.exportToDocx(
-                      authorName: _authorName,
-                      chapters: chaptersList,
-                    );
+                    try {
+                      await ExportService.exportToDocx(
+                        authorName: _authorName,
+                        chapters: chaptersList,
+                      );
+                    } catch (e) {
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Erreur export Word : $e'),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
+                      }
+                    }
                   },
                 ),
               ],
@@ -2220,7 +2345,10 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
                               .doc(_user!.uid)
                               .collection('chapters')
                               .doc('chapter_$num')
-                              .update({'content': newText});
+                              .update({
+                                'content': newText,
+                                'lastUpdated': FieldValue.serverTimestamp(),
+                              });
                           if (!mounted) return;
                           setState(() {
                             _chaptersData[num] = {
@@ -2622,8 +2750,8 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
             const SizedBox(width: 8),
             _legendChip(
               AppLocalizations.of(context)?.diffAdded ?? 'Ajouté',
-              const Color(0xFFE6A817),
-              const Color(0x22E6A817),
+              const Color(0xFF22C55E),
+              const Color(0x2222C55E),
             ),
           ],
         ),
@@ -2717,8 +2845,8 @@ RÉPONDS STRICTEMENT AVEC DU JSON VALIDE SANS AUCUN TEXTE AUTOUR :
             TextSpan(
               text: seg.text,
               style: baseStyle.copyWith(
-                backgroundColor: const Color(0x55E6A817),
-                color: isDark ? Colors.amber.shade100 : Colors.brown.shade800,
+                backgroundColor: const Color(0x3322C55E),
+                color: isDark ? Colors.green.shade200 : Colors.green.shade900,
               ),
             ),
           );
@@ -3135,7 +3263,37 @@ class _ChapterReaderScreenState extends State<_ChapterReaderScreen> {
               child: Image.network(
                 url,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                loadingBuilder:
+                    (_, child, progress) =>
+                        progress == null
+                            ? child
+                            : const Padding(
+                              padding: EdgeInsets.all(24),
+                              child: Center(
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                            ),
+                errorBuilder:
+                    (_, __, ___) => Container(
+                      padding: const EdgeInsets.all(16),
+                      color: Colors.grey.withValues(alpha: 0.15),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.broken_image_outlined,
+                            color: Colors.grey,
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            'Image indisponible',
+                            style: TextStyle(color: Colors.grey),
+                          ),
+                        ],
+                      ),
+                    ),
               ),
             ),
           ),

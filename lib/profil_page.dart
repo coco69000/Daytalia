@@ -258,10 +258,10 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _loadAllInitialData() async {
+    await _loadAllPreferences();
     await Future.wait([
       _loadUserProfile(),
       _loadPinnedItems(),
-      _loadAllPreferences(),
     ]);
   }
 
@@ -327,7 +327,10 @@ class _ProfilePageState extends State<ProfilePage> {
         _profileImageUrl =
             data['profileImageUrl'] ?? data['profilePicUrl'] ?? '';
         _isVip = data['isVip'] ?? false;
-        _profileCardBlurEnabled = data['profileCardBlurEnabled'] ?? false;
+        if (data.containsKey('profileCardBlurEnabled') &&
+            data['profileCardBlurEnabled'] is bool) {
+          _profileCardBlurEnabled = data['profileCardBlurEnabled'] as bool;
+        }
         _likeCount = data['likeCount'] ?? 0;
         _bioController.text = _bio;
         _myFriends = myFriendsList;
@@ -2457,8 +2460,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
 
                     _buildSectionTitle(
-                      AppLocalizations.of(context)?.animationSpeed ??
-                          'Animation des cartes',
+                      'Animation des cartes',
                       textColor,
                     ),
                     _buildDropdown(
@@ -2595,13 +2597,28 @@ class _ProfilePageState extends State<ProfilePage> {
                     activeColor: Theme.of(context).colorScheme.primary,
                     value: prefs[key] ?? true,
                     onChanged: (val) async {
+                      final previous = prefs[key] ?? true;
                       setModalState(() => prefs[key] = val);
-                      await _firestore
-                          .collection('users')
-                          .doc(currentUser.uid)
-                          .set({
-                            'notificationPrefs': {key: val},
-                          }, SetOptions(merge: true));
+                      try {
+                        await _firestore
+                            .collection('users')
+                            .doc(currentUser.uid)
+                            .set({
+                              'notificationPrefs': {key: val},
+                            }, SetOptions(merge: true));
+                      } catch (e) {
+                        setModalState(() => prefs[key] = previous);
+                        if (mounted) {
+                          ScaffoldMessenger.of(this.context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Impossible de sauvegarder la préférence.',
+                              ),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                        }
+                      }
                     },
                   );
                 }
@@ -3330,7 +3347,11 @@ class _ProfilePageState extends State<ProfilePage> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => const Center(child: CircularProgressIndicator()),
+      builder:
+          (ctx) => const PopScope(
+            canPop: false,
+            child: Center(child: CircularProgressIndicator()),
+          ),
     );
 
     try {
@@ -3478,6 +3499,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final controller = TextEditingController(text: _username);
     bool isLoading = false;
     String error = '';
+    final usernameRegex = RegExp(r'^[a-zA-Z0-9_]{3,20}$');
 
     showDialog(
       context: context,
@@ -3521,7 +3543,8 @@ class _ProfilePageState extends State<ProfilePage> {
                           isLoading
                               ? null
                               : () async {
-                                final newUsername = controller.text.trim();
+                                final newUsername =
+                                    controller.text.trim().toLowerCase();
                                 if (newUsername.length < 3) {
                                   setDState(
                                     () =>
@@ -3530,6 +3553,14 @@ class _ProfilePageState extends State<ProfilePage> {
                                               context,
                                             )?.usernameMinLength ??
                                             "Le pseudo doit contenir au moins 3 caractères.",
+                                  );
+                                  return;
+                                }
+                                if (!usernameRegex.hasMatch(newUsername)) {
+                                  setDState(
+                                    () =>
+                                        error =
+                                            "Entre 3 et 20 caractères (lettres, chiffres ou _ uniquement).",
                                   );
                                   return;
                                 }
@@ -3543,32 +3574,37 @@ class _ProfilePageState extends State<ProfilePage> {
                                   await callable.call({
                                     'newUsername': newUsername,
                                   });
-                                  setState(() => _username = newUsername);
+                                  if (mounted) {
+                                    setState(() => _username = newUsername);
+                                  }
                                   if (ctx.mounted) {
                                     Navigator.pop(ctx);
                                   }
                                   if (mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          AppLocalizations.of(
-                                                context,
+                                    ScaffoldMessenger.of(this.context)
+                                        .showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              AppLocalizations.of(
+                                                this.context,
                                               )?.usernameUpdatedSuccess ??
-                                              "Nom d'utilisateur mis à jour !",
-                                        ),
-                                        backgroundColor: Colors.green,
-                                      ),
-                                    );
+                                                  "Nom d'utilisateur mis à jour !",
+                                            ),
+                                            backgroundColor: Colors.green,
+                                          ),
+                                        );
                                   }
                                 } catch (e) {
-                                  setDState(() {
-                                    isLoading = false;
-                                    error =
-                                        e
-                                            .toString()
-                                            .replaceAll(RegExp(r'\[.*?\]'), '')
-                                            .trim();
-                                  });
+                                  if (ctx.mounted) {
+                                    setDState(() {
+                                      isLoading = false;
+                                      error =
+                                          e
+                                              .toString()
+                                              .replaceAll(RegExp(r'\[.*?\]'), '')
+                                              .trim();
+                                    });
+                                  }
                                 }
                               },
                       child:
@@ -3588,7 +3624,9 @@ class _ProfilePageState extends State<ProfilePage> {
                   ],
                 ),
           ),
-    );
+    ).whenComplete(() {
+      Future.delayed(const Duration(milliseconds: 300), controller.dispose);
+    });
   }
 
   // --- DIALOGUE MOT DE PASSE ---
@@ -3672,14 +3710,16 @@ class _ProfilePageState extends State<ProfilePage> {
                                     );
                                   }
                                 } catch (e) {
-                                  setDState(() {
-                                    isLoading = false;
-                                    error =
-                                        e
-                                            .toString()
-                                            .replaceAll(RegExp(r'\[.*?\]'), '')
-                                            .trim();
-                                  });
+                                  if (ctx.mounted) {
+                                    setDState(() {
+                                      isLoading = false;
+                                      error =
+                                          e
+                                              .toString()
+                                              .replaceAll(RegExp(r'\[.*?\]'), '')
+                                              .trim();
+                                    });
+                                  }
                                 }
                               },
                       child:
@@ -3699,7 +3739,9 @@ class _ProfilePageState extends State<ProfilePage> {
                   ],
                 ),
           ),
-    );
+    ).whenComplete(() {
+      Future.delayed(const Duration(milliseconds: 300), controller.dispose);
+    });
   }
 
   // --- DIALOGUE E-MAIL AVEC OTP ---
@@ -3800,35 +3842,57 @@ class _ProfilePageState extends State<ProfilePage> {
                                 try {
                                   if (!codeSent) {
                                     final email = emailController.text.trim();
+                                    final emailRegex = RegExp(
+                                      r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
+                                    );
+                                    if (!emailRegex.hasMatch(email)) {
+                                      setDState(() {
+                                        isLoading = false;
+                                        error = 'Adresse e-mail invalide.';
+                                      });
+                                      return;
+                                    }
                                     final callable = FirebaseFunctions.instance
                                         .httpsCallable('sendEmailBindingOtp');
                                     await callable.call({'email': email});
-                                    setDState(() {
-                                      codeSent = true;
-                                      isLoading = false;
-                                    });
+                                    if (ctx.mounted) {
+                                      setDState(() {
+                                        codeSent = true;
+                                        isLoading = false;
+                                      });
+                                    }
                                   } else {
                                     final code = codeController.text.trim();
+                                    if (!RegExp(r'^\d{6}$').hasMatch(code)) {
+                                      setDState(() {
+                                        isLoading = false;
+                                        error =
+                                            'Veuillez saisir le code à 6 chiffres.';
+                                      });
+                                      return;
+                                    }
                                     final callable = FirebaseFunctions.instance
                                         .httpsCallable('verifyAndBindEmail');
                                     final res = await callable.call({
                                       'code': code,
                                     });
-                                    setState(() {
-                                      _userEmail = res.data['email'];
-                                      _emailVerified = true;
-                                    });
+                                    if (mounted) {
+                                      setState(() {
+                                        _userEmail = res.data['email'];
+                                        _emailVerified = true;
+                                      });
+                                    }
                                     if (ctx.mounted) {
                                       Navigator.pop(ctx);
                                     }
                                     if (mounted) {
                                       ScaffoldMessenger.of(
-                                        context,
+                                        this.context,
                                       ).showSnackBar(
                                         SnackBar(
                                           content: Text(
                                             AppLocalizations.of(
-                                                  context,
+                                                  this.context,
                                                 )?.emailVerifiedAndLinked ??
                                                 "Adresse e-mail vérifiée et associée !",
                                           ),
@@ -3838,14 +3902,16 @@ class _ProfilePageState extends State<ProfilePage> {
                                     }
                                   }
                                 } catch (e) {
-                                  setDState(() {
-                                    isLoading = false;
-                                    error =
-                                        e
-                                            .toString()
-                                            .replaceAll(RegExp(r'\[.*?\]'), '')
-                                            .trim();
-                                  });
+                                  if (ctx.mounted) {
+                                    setDState(() {
+                                      isLoading = false;
+                                      error =
+                                          e
+                                              .toString()
+                                              .replaceAll(RegExp(r'\[.*?\]'), '')
+                                              .trim();
+                                    });
+                                  }
                                 }
                               },
                       child:
@@ -3867,10 +3933,29 @@ class _ProfilePageState extends State<ProfilePage> {
                                         "Envoyer le code"),
                               ),
                     ),
+                    if (codeSent)
+                      TextButton(
+                        onPressed:
+                            isLoading
+                                ? null
+                                : () {
+                                  codeController.clear();
+                                  setDState(() {
+                                    codeSent = false;
+                                    error = '';
+                                  });
+                                },
+                        child: const Text('Modifier l\'e-mail'),
+                      ),
                   ],
                 ),
           ),
-    );
+    ).whenComplete(() {
+      Future.delayed(const Duration(milliseconds: 300), () {
+        emailController.dispose();
+        codeController.dispose();
+      });
+    });
   }
 
   Widget _buildSettingTile({
@@ -4186,10 +4271,12 @@ class _ProfilePageState extends State<ProfilePage> {
                             setState(() {
                               _selectedLanguage = langCode;
                             });
+                          }
+                          if (context.mounted) {
                             Navigator.pop(context);
                           }
                         } else {
-                          if (mounted) Navigator.pop(context);
+                          if (context.mounted) Navigator.pop(context);
                         }
                       },
                     ),

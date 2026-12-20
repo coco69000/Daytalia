@@ -1559,5 +1559,48 @@ export const processMailQueue = onDocumentCreated(
   },
 );
 
+// 11. ALERTE MODÉRATION LORS D'UN NOUVEAU SIGNALEMENT (SLA 24h)
+export const onReportCreated = onDocumentCreated(
+  'reports/{reportId}',
+  async (event) => {
+    const snap = event.data;
+    if (!snap) return;
+    const data = snap.data() || {};
+    const reportId = event.params.reportId;
+
+    const reporterId = String(data.reporterUserId || 'inconnu');
+    const reportedUserId = String(data.reportedUserId || data.targetUserId || 'inconnu');
+    const contentType = String(data.contentType || data.type || 'non précisé');
+    const contentId = String(data.contentId || data.journeeId || 'n/a');
+    const reason = String(data.reason || 'non précisé');
+
+    await db.collection('mail').add({
+      to: 'contact@daytalia.com',
+      message: {
+        subject: `[Modération Daytalia] Nouveau signalement (${reportId})`,
+        text:
+          `Un nouveau signalement a été créé dans Firestore.\n\n` +
+          `ID : ${reportId}\n` +
+          `Type : ${contentType}\n` +
+          `ID contenu : ${contentId}\n` +
+          `Auteur du signalement : ${reporterId}\n` +
+          `Utilisateur signalé : ${reportedUserId}\n` +
+          `Motif : ${reason}\n`,
+        html:
+          `<h2>Nouveau signalement Daytalia</h2>` +
+          `<ul>` +
+          `<li><strong>ID :</strong> ${reportId}</li>` +
+          `<li><strong>Type :</strong> ${contentType}</li>` +
+          `<li><strong>ID contenu :</strong> ${contentId}</li>` +
+          `<li><strong>Auteur du signalement :</strong> ${reporterId}</li>` +
+          `<li><strong>Utilisateur signalé :</strong> ${reportedUserId}</li>` +
+          `<li><strong>Motif :</strong> ${reason}</li>` +
+          `</ul>` +
+          `<p>Rappel SLA : traiter ce signalement sous 24 heures.</p>`,
+      },
+    });
+  },
+);
+
 
 

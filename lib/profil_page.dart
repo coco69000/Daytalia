@@ -3311,6 +3311,142 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
+  Future<void> _showBlockedUsersDialog() async {
+    final isDark = _appBrightness == Brightness.dark;
+    List<String> blockedIds = [];
+    Map<String, String> namesMap = {};
+
+    try {
+      final meDoc =
+          await _firestore.collection('users').doc(_currentUser.uid).get();
+      final raw = meDoc.data()?['blockedUsers'];
+      if (raw is List) {
+        blockedIds = raw.whereType<String>().toList();
+      }
+      for (final uid in blockedIds) {
+        try {
+          final uDoc = await _firestore.collection('users').doc(uid).get();
+          final uData = uDoc.data();
+          namesMap[uid] =
+              (uData?['username'] as String?)?.isNotEmpty == true
+                  ? '@${uData!['username']}'
+                  : ((uData?['name'] as String?)?.isNotEmpty == true
+                      ? uData!['name'] as String
+                      : 'Utilisateur');
+        } catch (_) {
+          namesMap[uid] = 'Utilisateur';
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Impossible de charger les utilisateurs bloqués : $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+      return;
+    }
+
+    if (!mounted) return;
+    showDialog(
+      context: context,
+      builder:
+          (ctx) => StatefulBuilder(
+            builder:
+                (context, setDState) => AlertDialog(
+                  backgroundColor: isDark ? Colors.grey[900] : Colors.white,
+                  title: Text(
+                    'Utilisateurs bloqués',
+                    style: TextStyle(
+                      color: isDark ? Colors.white : Colors.black87,
+                    ),
+                  ),
+                  content: SizedBox(
+                    width: double.maxFinite,
+                    child:
+                        blockedIds.isEmpty
+                            ? Text(
+                              'Aucun utilisateur bloqué.',
+                              style: TextStyle(
+                                color:
+                                    isDark
+                                        ? Colors.grey.shade400
+                                        : Colors.grey.shade600,
+                              ),
+                            )
+                            : ListView.separated(
+                              shrinkWrap: true,
+                              itemCount: blockedIds.length,
+                              separatorBuilder:
+                                  (_, __) => const Divider(height: 1),
+                              itemBuilder: (_, index) {
+                                final uid = blockedIds[index];
+                                final label = namesMap[uid] ?? 'Utilisateur';
+                                return ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: const Icon(
+                                    Icons.person_off_outlined,
+                                  ),
+                                  title: Text(
+                                    label,
+                                    style: TextStyle(
+                                      color:
+                                          isDark
+                                              ? Colors.white
+                                              : Colors.black87,
+                                    ),
+                                  ),
+                                  trailing: TextButton(
+                                    onPressed: () async {
+                                      try {
+                                        await _firestore
+                                            .collection('users')
+                                            .doc(_currentUser.uid)
+                                            .update({
+                                              'blockedUsers':
+                                                  FieldValue.arrayRemove([uid]),
+                                            });
+                                        if (ctx.mounted) {
+                                          setDState(() {
+                                            blockedIds.remove(uid);
+                                          });
+                                        }
+                                      } catch (e) {
+                                        if (mounted) {
+                                          ScaffoldMessenger.of(
+                                            this.context,
+                                          ).showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                'Erreur lors du déblocage : $e',
+                                              ),
+                                              backgroundColor: Colors.red,
+                                            ),
+                                          );
+                                        }
+                                      }
+                                    },
+                                    child: const Text('Débloquer'),
+                                  ),
+                                );
+                              },
+                            ),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: Text(
+                        AppLocalizations.of(context)?.closeBtn ?? 'Fermer',
+                      ),
+                    ),
+                  ],
+                ),
+          ),
+    );
+  }
+
   Future<void> _deleteAccount() async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -4427,6 +4563,16 @@ class _ProfilePageState extends State<ProfilePage> {
                     onTap: () {
                       Navigator.pop(context);
                       if (mounted) FeedbackService.showFeedbackSheet(pageContext);
+                    },
+                  ),
+                  _buildSettingTile(
+                    icon: Icons.block_outlined,
+                    title: 'Utilisateurs bloqués',
+                    subtitle: 'Consulter et débloquer des comptes',
+                    isDarkMode: isDarkMode,
+                    onTap: () {
+                      Navigator.pop(context);
+                      if (mounted) _showBlockedUsersDialog();
                     },
                   ),
                   _buildSettingTile(

@@ -42,7 +42,7 @@ class MainActivity : FlutterActivity() {
 			)
 
 			val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
-			alarmManager.setExact(
+			alarmManager.set(
 				AlarmManager.RTC,
 				System.currentTimeMillis() + 100,
 				pendingIntent,

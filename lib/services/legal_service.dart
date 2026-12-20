@@ -4,8 +4,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../l10n/app_localizations.dart';
 
 class LegalService {
-  static const String privacyUrl = 'https://parrel.vercel.app/privacy';
-  static const String termsUrl = 'https://parrel.vercel.app/terms';
+  static const String privacyUrl = 'https://parrel.vercel.app/daytalia/privacy';
+  static const String termsUrl = 'https://parrel.vercel.app/daytalia/terms';
   static const String contactEmail = 'contact@daytalia.com';
 
   /// Ouvre l'URL spécifiée dans le navigateur externe, avec repli interne et modal si échec.

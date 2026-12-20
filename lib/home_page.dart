@@ -178,6 +178,7 @@ class _MovingContentCardState extends State<MovingContentCard>
   // Pour "changer"
   Timer? _fadeTimer;
   bool _isFading = false;
+  int _fadeGeneration = 0;
 
   @override
   bool get wantKeepAlive => true;
@@ -324,6 +325,7 @@ class _MovingContentCardState extends State<MovingContentCard>
     if (!mounted) return;
     _effectController.stop();
     _fadeTimer?.cancel();
+    _fadeGeneration++;
     _isFading = false;
     _isStaticMode = false;
 
@@ -541,26 +543,31 @@ class _MovingContentCardState extends State<MovingContentCard>
   Future<void> _startFadeAnimation() async {
     if (!mounted || _isFading || widget.animationType != 'changer') return;
     _isFading = true;
+    final int gen = ++_fadeGeneration;
     _effectController.duration = const Duration(milliseconds: 700);
 
-    _effectAnimation = Tween<double>(begin: 1.0, end: 0.0).animate(
-      CurvedAnimation(parent: _effectController, curve: Curves.easeInOut),
-    );
-    await _effectController.forward(from: 0);
-    if (!mounted || widget.animationType != 'changer') return;
+    try {
+      _effectAnimation = Tween<double>(begin: 1.0, end: 0.0).animate(
+        CurvedAnimation(parent: _effectController, curve: Curves.easeInOut),
+      );
+      await _effectController.forward(from: 0);
+      if (!mounted || gen != _fadeGeneration || widget.animationType != 'changer') return;
 
-    _setRandomInitialPosition();
-    await Future.delayed(const Duration(milliseconds: 120));
-    if (!mounted || widget.animationType != 'changer') return;
+      _setRandomInitialPosition();
+      await Future.delayed(const Duration(milliseconds: 120));
+      if (!mounted || gen != _fadeGeneration || widget.animationType != 'changer') return;
 
-    _effectAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _effectController, curve: Curves.easeInOut),
-    );
-    await _effectController.forward(from: 0);
-    if (!mounted || widget.animationType != 'changer') return;
+      _effectAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+        CurvedAnimation(parent: _effectController, curve: Curves.easeInOut),
+      );
+      await _effectController.forward(from: 0);
+      if (!mounted || gen != _fadeGeneration || widget.animationType != 'changer') return;
 
-    _isFading = false;
-    _scheduleRandomFade();
+      _isFading = false;
+      _scheduleRandomFade();
+    } on TickerCanceled {
+      if (gen == _fadeGeneration) _isFading = false;
+    }
   }
 
   // =========================================================================

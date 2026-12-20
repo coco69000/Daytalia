@@ -1,5 +1,6 @@
 import * as admin from 'firebase-admin';
 import * as crypto from 'crypto';
+import * as nodemailer from 'nodemailer';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import { onCall, HttpsError, onRequest } from 'firebase-functions/v2/https';
@@ -12,6 +13,12 @@ const oneSignalAppId = defineSecret('ONESIGNAL_APP_ID');
 const oneSignalRestApiKey = defineSecret('ONESIGNAL_REST_API_KEY');
 const siliconFlowApiKey = defineSecret('SILICONFLOW_API_KEY');
 const revenueCatAuthHeader = defineSecret('REVENUECAT_WEBHOOK_AUTH');
+const brevoSmtpPass = defineSecret('BREVO_SMTP_PASS');
+
+const BREVO_SMTP_HOST = 'smtp-relay.brevo.com';
+const BREVO_SMTP_PORT = 587;
+const BREVO_SMTP_USER = 'bea766001@smtp-brevo.com';
+const BREVO_FROM_EMAIL = 'support.parrel@gmail.com';
 
 const SCHEDULE = 'every day 09:00';
 const TIME_ZONE = 'Europe/Paris';
@@ -982,6 +989,10 @@ export const deleteUserAccount = onCall(async (request) => {
     if (userData?.photoUrl) {
       await deleteStorageUrls([userData.photoUrl]);
     }
+    if (userData?.profileImageUrl) {
+      await deleteStorageUrls([userData.profileImageUrl]);
+    }
+    await storageBucket.file(`profile_images/${uid}.jpg`).delete({ ignoreNotFound: true }).catch(() => { });
     await storageBucket.deleteFiles({ prefix: `users/${uid}/` }).catch(() => { });
 
     // 6. Supprimer récursivement le document utilisateur et toutes ses sous-collections imbriquées
@@ -1201,7 +1212,11 @@ export const sendEmailLoginOtp = onCall(async (request) => {
   }
 
   // Vérifier qu'un utilisateur possède cet email vérifié
-  const snap = await db.collection('users').where('email', '==', email).limit(1).get();
+  const snap = await db.collection('users')
+    .where('email', '==', email)
+    .where('emailVerified', '==', true)
+    .limit(1)
+    .get();
   if (snap.empty) {
     throw new HttpsError('not-found', 'Aucun compte associé à cette adresse e-mail.');
   }
@@ -1467,6 +1482,90 @@ export const verifyAndApplyPhoneChange = onCall(async (request) => {
   const customToken = await admin.auth().createCustomToken(uid);
   return { success: true, customToken };
 });
+
+// 10. ENVOI DES E-MAILS VIA BREVO SMTP (Remplace l'extension Firebase Trigger Email)
+export const processMailQueue = onDocumentCreated(
+  {
+    document: 'mail/{mailId}',
+    secrets: [brevoSmtpPass],
+  },
+  async (event) => {
+    const snap = event.data;
+    if (!snap) return;
+
+    const data = snap.data() as {
+      to?: string | string[];
+      from?: string;
+      message?: {
+        subject?: string;
+        text?: string;
+        html?: string;
+      };
+    };
+
+    const to = data.to;
+    const message = data.message;
+    if (!to || !message || (!message.text && !message.html)) {
+      await snap.ref.update({
+        delivery: {
+          state: 'ERROR',
+          error: 'Missing "to" or "message" payload.',
+          endTime: admin.firestore.FieldValue.serverTimestamp(),
+        },
+      });
+      return;
+    }
+
+    const smtpPass = brevoSmtpPass.value()?.trim();
+    if (!smtpPass) {
+      await snap.ref.update({
+        delivery: {
+          state: 'ERROR',
+          error: 'Secret BREVO_SMTP_PASS non configuré.',
+          endTime: admin.firestore.FieldValue.serverTimestamp(),
+        },
+      });
+      return;
+    }
+
+    const transporter = nodemailer.createTransport({
+      host: BREVO_SMTP_HOST,
+      port: BREVO_SMTP_PORT,
+      secure: false, // STARTTLS on port 587
+      auth: {
+        user: BREVO_SMTP_USER,
+        pass: smtpPass,
+      },
+    });
+
+    try {
+      const info = await transporter.sendMail({
+        from: data.from || `Daytalia <${BREVO_FROM_EMAIL}>`,
+        to: Array.isArray(to) ? to.join(', ') : to,
+        subject: message.subject || 'Notification Daytalia',
+        text: message.text,
+        html: message.html,
+      });
+
+      await snap.ref.update({
+        delivery: {
+          state: 'SUCCESS',
+          info: { messageId: info.messageId, accepted: info.accepted },
+          endTime: admin.firestore.FieldValue.serverTimestamp(),
+        },
+      });
+    } catch (error: any) {
+      console.error('Erreur envoi SMTP Brevo:', error);
+      await snap.ref.update({
+        delivery: {
+          state: 'ERROR',
+          error: error?.message || String(error),
+          endTime: admin.firestore.FieldValue.serverTimestamp(),
+        },
+      });
+    }
+  },
+);
 
 
 

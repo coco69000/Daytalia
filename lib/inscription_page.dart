@@ -1,13 +1,11 @@
 // lib/inscription_page.dart
 
 import 'dart:io';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_storage/firebase_storage.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl_phone_field/intl_phone_field.dart';
 import 'package:intl/intl.dart';
@@ -51,12 +49,6 @@ class _InscriptionPageState extends State<InscriptionPage> {
   final _otpController = TextEditingController();
   final _emailController = TextEditingController();
   final _emailOtpController = TextEditingController();
-  final _passwordController = TextEditingController();
-
-  static bool _googleSignInInitialized = false;
-  bool _useEmailPassword = false;
-  bool _obscurePassword = true;
-  bool _isGoogleLoading = false;
 
   AuthFlow _currentFlow = AuthFlow.phoneInput;
   bool _isLoading = false;
@@ -102,7 +94,6 @@ class _InscriptionPageState extends State<InscriptionPage> {
     _otpController.dispose();
     _emailController.dispose();
     _emailOtpController.dispose();
-    _passwordController.dispose();
     _birthDateController.dispose();
     super.dispose();
   }
@@ -128,10 +119,6 @@ class _InscriptionPageState extends State<InscriptionPage> {
       _acceptTerms = false;
       _emailController.clear();
       _emailOtpController.clear();
-      _passwordController.clear();
-      _useEmailPassword = false;
-      _obscurePassword = true;
-      _isGoogleLoading = false;
       _phoneNumber = '';
       _oldPhoneNumber = '';
       _newPhoneNumber = '';
@@ -344,9 +331,25 @@ class _InscriptionPageState extends State<InscriptionPage> {
       );
       return;
     }
-    // La vérification d'existence du profil est effectuée après authentification
-    // dans _signInAndNavigate (les règles Firestore interdisent la lecture non authentifiée).
     setState(() => _isLoading = true);
+    try {
+      debugPrint('[AUTH] Searching Firestore for phoneNumber=$_phoneNumber');
+      final userQuery =
+          await _firestore
+              .collection('users')
+              .where('phoneNumber', isEqualTo: _phoneNumber)
+              .limit(1)
+              .get();
+      debugPrint(
+        '[AUTH] Firestore result: ${userQuery.docs.length} doc(s) found',
+      );
+      setState(() {
+        _isExistingUser = userQuery.docs.isNotEmpty;
+      });
+    } catch (e) {
+      debugPrint('[AUTH] Firestore query error: $e');
+      setState(() => _isExistingUser = false);
+    }
     await _sendOtp(
       phoneNumber: _phoneNumber,
       nextFlow: AuthFlow.otpVerification,
@@ -537,10 +540,6 @@ class _InscriptionPageState extends State<InscriptionPage> {
         'uid': user.uid,
         'phoneNumber':
             _phoneNumber.isNotEmpty ? _phoneNumber : (user.phoneNumber ?? ''),
-        if (user.email != null && user.email!.isNotEmpty)
-          'email': user.email!.toLowerCase().trim(),
-        if (user.email != null && user.email!.isNotEmpty)
-          'emailVerified': user.emailVerified,
         'firstName': _firstNameController.text.trim(),
         'lastName': _lastNameController.text.trim(),
         'name':
@@ -556,8 +555,7 @@ class _InscriptionPageState extends State<InscriptionPage> {
         'country': _countryISOCode,
         'createdAt': FieldValue.serverTimestamp(),
         'mondialPublicKey': false,
-        'profileImageUrl':
-            profileImageUrl.isNotEmpty ? profileImageUrl : (user.photoURL ?? ''),
+        'profileImageUrl': profileImageUrl,
         'qualiteDeVieActuelle': _qualityOfLife.toInt(),
         'qualityOfLife': _qualityOfLife.toInt(),
         'deviceFingerprint': deviceFingerprint,
@@ -623,227 +621,6 @@ class _InscriptionPageState extends State<InscriptionPage> {
           ),
         );
       }
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
-  }
-
-  Future<void> _signInWithGoogle() async {
-    if (_isLoading || _isGoogleLoading) return;
-    setState(() {
-      _isGoogleLoading = true;
-      _isLoading = true;
-    });
-
-    try {
-      UserCredential userCredential;
-      if (kIsWeb) {
-        final provider = GoogleAuthProvider();
-        userCredential = await _auth.signInWithPopup(provider);
-      } else {
-        if (!_googleSignInInitialized) {
-          await GoogleSignIn.instance.initialize(
-            serverClientId:
-                '962379547213-lbkt6hb7kml88fdm6sevo7i8k34etmt1.apps.googleusercontent.com',
-          );
-          _googleSignInInitialized = true;
-        }
-        final GoogleSignInAccount account =
-            await GoogleSignIn.instance.authenticate();
-        final String? idToken = account.authentication.idToken;
-        if (idToken == null || idToken.isEmpty) {
-          throw Exception('Impossible de récupérer le jeton Google.');
-        }
-        final credential = GoogleAuthProvider.credential(idToken: idToken);
-        userCredential = await _auth.signInWithCredential(credential);
-      }
-
-      final user = userCredential.user;
-      if (user == null) {
-        throw Exception('UID utilisateur introuvable.');
-      }
-
-      final userDoc = await _firestore.collection('users').doc(user.uid).get();
-      if (!mounted) return;
-
-      if (userDoc.exists) {
-        setState(() {
-          _isExistingUser = true;
-          _isLoading = false;
-          _isGoogleLoading = false;
-        });
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const HomeBarrePage()),
-          (_) => false,
-        );
-      } else {
-        final displayName = (user.displayName ?? '').trim();
-        final nameParts = displayName.split(RegExp(r'\s+'));
-        setState(() {
-          _isExistingUser = false;
-          _isLoading = false;
-          _isGoogleLoading = false;
-          if (_firstNameController.text.isEmpty && nameParts.isNotEmpty) {
-            _firstNameController.text = nameParts.first;
-          }
-          if (_lastNameController.text.isEmpty && nameParts.length > 1) {
-            _lastNameController.text = nameParts.sublist(1).join(' ');
-          }
-          if (_emailController.text.isEmpty && user.email != null) {
-            _emailController.text = user.email!;
-          }
-          _currentFlow = AuthFlow.newUserInfo;
-        });
-      }
-    } on GoogleSignInException catch (e) {
-      if (!mounted) return;
-      if (e.code != GoogleSignInExceptionCode.canceled) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Connexion Google impossible : ${e.description ?? e.code.name}',
-            ),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    } catch (e) {
-      debugPrint('[AUTH] _signInWithGoogle error: $e');
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Connexion Google échouée : $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-          _isGoogleLoading = false;
-        });
-      }
-    }
-  }
-
-  Future<void> _signInWithEmailPassword() async {
-    final email = _emailController.text.trim().toLowerCase();
-    final password = _passwordController.text;
-
-    if (email.isEmpty || !email.contains('@')) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context)?.invalidEmailError ??
-                'Veuillez entrer une adresse e-mail valide.',
-          ),
-        ),
-      );
-      return;
-    }
-    if (password.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Veuillez entrer votre mot de passe.'),
-        ),
-      );
-      return;
-    }
-
-    setState(() => _isLoading = true);
-    try {
-      final cred = await _auth.signInWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
-      final uid = cred.user?.uid;
-      if (uid == null) throw Exception('UID utilisateur introuvable');
-      final userDoc = await _firestore.collection('users').doc(uid).get();
-      if (!mounted) return;
-
-      if (userDoc.exists) {
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const HomeBarrePage()),
-          (_) => false,
-        );
-      } else {
-        setState(() {
-          _isExistingUser = false;
-          _currentFlow = AuthFlow.newUserInfo;
-        });
-      }
-    } on FirebaseAuthException catch (e) {
-      if (!mounted) return;
-      String message;
-      switch (e.code) {
-        case 'invalid-credential':
-        case 'wrong-password':
-        case 'user-not-found':
-          message = 'Adresse e-mail ou mot de passe incorrect.';
-          break;
-        case 'invalid-email':
-          message = 'Adresse e-mail invalide.';
-          break;
-        case 'too-many-requests':
-          message = 'Trop de tentatives. Réessayez plus tard.';
-          break;
-        default:
-          message = e.message ?? 'Connexion impossible.';
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message), backgroundColor: Colors.red),
-      );
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
-  }
-
-  Future<void> _sendPasswordReset() async {
-    final email = _emailController.text.trim().toLowerCase();
-    if (email.isEmpty || !email.contains('@')) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context)?.invalidEmailError ??
-                'Entrez d\'abord votre adresse e-mail valide.',
-          ),
-        ),
-      );
-      return;
-    }
-
-    setState(() => _isLoading = true);
-    try {
-      await _auth.sendPasswordResetEmail(email: email);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Un e-mail de réinitialisation a été envoyé à $email (pensez à vérifier vos spams).',
-          ),
-          backgroundColor: Colors.green,
-          duration: const Duration(seconds: 6),
-        ),
-      );
-    } on FirebaseAuthException catch (e) {
-      if (!mounted) return;
-      String msg;
-      switch (e.code) {
-        case 'user-not-found':
-          msg = 'Aucun compte trouvé avec cette adresse e-mail.';
-          break;
-        case 'invalid-email':
-          msg = 'Adresse e-mail invalide.';
-          break;
-        case 'too-many-requests':
-          msg = 'Trop de demandes. Veuillez patienter avant de réessayer.';
-          break;
-        default:
-          msg = e.message ?? 'Impossible d\'envoyer l\'e-mail.';
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(msg), backgroundColor: Colors.red),
-      );
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -1127,25 +904,7 @@ class _InscriptionPageState extends State<InscriptionPage> {
             Center(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 280),
-                  switchInCurve: Curves.easeOutCubic,
-                  switchOutCurve: Curves.easeInCubic,
-                  transitionBuilder: (child, animation) => FadeTransition(
-                    opacity: animation,
-                    child: SlideTransition(
-                      position: Tween<Offset>(
-                        begin: const Offset(0, 0.04),
-                        end: Offset.zero,
-                      ).animate(animation),
-                      child: child,
-                    ),
-                  ),
-                  child: KeyedSubtree(
-                    key: ValueKey(_currentFlow),
-                    child: _buildCurrentFlow(isDarkMode),
-                  ),
-                ),
+                child: _buildCurrentFlow(isDarkMode),
               ),
             ),
             if (_currentFlow != AuthFlow.phoneInput)
@@ -1221,23 +980,6 @@ class _InscriptionPageState extends State<InscriptionPage> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: Image.asset(
-                'assets/images/logo1.png',
-                width: 68,
-                height: 68,
-                fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => Icon(
-                  Icons.wb_sunny_rounded,
-                  size: 52,
-                  color: themeColor,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 18),
           Text(
             AppLocalizations.of(context)?.authEnterPhoneTitle ??
                 'Entrez votre numéro pour continuer',
@@ -1321,56 +1063,16 @@ class _InscriptionPageState extends State<InscriptionPage> {
                       ),
                     ),
           ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Expanded(
-                child: Divider(
-                  color:
-                      isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text(
-                  'OU',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: subtitleColor,
-                    letterSpacing: 0.8,
-                  ),
-                ),
-              ),
-              Expanded(
-                child: Divider(
-                  color:
-                      isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
-                ),
-              ),
-            ],
-          ),
           const SizedBox(height: 16),
-          // Bouton Google Sign-In
-          _GoogleSignInButton(
-            isDarkMode: isDarkMode,
-            isLoading: _isGoogleLoading,
-            onPressed: _isLoading ? null : _signInWithGoogle,
-          ),
-          const SizedBox(height: 12),
           // Bouton basculer vers e-mail
           OutlinedButton.icon(
-            icon: const Icon(Icons.email_outlined, size: 20),
+            icon: const Icon(Icons.email_outlined),
             label: Text(
               AppLocalizations.of(context)?.loginWithEmail ??
                   'Se connecter par e-mail',
             ),
             style: OutlinedButton.styleFrom(
-              minimumSize: const Size(double.infinity, 52),
-              foregroundColor: textColor,
-              side: BorderSide(
-                color: isDarkMode ? Colors.grey.shade700 : Colors.grey.shade300,
-              ),
+              minimumSize: const Size(double.infinity, 50),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -1699,36 +1401,19 @@ class _InscriptionPageState extends State<InscriptionPage> {
         isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600;
     final cardColor = isDarkMode ? Colors.grey.shade900 : Colors.white;
     final themeColor = Theme.of(context).colorScheme.primary;
-    final btnTextColor = Theme.of(context).colorScheme.onPrimary;
 
     return Container(
       constraints: const BoxConstraints(maxWidth: 520),
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(24),
-        boxShadow:
-            isDarkMode
-                ? []
-                : [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 20,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
       ),
       padding: const EdgeInsets.all(32),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(
-            _useEmailPassword
-                ? Icons.lock_outline_rounded
-                : Icons.mark_email_read_outlined,
-            size: 48,
-            color: themeColor,
-          ),
+          Icon(Icons.mark_email_read_outlined, size: 48, color: themeColor),
           const SizedBox(height: 16),
           Text(
             AppLocalizations.of(context)?.loginWithEmail ??
@@ -1742,98 +1427,12 @@ class _InscriptionPageState extends State<InscriptionPage> {
           ),
           const SizedBox(height: 8),
           Text(
-            _useEmailPassword
-                ? "Connectez-vous avec votre adresse e-mail et votre mot de passe."
-                : (AppLocalizations.of(context)?.enterEmailForLoginCode ??
-                    "Entrez l'adresse e-mail associée à votre compte pour recevoir un code de connexion."),
+            AppLocalizations.of(context)?.enterEmailForLoginCode ??
+                "Entrez l'adresse e-mail associée à votre compte pour recevoir un code de connexion.",
             textAlign: TextAlign.center,
-            style: TextStyle(color: subtitleColor, fontSize: 13, height: 1.4),
+            style: TextStyle(color: subtitleColor, fontSize: 13),
           ),
-          const SizedBox(height: 20),
-          // Sélecteur Code OTP vs Mot de passe
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color:
-                  isDarkMode ? Colors.grey.shade800 : const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () => setState(() => _useEmailPassword = false),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      decoration: BoxDecoration(
-                        color: !_useEmailPassword
-                            ? (isDarkMode ? Colors.grey.shade700 : Colors.white)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(10),
-                        boxShadow: !_useEmailPassword && !isDarkMode
-                            ? [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.06),
-                                  blurRadius: 6,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ]
-                            : [],
-                      ),
-                      child: Text(
-                        'Code par e-mail',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: !_useEmailPassword
-                              ? FontWeight.w600
-                              : FontWeight.normal,
-                          color: !_useEmailPassword ? textColor : subtitleColor,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () => setState(() => _useEmailPassword = true),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      decoration: BoxDecoration(
-                        color: _useEmailPassword
-                            ? (isDarkMode ? Colors.grey.shade700 : Colors.white)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(10),
-                        boxShadow: _useEmailPassword && !isDarkMode
-                            ? [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.06),
-                                  blurRadius: 6,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ]
-                            : [],
-                      ),
-                      child: Text(
-                        'Mot de passe',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: _useEmailPassword
-                              ? FontWeight.w600
-                              : FontWeight.normal,
-                          color: _useEmailPassword ? textColor : subtitleColor,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 24),
           TextField(
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
@@ -1848,86 +1447,29 @@ class _InscriptionPageState extends State<InscriptionPage> {
               ),
             ),
           ),
-          if (_useEmailPassword) ...[
-            const SizedBox(height: 14),
-            TextField(
-              controller: _passwordController,
-              obscureText: _obscurePassword,
-              style: TextStyle(color: textColor),
-              decoration: InputDecoration(
-                labelText: "Mot de passe",
-                prefixIcon: const Icon(Icons.lock_outline),
-                suffixIcon: IconButton(
-                  icon: Icon(
-                    _obscurePassword
-                        ? Icons.visibility_outlined
-                        : Icons.visibility_off_outlined,
-                  ),
-                  onPressed: () =>
-                      setState(() => _obscurePassword = !_obscurePassword),
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: _isLoading ? null : _sendPasswordReset,
-                child: Text(
-                  "Mot de passe oublié ?",
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: themeColor,
-                  ),
-                ),
-              ),
-            ),
-          ] else
-            const SizedBox(height: 24),
+          const SizedBox(height: 24),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               minimumSize: const Size(double.infinity, 52),
-              backgroundColor: themeColor,
-              foregroundColor: btnTextColor,
-              elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
             ),
-            onPressed: _isLoading
-                ? null
-                : (_useEmailPassword
-                    ? _signInWithEmailPassword
-                    : _sendEmailOtp),
+            onPressed: _isLoading ? null : _sendEmailOtp,
             child:
                 _isLoading
-                    ? SizedBox(
+                    ? const SizedBox(
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(
-                        color: btnTextColor,
+                        color: Colors.white,
                         strokeWidth: 2,
                       ),
                     )
                     : Text(
-                      _useEmailPassword
-                          ? "Se connecter"
-                          : (AppLocalizations.of(context)?.sendCode ??
-                              "Envoyer le code"),
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      AppLocalizations.of(context)?.sendCode ??
+                          "Envoyer le code",
                     ),
-          ),
-          const SizedBox(height: 14),
-          _GoogleSignInButton(
-            isDarkMode: isDarkMode,
-            isLoading: _isGoogleLoading,
-            onPressed: _isLoading ? null : _signInWithGoogle,
           ),
           const SizedBox(height: 12),
           TextButton(
@@ -2621,111 +2163,4 @@ class _InscriptionPageState extends State<InscriptionPage> {
       onChanged: onChanged,
     );
   }
-}
-
-class _GoogleSignInButton extends StatelessWidget {
-  final bool isDarkMode;
-  final bool isLoading;
-  final VoidCallback? onPressed;
-
-  const _GoogleSignInButton({
-    required this.isDarkMode,
-    required this.isLoading,
-    required this.onPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final bgColor = isDarkMode ? const Color(0xFF1F2937) : Colors.white;
-    final borderColor =
-        isDarkMode ? Colors.grey.shade700 : Colors.grey.shade300;
-    final textColor = isDarkMode ? Colors.white : const Color(0xFF1F2937);
-
-    return OutlinedButton(
-      onPressed: onPressed,
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size(double.infinity, 52),
-        backgroundColor: bgColor,
-        foregroundColor: textColor,
-        side: BorderSide(color: borderColor),
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-      ),
-      child: isLoading
-          ? SizedBox(
-              height: 22,
-              width: 22,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: textColor,
-              ),
-            )
-          : Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                CustomPaint(
-                  size: const Size(20, 20),
-                  painter: _GoogleLogoPainter(),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  'Continuer avec Google',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: textColor,
-                  ),
-                ),
-              ],
-            ),
-    );
-  }
-}
-
-class _GoogleLogoPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final double w = size.width;
-    final double h = size.height;
-    final center = Offset(w / 2, h / 2);
-    final radius = w * 0.42;
-    final stroke = w * 0.19;
-
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.butt;
-
-    final rect = Rect.fromCircle(center: center, radius: radius);
-
-    // Blue arc (right & lower-right)
-    paint.color = const Color(0xFF4285F4);
-    canvas.drawArc(rect, -0.35, 1.15, false, paint);
-
-    // Green arc (bottom)
-    paint.color = const Color(0xFF34A853);
-    canvas.drawArc(rect, 0.80, 1.55, false, paint);
-
-    // Yellow arc (left)
-    paint.color = const Color(0xFFFBBC05);
-    canvas.drawArc(rect, 2.35, 1.25, false, paint);
-
-    // Red arc (top)
-    paint.color = const Color(0xFFEA4335);
-    canvas.drawArc(rect, 3.60, 1.95, false, paint);
-
-    // Horizontal blue bar
-    final barPaint = Paint()
-      ..color = const Color(0xFF4285F4)
-      ..style = PaintingStyle.fill;
-    canvas.drawRect(
-      Rect.fromLTRB(w * 0.50, h * 0.40, w * 0.96, h * 0.59),
-      barPaint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

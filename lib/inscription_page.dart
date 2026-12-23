@@ -1,7 +1,9 @@
 // lib/inscription_page.dart
 
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
@@ -37,6 +39,9 @@ class InscriptionPage extends StatefulWidget {
 }
 
 class _InscriptionPageState extends State<InscriptionPage> {
+  static const MethodChannel _smsConsentChannel = MethodChannel(
+    'daytalia/sms_consent',
+  );
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final RegExp _e164PhonePattern = RegExp(r'^\+[1-9]\d{7,14}$');
@@ -84,13 +89,59 @@ class _InscriptionPageState extends State<InscriptionPage> {
     if (_phoneNumber.isEmpty && _auth.currentUser?.phoneNumber != null) {
       _phoneNumber = _auth.currentUser!.phoneNumber!;
     }
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      _smsConsentChannel.setMethodCallHandler(_handleSmsConsentCallback);
+    }
     debugPrint(
       '[AUTH] InscriptionPage initState with initialFlow=$_currentFlow, phone=$_phoneNumber',
     );
   }
 
+  Future<dynamic> _handleSmsConsentCallback(MethodCall call) async {
+    if (call.method == 'onSmsCodeReceived') {
+      final code = (call.arguments as String?)?.trim() ?? '';
+      debugPrint('[AUTH] SMS consent code received: ${code.length} digit(s)');
+      if (!mounted || code.isEmpty) return;
+      if (_currentFlow == AuthFlow.otpVerification ||
+          _currentFlow == AuthFlow.changeNumber_VerifyNew) {
+        setState(() {
+          _otpController.text = code;
+          _otpController.selection = TextSelection.fromPosition(
+            TextPosition(offset: code.length),
+          );
+        });
+        if (!_isLoading && _verificationId != null) {
+          await _verifyOtpAndProceed();
+        }
+      }
+    }
+  }
+
+  Future<void> _startSmsConsentListener() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _smsConsentChannel.invokeMethod<void>('startListening');
+      debugPrint('[AUTH] SMS User Consent listener started');
+    } catch (e) {
+      debugPrint('[AUTH] Failed to start SMS User Consent listener: $e');
+    }
+  }
+
+  Future<void> _stopSmsConsentListener() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _smsConsentChannel.invokeMethod<void>('stopListening');
+    } catch (e) {
+      debugPrint('[AUTH] Failed to stop SMS User Consent listener: $e');
+    }
+  }
+
   @override
   void dispose() {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      _smsConsentChannel.setMethodCallHandler(null);
+      _stopSmsConsentListener();
+    }
     _nameController.dispose();
     _firstNameController.dispose();
     _lastNameController.dispose();
@@ -105,6 +156,7 @@ class _InscriptionPageState extends State<InscriptionPage> {
 
   Future<void> _resetToStart() async {
     debugPrint('[AUTH] Reset flow to start');
+    await _stopSmsConsentListener();
     if (_auth.currentUser != null) {
       await _auth.signOut();
     }
@@ -187,6 +239,9 @@ class _InscriptionPageState extends State<InscriptionPage> {
     setState(() => _isLoading = true);
     debugPrint('[AUTH] _sendOtp calling verifyPhoneNumber');
 
+    // Démarre l'écoute Android SMS User Consent avant l'envoi du SMS
+    await _startSmsConsentListener();
+
     try {
       await _auth.verifyPhoneNumber(
         phoneNumber: normalizedPhoneNumber,
@@ -232,6 +287,7 @@ class _InscriptionPageState extends State<InscriptionPage> {
         verificationFailed: (FirebaseAuthException e) {
           if (!mounted) return;
           debugPrint('[AUTH] verificationFailed: ${e.code} — ${e.message}');
+          _stopSmsConsentListener();
           setState(() => _isLoading = false);
           final errPrefix =
               AppLocalizations.of(context)?.authErrorPrefix ?? 'Erreur :';
@@ -367,7 +423,11 @@ class _InscriptionPageState extends State<InscriptionPage> {
   }
 
   Future<void> _checkRecoveryOldNumber() async {
-    if (_oldPhoneNumber.isEmpty) {
+    final normalizedOldPhone = _normalizePhoneNumber(_oldPhoneNumber);
+    debugPrint(
+      '[AUTH] _checkRecoveryOldNumber called: raw=$_oldPhoneNumber normalized=$normalizedOldPhone',
+    );
+    if (normalizedOldPhone.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -379,26 +439,67 @@ class _InscriptionPageState extends State<InscriptionPage> {
       return;
     }
 
+    if (!_isValidE164PhoneNumber(normalizedOldPhone)) {
+      final l10n = AppLocalizations.of(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n?.authInvalidPhoneFormat ??
+                'Le numéro de téléphone doit être au format international, par exemple +33612345678.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    _oldPhoneNumber = normalizedOldPhone;
     setState(() => _isLoading = true);
     try {
       final callable = FirebaseFunctions.instance.httpsCallable(
         'preparePhoneChange',
+        options: HttpsCallableOptions(timeout: const Duration(seconds: 20)),
       );
-      final result = await callable.call({'oldPhoneNumber': _oldPhoneNumber});
+      final result = await callable.call({
+        'oldPhoneNumber': normalizedOldPhone,
+      });
 
       final data = Map<String, dynamic>.from(result.data as Map);
+      debugPrint(
+        '[AUTH] preparePhoneChange success: hasEmail=${data['hasEmail']}',
+      );
       if (!mounted) return;
       setState(() {
+        _newPhoneNumber = '';
         _recoveryHasEmail = data['hasEmail'] == true;
         _recoveryMaskedEmail = data['maskedEmail'] as String?;
         _currentFlow = AuthFlow.changeNumber_EnterNew;
       });
-    } catch (e) {
+    } on FirebaseFunctionsException catch (e) {
+      debugPrint(
+        '[AUTH] preparePhoneChange FirebaseFunctionsException: code=${e.code} message=${e.message}',
+      );
       if (!mounted) return;
-      final err = e.toString().replaceAll(RegExp(r'\[.*?\]'), '').trim();
+      final msg =
+          (e.message != null && e.message!.trim().isNotEmpty)
+              ? e.message!.trim()
+              : 'Impossible de vérifier ce numéro (${e.code}).';
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(err), backgroundColor: Colors.red));
+      ).showSnackBar(SnackBar(content: Text(msg), backgroundColor: Colors.red));
+    } catch (e) {
+      debugPrint('[AUTH] preparePhoneChange error: $e');
+      if (!mounted) return;
+      final err = e.toString().replaceAll(RegExp(r'\[.*?\]'), '').trim();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            err.isNotEmpty
+                ? err
+                : 'Une erreur est survenue. Veuillez réessayer.',
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -411,7 +512,13 @@ class _InscriptionPageState extends State<InscriptionPage> {
     }
 
     final compacted = trimmed.replaceAll(RegExp(r'[\s\-()\.]+'), '');
-    return compacted.startsWith('+') ? compacted : '+$compacted';
+    final withPlus = compacted.startsWith('+') ? compacted : '+$compacted';
+    // Corrige les numéros français saisis avec un 0 initial (ex: +330612345678 -> +33612345678)
+    final frLeadingZero = RegExp(r'^\+330([1-9]\d{8})$').firstMatch(withPlus);
+    if (frLeadingZero != null) {
+      return '+33${frLeadingZero.group(1)}';
+    }
+    return withPlus;
   }
 
   bool _isValidE164PhoneNumber(String value) {
@@ -740,7 +847,9 @@ class _InscriptionPageState extends State<InscriptionPage> {
 
     setState(() => _isLoading = true);
     try {
-      await _auth.sendPasswordResetEmail(email: email);
+      await FirebaseFunctions.instance
+          .httpsCallable('sendPasswordResetEmailBrevo')
+          .call({'email': email});
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -750,6 +859,22 @@ class _InscriptionPageState extends State<InscriptionPage> {
           backgroundColor: Colors.green,
           duration: const Duration(seconds: 6),
         ),
+      );
+    } on FirebaseFunctionsException catch (e) {
+      if (!mounted) return;
+      String msg;
+      switch (e.code) {
+        case 'invalid-argument':
+          msg = 'Adresse e-mail invalide.';
+          break;
+        case 'resource-exhausted':
+          msg = 'Veuillez patienter une minute avant de réessayer.';
+          break;
+        default:
+          msg = e.message ?? 'Impossible d\'envoyer l\'e-mail de réinitialisation.';
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(msg), backgroundColor: Colors.red),
       );
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
@@ -1157,6 +1282,7 @@ class _InscriptionPageState extends State<InscriptionPage> {
           ),
           const SizedBox(height: 32),
           IntlPhoneField(
+            key: const ValueKey('login_phone_field'),
             style: TextStyle(color: textColor),
             dropdownTextStyle: TextStyle(color: textColor),
             dropdownIcon: Icon(Icons.arrow_drop_down, color: textColor),
@@ -1379,6 +1505,9 @@ class _InscriptionPageState extends State<InscriptionPage> {
           ),
           const SizedBox(height: 32),
           IntlPhoneField(
+            key: ValueKey(
+              isOldNumber ? 'recovery_old_phone' : 'recovery_new_phone',
+            ),
             style: TextStyle(color: textColor),
             dropdownTextStyle: TextStyle(color: textColor),
             dropdownIcon: Icon(Icons.arrow_drop_down, color: textColor),
@@ -1433,7 +1562,17 @@ class _InscriptionPageState extends State<InscriptionPage> {
                       if (isOldNumber) {
                         await _checkRecoveryOldNumber();
                       } else {
-                        if (_newPhoneNumber.isEmpty) return;
+                        if (_newPhoneNumber.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                l10n?.authEnterPhonePrompt ??
+                                    'Veuillez entrer votre numéro de téléphone.',
+                              ),
+                            ),
+                          );
+                          return;
+                        }
                         await _sendOtp(
                           phoneNumber: _newPhoneNumber,
                           nextFlow: AuthFlow.changeNumber_VerifyNew,
@@ -1481,41 +1620,55 @@ class _InscriptionPageState extends State<InscriptionPage> {
           style: TextStyle(fontSize: 16, color: textColor),
         ),
         const SizedBox(height: 32),
-        TextFormField(
-          controller: _otpController,
-          keyboardType: TextInputType.number,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 24,
-            letterSpacing: 8,
-            color: textColor,
-            fontWeight: FontWeight.bold,
-          ),
-          decoration: InputDecoration(
-            labelText:
-                AppLocalizations.of(context)?.authVerificationCodeLabel ??
-                'Code de vérification',
-            labelStyle: TextStyle(
-              color: subtitleColor,
-              letterSpacing: 0,
-              fontSize: 14,
-              fontWeight: FontWeight.normal,
+        AutofillGroup(
+          child: TextFormField(
+            controller: _otpController,
+            keyboardType: TextInputType.number,
+            autofillHints: const [AutofillHints.oneTimeCode],
+            maxLength: 6,
+            textAlign: TextAlign.center,
+            onChanged: (value) {
+              if (value.trim().length == 6 &&
+                  !_isLoading &&
+                  _verificationId != null) {
+                _verifyOtpAndProceed();
+              }
+            },
+            style: TextStyle(
+              fontSize: 24,
+              letterSpacing: 8,
+              color: textColor,
+              fontWeight: FontWeight.bold,
             ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide(
-                color: isDarkMode ? Colors.grey.shade700 : Colors.grey.shade300,
+            decoration: InputDecoration(
+              counterText: '',
+              labelText:
+                  AppLocalizations.of(context)?.authVerificationCodeLabel ??
+                  'Code de vérification',
+              labelStyle: TextStyle(
+                color: subtitleColor,
+                letterSpacing: 0,
+                fontSize: 14,
+                fontWeight: FontWeight.normal,
               ),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide(
-                color: isDarkMode ? Colors.grey.shade700 : Colors.grey.shade300,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(
+                  color:
+                      isDarkMode ? Colors.grey.shade700 : Colors.grey.shade300,
+                ),
               ),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide(color: btnColor),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(
+                  color:
+                      isDarkMode ? Colors.grey.shade700 : Colors.grey.shade300,
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: btnColor),
+              ),
             ),
           ),
         ),

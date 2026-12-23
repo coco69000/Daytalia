@@ -1283,23 +1283,24 @@ class _HomeBarrePageState extends State<HomeBarrePage>
 
   void _showAddOptionsDialog() {
     final statusFuture = _getTodayJourneeStatus();
+    final isDarkMode = appBrightnessNotifier.value == Brightness.dark;
+    final Color dialogBackgroundColor =
+        isDarkMode ? const Color(0xFF141416) : Colors.white;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      backgroundColor: dialogBackgroundColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
       ),
       builder: (BuildContext sheetContext) {
-        final isDarkMode = appBrightnessNotifier.value == Brightness.dark;
         final primaryColor = Theme.of(sheetContext).colorScheme.primary;
-        final Color dialogBackgroundColor =
-            isDarkMode ? Theme.of(sheetContext).scaffoldBackgroundColor : Colors.white;
         final Color textColor = isDarkMode ? Colors.white : Colors.black;
         final Color buttonBackgroundColor =
             isDarkMode
-                ? Theme.of(sheetContext).colorScheme.surface
+                ? const Color(0xFF222225)
                 : primaryColor.withValues(alpha: 0.1);
-        final Color buttonIconColor = isDarkMode ? primaryColor : primaryColor;
+        final Color buttonIconColor = primaryColor;
         final Color buttonTextColor = isDarkMode ? Colors.white : primaryColor;
 
         return SafeArea(
@@ -1387,6 +1388,7 @@ class _HomeBarrePageState extends State<HomeBarrePage>
                               backgroundColor: buttonBackgroundColor,
                               iconColor: buttonIconColor,
                               textColor: buttonTextColor,
+                              isDarkMode: isDarkMode,
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -1403,6 +1405,7 @@ class _HomeBarrePageState extends State<HomeBarrePage>
                               backgroundColor: buttonBackgroundColor,
                               iconColor: buttonIconColor,
                               textColor: buttonTextColor,
+                              isDarkMode: isDarkMode,
                             ),
                           ),
                         ],
@@ -1431,6 +1434,7 @@ class _HomeBarrePageState extends State<HomeBarrePage>
                               backgroundColor: buttonBackgroundColor,
                               iconColor: buttonIconColor,
                               textColor: buttonTextColor,
+                              isDarkMode: isDarkMode,
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -1455,6 +1459,7 @@ class _HomeBarrePageState extends State<HomeBarrePage>
                               backgroundColor: buttonBackgroundColor,
                               iconColor: buttonIconColor,
                               textColor: buttonTextColor,
+                              isDarkMode: isDarkMode,
                             ),
                           ),
                         ],
@@ -1521,6 +1526,7 @@ class _HomeBarrePageState extends State<HomeBarrePage>
     required Color iconColor,
     required Color textColor,
     bool enabled = true,
+    bool isDarkMode = false,
   }) {
     return GestureDetector(
       onTap: enabled ? onTap : null,
@@ -1530,12 +1536,27 @@ class _HomeBarrePageState extends State<HomeBarrePage>
           width: 130,
           height: 130,
           decoration: BoxDecoration(
-            color: enabled ? backgroundColor : Colors.grey.withValues(alpha: 0.2),
+            color:
+                enabled
+                    ? backgroundColor
+                    : (isDarkMode
+                        ? Colors.white.withValues(alpha: 0.06)
+                        : Colors.grey.withValues(alpha: 0.2)),
             borderRadius: BorderRadius.circular(20),
+            border:
+                isDarkMode
+                    ? Border.all(
+                      color: Colors.white.withValues(alpha: 0.07),
+                      width: 1,
+                    )
+                    : null,
             boxShadow: enabled
                 ? [
                     BoxShadow(
-                      color: Colors.grey.withOpacity(0.3),
+                      color:
+                          isDarkMode
+                              ? Colors.black.withValues(alpha: 0.35)
+                              : Colors.grey.withValues(alpha: 0.3),
                       blurRadius: 10,
                       offset: const Offset(0, 5),
                     ),
@@ -1573,12 +1594,14 @@ class _HomeBarrePageState extends State<HomeBarrePage>
         final isDarkMode = brightness == Brightness.dark;
         final primaryColor = Theme.of(context).colorScheme.primary;
         final Color navbarBackgroundColor =
-            isDarkMode ? Theme.of(context).colorScheme.surface : Colors.white;
+            isDarkMode ? const Color(0xFF18181B) : Colors.white;
         final Color selectedItemColor = primaryColor;
         final Color unselectedItemColor =
-            isDarkMode ? Colors.grey[500]! : Colors.grey;
+            isDarkMode ? Colors.grey[400]! : Colors.grey;
         final Color borderColor =
-            isDarkMode ? primaryColor.withValues(alpha: 0.25) : Colors.transparent;
+            isDarkMode
+                ? Colors.white.withValues(alpha: 0.08)
+                : Colors.transparent;
 
         return Scaffold(
           body: Stack(
@@ -1631,6 +1654,8 @@ class _HomeBarrePageState extends State<HomeBarrePage>
                               context: context,
                               removeBottom: true,
                               child: BottomNavigationBar(
+                                type: BottomNavigationBarType.fixed,
+                                elevation: 0,
                                 backgroundColor: navbarBackgroundColor,
                                 selectedItemColor: selectedItemColor,
                                 unselectedItemColor: unselectedItemColor,

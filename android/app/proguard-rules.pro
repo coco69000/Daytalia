@@ -28,6 +28,11 @@
 -keep class com.dexterous.flutterlocalnotifications.** { *; }
 -keep class com.google.gson.** { *; }
 
+# Google Play Services SMS User Consent API
+-keep class com.google.android.gms.auth.api.phone.** { *; }
+-keep class com.google.android.gms.common.api.Status { *; }
+-dontwarn com.google.android.gms.auth.api.phone.**
+
 # Classes Flutter Deferred Components (non utilisées par l'app)
 -dontwarn com.google.android.play.core.splitcompat.**
 -dontwarn com.google.android.play.core.splitinstall.**

@@ -1,6 +1,5 @@
 import * as admin from 'firebase-admin';
 import * as crypto from 'crypto';
-import * as nodemailer from 'nodemailer';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import { onCall, HttpsError, onRequest } from 'firebase-functions/v2/https';
@@ -13,12 +12,26 @@ const oneSignalAppId = defineSecret('ONESIGNAL_APP_ID');
 const oneSignalRestApiKey = defineSecret('ONESIGNAL_REST_API_KEY');
 const siliconFlowApiKey = defineSecret('SILICONFLOW_API_KEY');
 const revenueCatAuthHeader = defineSecret('REVENUECAT_WEBHOOK_AUTH');
-const brevoSmtpPass = defineSecret('BREVO_SMTP_PASS');
+const brevoApiKey = defineSecret('BREVO_API_KEY');
 
-const BREVO_SMTP_HOST = 'smtp-relay.brevo.com';
-const BREVO_SMTP_PORT = 587;
-const BREVO_SMTP_USER = 'bea766001@smtp-brevo.com';
+const BREVO_API_URL = 'https://api.brevo.com/v3/smtp/email';
 const BREVO_FROM_EMAIL = 'support.parrel@gmail.com';
+const BREVO_FROM_NAME = 'Daytalia';
+
+function parseSenderAddress(rawFrom?: string): { name: string; email: string } {
+  const trimmed = (rawFrom || '').trim();
+  const match = trimmed.match(/^"?([^"<]+)"?\s*<([^>]+)>$/);
+  if (match) {
+    return {
+      name: match[1].trim() || BREVO_FROM_NAME,
+      email: match[2].trim(),
+    };
+  }
+  if (trimmed.includes('@')) {
+    return { name: BREVO_FROM_NAME, email: trimmed };
+  }
+  return { name: BREVO_FROM_NAME, email: BREVO_FROM_EMAIL };
+}
 
 const SCHEDULE = 'every day 09:00';
 const TIME_ZONE = 'Europe/Paris';
@@ -1475,11 +1488,11 @@ export const verifyAndApplyPhoneChange = onCall(async (request) => {
   return { success: true, customToken };
 });
 
-// 10. ENVOI DES E-MAILS VIA BREVO SMTP (code e-mail, liaison d'e-mail, changement de numéro)
+// 10. ENVOI DES E-MAILS VIA BREVO HTTP API (code e-mail, liaison d'e-mail, changement de numéro)
 export const processMailQueue = onDocumentCreated(
   {
     document: 'mail/{mailId}',
-    secrets: [brevoSmtpPass],
+    secrets: [brevoApiKey],
   },
   async (event) => {
     const snap = event.data;
@@ -1495,9 +1508,11 @@ export const processMailQueue = onDocumentCreated(
       };
     };
 
-    const to = data.to;
+    const toList = (Array.isArray(data.to) ? data.to : data.to ? [data.to] : [])
+      .map((addr) => String(addr || '').trim())
+      .filter((addr) => addr.includes('@'));
     const message = data.message;
-    if (!to || !message || (!message.text && !message.html)) {
+    if (toList.length === 0 || !message || (!message.text && !message.html)) {
       await snap.ref.update({
         delivery: {
           state: 'ERROR',
@@ -1508,46 +1523,54 @@ export const processMailQueue = onDocumentCreated(
       return;
     }
 
-    const smtpPass = brevoSmtpPass.value()?.trim();
-    if (!smtpPass) {
+    const apiKey = brevoApiKey.value()?.trim();
+    if (!apiKey) {
       await snap.ref.update({
         delivery: {
           state: 'ERROR',
-          error: 'Secret BREVO_SMTP_PASS non configuré.',
+          error: 'Secret BREVO_API_KEY non configuré.',
           endTime: admin.firestore.FieldValue.serverTimestamp(),
         },
       });
       return;
     }
 
-    const transporter = nodemailer.createTransport({
-      host: BREVO_SMTP_HOST,
-      port: BREVO_SMTP_PORT,
-      secure: false, // STARTTLS on port 587
-      auth: {
-        user: BREVO_SMTP_USER,
-        pass: smtpPass,
-      },
-    });
+    const sender = parseSenderAddress(data.from);
+    const payload: Record<string, unknown> = {
+      sender,
+      to: toList.map((email) => ({ email })),
+      subject: message.subject || 'Notification Daytalia',
+    };
+    if (message.html) payload.htmlContent = message.html;
+    if (message.text) payload.textContent = message.text;
 
     try {
-      const info = await transporter.sendMail({
-        from: data.from || `Daytalia <${BREVO_FROM_EMAIL}>`,
-        to: Array.isArray(to) ? to.join(', ') : to,
-        subject: message.subject || 'Notification Daytalia',
-        text: message.text,
-        html: message.html,
+      const response = await fetch(BREVO_API_URL, {
+        method: 'POST',
+        headers: {
+          accept: 'application/json',
+          'api-key': apiKey,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify(payload),
       });
+
+      if (!response.ok) {
+        const errText = await response.text();
+        throw new Error(`Brevo API ${response.status}: ${errText}`);
+      }
+
+      const result = (await response.json()) as { messageId?: string };
 
       await snap.ref.update({
         delivery: {
           state: 'SUCCESS',
-          info: { messageId: info.messageId, accepted: info.accepted },
+          info: { messageId: result.messageId || null, accepted: toList, provider: 'brevo-api' },
           endTime: admin.firestore.FieldValue.serverTimestamp(),
         },
       });
     } catch (error: any) {
-      console.error('Erreur envoi SMTP Brevo:', error);
+      console.error('Erreur envoi API Brevo:', error);
       await snap.ref.update({
         delivery: {
           state: 'ERROR',
@@ -1599,6 +1622,136 @@ export const onReportCreated = onDocumentCreated(
           `<p>Rappel SLA : traiter ce signalement sous 24 heures.</p>`,
       },
     });
+  },
+);
+
+// 12. EMAILS TRANSACTIONNELS VIA BREVO HTTP API (Mot de passe oublié & Vérification)
+async function sendDaytaliaBrevoEmail(params: {
+  to: string;
+  subject: string;
+  htmlContent: string;
+  textContent: string;
+}): Promise<void> {
+  const apiKey = brevoApiKey.value()?.trim();
+  if (!apiKey) {
+    throw new HttpsError('failed-precondition', 'Secret BREVO_API_KEY non configuré.');
+  }
+  const response = await fetch(BREVO_API_URL, {
+    method: 'POST',
+    headers: {
+      accept: 'application/json',
+      'api-key': apiKey,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({
+      sender: { name: BREVO_FROM_NAME, email: BREVO_FROM_EMAIL },
+      to: [{ email: params.to }],
+      subject: params.subject,
+      htmlContent: params.htmlContent,
+      textContent: params.textContent,
+    }),
+  });
+  if (!response.ok) {
+    const errText = await response.text();
+    console.error(`[Brevo] Erreur API ${response.status}:`, errText);
+    throw new HttpsError('internal', `Échec d'envoi Brevo (${response.status}).`);
+  }
+}
+
+export const sendPasswordResetEmailBrevo = onCall(
+  {
+    cors: true,
+    maxInstances: 10,
+    secrets: [brevoApiKey],
+  },
+  async (request) => {
+    const email = String(request.data?.email || '').trim().toLowerCase().slice(0, 254);
+    if (!email || !email.includes('@')) {
+      throw new HttpsError('invalid-argument', 'Adresse e-mail invalide.');
+    }
+
+    const emailHash = crypto.createHash('sha256').update(email).digest('hex');
+    const throttleRef = db.collection('emailRateLimits').doc(`reset_${emailHash}`);
+    await db.runTransaction(async (t) => {
+      const snap = await t.get(throttleRef);
+      const lastSent = snap.exists && snap.data()?.lastSentAt?.toMillis
+        ? snap.data()!.lastSentAt.toMillis()
+        : 0;
+      if (Date.now() - lastSent < 60000) {
+        throw new HttpsError('resource-exhausted', 'Veuillez patienter une minute avant de renvoyer un e-mail de réinitialisation.');
+      }
+      t.set(throttleRef, {
+        lastSentAt: admin.firestore.FieldValue.serverTimestamp(),
+      }, { merge: true });
+    });
+
+    try {
+      const resetLink = await admin.auth().generatePasswordResetLink(email);
+      await sendDaytaliaBrevoEmail({
+        to: email,
+        subject: 'Réinitialisation de ton mot de passe Daytalia',
+        htmlContent: `<h2>Daytalia</h2><p>Tu as demandé à réinitialiser ton mot de passe. Clique sur le bouton ci-dessous :</p><p><a href="${resetLink}" style="display:inline-block;background:#0F3B46;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:10px;font-weight:600;">Réinitialiser mon mot de passe</a></p><p>Si tu n'es pas à l'origine de cette demande, ignore simplement cet e-mail.</p>`,
+        textContent: `Réinitialise ton mot de passe Daytalia en ouvrant ce lien : ${resetLink}`,
+      });
+      return { success: true, provider: 'brevo' };
+    } catch (err: any) {
+      if (err?.code === 'auth/user-not-found') {
+        return { success: true, provider: 'brevo' };
+      }
+      console.error(`[sendPasswordResetEmailBrevo] Erreur pour ${email}:`, err);
+      if (err instanceof HttpsError) throw err;
+      throw new HttpsError('internal', "Impossible d'envoyer l'e-mail de réinitialisation.");
+    }
+  },
+);
+
+export const sendVerificationEmailBrevo = onCall(
+  {
+    cors: true,
+    maxInstances: 10,
+    secrets: [brevoApiKey],
+  },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError('unauthenticated', 'Connexion requise.');
+    }
+    const uid = request.auth.uid;
+    const userRef = db.collection('users').doc(uid);
+    const userRecord = await admin.auth().getUser(uid);
+    if (!userRecord.email) {
+      throw new HttpsError('failed-precondition', 'Aucune adresse e-mail associée à ce compte.');
+    }
+    if (userRecord.emailVerified) {
+      return { success: true, alreadyVerified: true };
+    }
+
+    await db.runTransaction(async (t) => {
+      const snap = await t.get(userRef);
+      const lastSent = snap.exists && snap.data()?.lastVerificationEmailAt?.toMillis
+        ? snap.data()!.lastVerificationEmailAt.toMillis()
+        : 0;
+      if (Date.now() - lastSent < 45000) {
+        throw new HttpsError('resource-exhausted', 'Veuillez patienter avant de renvoyer un e-mail de vérification.');
+      }
+      t.set(userRef, {
+        lastVerificationEmailAt: admin.firestore.FieldValue.serverTimestamp(),
+      }, { merge: true });
+    });
+
+    try {
+      const verifyLink = await admin.auth().generateEmailVerificationLink(userRecord.email);
+      await sendDaytaliaBrevoEmail({
+        to: userRecord.email,
+        subject: 'Vérifie ton adresse e-mail Daytalia',
+        htmlContent: `<h2>Daytalia</h2><p>Bienvenue sur Daytalia ! Confirme ton adresse e-mail :</p><p><a href="${verifyLink}" style="display:inline-block;background:#0F3B46;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:10px;font-weight:600;">Vérifier mon adresse e-mail</a></p>`,
+        textContent: `Confirme ton adresse e-mail Daytalia en ouvrant ce lien : ${verifyLink}`,
+      });
+      return { success: true, provider: 'brevo' };
+    } catch (err: any) {
+      console.error(`[sendVerificationEmailBrevo] Erreur pour ${uid}:`, err);
+      if (err instanceof HttpsError) throw err;
+      throw new HttpsError('internal', "Impossible d'envoyer l'e-mail de vérification.");
+    }
   },
 );
 

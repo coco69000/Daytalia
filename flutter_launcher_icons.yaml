@@ -4,7 +4,7 @@ flutter_launcher_icons:
   image_path: "assets/images/logo2.png"   # ← Icône complète avec fond bleu canard foncé pour iOS / Android
 
   # Options pour Android Adaptive Icons
-  adaptive_icon_background: "#0F3B46"    # Couleur de fond bleu canard foncé
+  adaptive_icon_background: "#1D7CE0"    # Couleur de fond bleu canard foncé
   adaptive_icon_foreground: "assets/images/logo2.png" # Logo centré avec fond transparent
 
   # Minimum sizes

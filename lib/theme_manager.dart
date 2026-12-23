@@ -32,8 +32,8 @@ class AppTheme {
 
   // Fonds neutres (Clair / Sombre) conservés quelle que soit la couleur choisie
   static const Color neutralLightScaffoldBg = Color(0xFFF8FAFC);
-  static const Color neutralDarkScaffoldBg = Color(0xFF0F172A);
-  static const Color neutralDarkCardBg = Color(0xFF1E293B);
+  static const Color neutralDarkScaffoldBg = Color(0xFF121212);
+  static const Color neutralDarkCardBg = Color(0xFF1C1C1E);
 
   static const List<AppColorThemeOption> colorOptions = [
     AppColorThemeOption(
@@ -203,6 +203,17 @@ class AppTheme {
         scrolledUnderElevation: 0,
         backgroundColor: neutralDarkScaffoldBg,
         foregroundColor: Colors.white,
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: Color(0xFF141416),
+        modalBackgroundColor: Color(0xFF141416),
+        surfaceTintColor: Colors.transparent,
+      ),
+      bottomNavigationBarTheme: BottomNavigationBarThemeData(
+        backgroundColor: const Color(0xFF18181B),
+        selectedItemColor: option.darkPrimary,
+        unselectedItemColor: const Color(0xFF9CA3AF),
+        elevation: 0,
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(

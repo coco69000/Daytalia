@@ -9,7 +9,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
+import android.view.autofill.AutofillManager
+import android.view.inputmethod.InputMethodManager
 import androidx.core.content.ContextCompat
 import com.google.android.gms.auth.api.phone.SmsRetriever
 import com.google.android.gms.common.api.CommonStatusCodes
@@ -30,6 +34,8 @@ class MainActivity : FlutterActivity() {
 	private var isActivityResumed = false
 	private var isLaunchingConsent = false
 	private var pendingConsentIntent: Intent? = null
+	private val mainHandler = Handler(Looper.getMainLooper())
+	private var pendingLaunchRunnable: Runnable? = null
 
 	override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
 		super.configureFlutterEngine(flutterEngine)
@@ -52,6 +58,7 @@ class MainActivity : FlutterActivity() {
 						result.success(started)
 					}
 					"stopListening" -> {
+						cancelPendingConsentLaunch()
 						pendingConsentIntent = null
 						isLaunchingConsent = false
 						unregisterSmsConsentReceiver()
@@ -160,6 +167,33 @@ class MainActivity : FlutterActivity() {
 		}
 	}
 
+	private fun cancelPendingConsentLaunch() {
+		pendingLaunchRunnable?.let { mainHandler.removeCallbacks(it) }
+		pendingLaunchRunnable = null
+	}
+
+	private fun prepareWindowForConsentSheet() {
+		try {
+			val focusedView = currentFocus ?: window?.decorView
+			if (focusedView != null) {
+				val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+				imm?.hideSoftInputFromWindow(focusedView.windowToken, 0)
+				focusedView.clearFocus()
+			}
+		} catch (t: Throwable) {
+			Log.w(tag, "Failed to hide keyboard before SMS consent", t)
+		}
+
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+			try {
+				val autofillManager = getSystemService(AutofillManager::class.java)
+				autofillManager?.cancel()
+			} catch (t: Throwable) {
+				Log.w(tag, "Failed to cancel autofill before SMS consent", t)
+			}
+		}
+	}
+
 	private fun launchConsentIntentSafely(consentIntent: Intent) {
 		if (isFinishing || isDestroyed || isLaunchingConsent) {
 			return
@@ -177,17 +211,42 @@ class MainActivity : FlutterActivity() {
 				return
 			}
 			isLaunchingConsent = true
-			@Suppress("DEPRECATION")
-			startActivityForResult(consentIntent, smsConsentRequestCode)
-		} catch (e: ActivityNotFoundException) {
-			isLaunchingConsent = false
-			Log.w(tag, "SMS consent activity not found", e)
-		} catch (e: SecurityException) {
-			isLaunchingConsent = false
-			Log.e(tag, "SecurityException launching SMS consent intent", e)
+			cancelPendingConsentLaunch()
+
+			// Ferme d'abord le clavier et annule l'Autofill système pour éviter le crash
+			// Samsung One UI (collision IME/AutofillManager/TextInputPlugin avec la bottom sheet GMS)
+			prepareWindowForConsentSheet()
+
+			val runnable = Runnable {
+				pendingLaunchRunnable = null
+				if (isFinishing || isDestroyed) {
+					isLaunchingConsent = false
+					return@Runnable
+				}
+				if (!isActivityResumed) {
+					isLaunchingConsent = false
+					pendingConsentIntent = consentIntent
+					return@Runnable
+				}
+				try {
+					@Suppress("DEPRECATION")
+					startActivityForResult(consentIntent, smsConsentRequestCode)
+				} catch (e: ActivityNotFoundException) {
+					isLaunchingConsent = false
+					Log.w(tag, "SMS consent activity not found", e)
+				} catch (e: SecurityException) {
+					isLaunchingConsent = false
+					Log.e(tag, "SecurityException launching SMS consent intent", e)
+				} catch (t: Throwable) {
+					isLaunchingConsent = false
+					Log.e(tag, "Unexpected error launching SMS consent intent", t)
+				}
+			}
+			pendingLaunchRunnable = runnable
+			mainHandler.postDelayed(runnable, 250L)
 		} catch (t: Throwable) {
 			isLaunchingConsent = false
-			Log.e(tag, "Unexpected error launching SMS consent intent", t)
+			Log.e(tag, "Unexpected error preparing SMS consent intent", t)
 		}
 	}
 
@@ -205,8 +264,8 @@ class MainActivity : FlutterActivity() {
 
 	@Suppress("DEPRECATION")
 	override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-		super.onActivityResult(requestCode, resultCode, data)
 		if (requestCode == smsConsentRequestCode) {
+			cancelPendingConsentLaunch()
 			isLaunchingConsent = false
 			pendingConsentIntent = null
 			unregisterSmsConsentReceiver()
@@ -232,10 +291,13 @@ class MainActivity : FlutterActivity() {
 			} catch (t: Throwable) {
 				Log.e(tag, "Error processing SMS consent activity result", t)
 			}
+			return
 		}
+		super.onActivityResult(requestCode, resultCode, data)
 	}
 
 	override fun onDestroy() {
+		cancelPendingConsentLaunch()
 		pendingConsentIntent = null
 		isLaunchingConsent = false
 		unregisterSmsConsentReceiver()

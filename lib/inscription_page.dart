@@ -332,6 +332,7 @@ class _InscriptionPageState extends State<InscriptionPage> {
           debugPrint(
             '[AUTH] codeSent: verificationId=$verificationId resendToken=$resendToken',
           );
+          FocusManager.instance.primaryFocus?.unfocus();
           final pendingCode = _pendingSmsCode;
           _pendingSmsCode = null;
           setState(() {
@@ -1663,6 +1664,72 @@ class _InscriptionPageState extends State<InscriptionPage> {
         isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600;
     final btnColor = isDarkMode ? Colors.white : Colors.black87;
     final btnTextColor = isDarkMode ? Colors.black : Colors.white;
+    final bool isAndroid =
+        !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+    final otpField = TextFormField(
+      controller: _otpController,
+      // Sur Android, ne pas ouvrir automatiquement le clavier ni activer AutofillHints.oneTimeCode
+      // pour éviter la collision Samsung One UI (AutofillManager/TextInputPlugin) avec le popup SMS User Consent.
+      autofocus: !isAndroid,
+      keyboardType: TextInputType.number,
+      textInputAction: TextInputAction.done,
+      autofillHints: isAndroid ? null : const [AutofillHints.oneTimeCode],
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      maxLength: 6,
+      textAlign: TextAlign.center,
+      onFieldSubmitted: (_) {
+        if (!_isLoading && !_isVerifyingOtp && _verificationId != null) {
+          _verifyOtpAndProceed();
+        }
+      },
+      onChanged: (value) {
+        if (value.trim().length == 6 &&
+            !_isLoading &&
+            !_isVerifyingOtp &&
+            _verificationId != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && !_isLoading && !_isVerifyingOtp) {
+              _verifyOtpAndProceed();
+            }
+          });
+        }
+      },
+      style: TextStyle(
+        fontSize: 24,
+        letterSpacing: 8,
+        color: textColor,
+        fontWeight: FontWeight.bold,
+      ),
+      decoration: InputDecoration(
+        counterText: '',
+        labelText:
+            AppLocalizations.of(context)?.authVerificationCodeLabel ??
+            'Code de vérification',
+        labelStyle: TextStyle(
+          color: subtitleColor,
+          letterSpacing: 0,
+          fontSize: 14,
+          fontWeight: FontWeight.normal,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(
+            color: isDarkMode ? Colors.grey.shade700 : Colors.grey.shade300,
+          ),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(
+            color: isDarkMode ? Colors.grey.shade700 : Colors.grey.shade300,
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: btnColor),
+        ),
+      ),
+    );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1673,72 +1740,13 @@ class _InscriptionPageState extends State<InscriptionPage> {
           style: TextStyle(fontSize: 16, color: textColor),
         ),
         const SizedBox(height: 32),
-        AutofillGroup(
-          onDisposeAction: AutofillContextAction.cancel,
-          child: TextFormField(
-            controller: _otpController,
-            autofocus: true,
-            keyboardType: TextInputType.number,
-            textInputAction: TextInputAction.done,
-            autofillHints: const [AutofillHints.oneTimeCode],
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            maxLength: 6,
-            textAlign: TextAlign.center,
-            onFieldSubmitted: (_) {
-              if (!_isLoading && !_isVerifyingOtp && _verificationId != null) {
-                _verifyOtpAndProceed();
-              }
-            },
-            onChanged: (value) {
-              if (value.trim().length == 6 &&
-                  !_isLoading &&
-                  !_isVerifyingOtp &&
-                  _verificationId != null) {
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (mounted && !_isLoading && !_isVerifyingOtp) {
-                    _verifyOtpAndProceed();
-                  }
-                });
-              }
-            },
-            style: TextStyle(
-              fontSize: 24,
-              letterSpacing: 8,
-              color: textColor,
-              fontWeight: FontWeight.bold,
-            ),
-            decoration: InputDecoration(
-              counterText: '',
-              labelText:
-                  AppLocalizations.of(context)?.authVerificationCodeLabel ??
-                  'Code de vérification',
-              labelStyle: TextStyle(
-                color: subtitleColor,
-                letterSpacing: 0,
-                fontSize: 14,
-                fontWeight: FontWeight.normal,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide(
-                  color:
-                      isDarkMode ? Colors.grey.shade700 : Colors.grey.shade300,
-                ),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide(
-                  color:
-                      isDarkMode ? Colors.grey.shade700 : Colors.grey.shade300,
-                ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide(color: btnColor),
-              ),
-            ),
+        if (isAndroid)
+          otpField
+        else
+          AutofillGroup(
+            onDisposeAction: AutofillContextAction.cancel,
+            child: otpField,
           ),
-        ),
         const SizedBox(height: 32),
         ElevatedButton(
           style: ElevatedButton.styleFrom(

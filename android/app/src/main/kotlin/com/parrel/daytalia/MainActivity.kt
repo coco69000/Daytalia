@@ -27,6 +27,9 @@ class MainActivity : FlutterActivity() {
 	private var smsConsentChannel: MethodChannel? = null
 	private var smsConsentReceiver: BroadcastReceiver? = null
 	private var isSmsReceiverRegistered = false
+	private var isActivityResumed = false
+	private var isLaunchingConsent = false
+	private var pendingConsentIntent: Intent? = null
 
 	override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
 		super.configureFlutterEngine(flutterEngine)
@@ -45,14 +48,12 @@ class MainActivity : FlutterActivity() {
 			setMethodCallHandler { call, result ->
 				when (call.method) {
 					"startListening" -> {
-						// Désactivé volontairement : le popup SMS User Consent (startActivityForResult)
-						// provoquait une fermeture brutale sur certains appareils Android.
-						// L'autofill natif Android (AutofillHints.oneTimeCode) + Firebase verificationCompleted
-						// assurent le remplissage automatique sans crash.
-						unregisterSmsConsentReceiver()
-						result.success(false)
+						val started = startSmsUserConsent()
+						result.success(started)
 					}
 					"stopListening" -> {
+						pendingConsentIntent = null
+						isLaunchingConsent = false
 						unregisterSmsConsentReceiver()
 						result.success(null)
 					}
@@ -62,7 +63,26 @@ class MainActivity : FlutterActivity() {
 		}
 	}
 
+	override fun onResume() {
+		super.onResume()
+		isActivityResumed = true
+		val queuedIntent = pendingConsentIntent
+		if (queuedIntent != null) {
+			pendingConsentIntent = null
+			window?.decorView?.post {
+				launchConsentIntentSafely(queuedIntent)
+			}
+		}
+	}
+
+	override fun onPause() {
+		isActivityResumed = false
+		super.onPause()
+	}
+
 	private fun startSmsUserConsent(): Boolean {
+		pendingConsentIntent = null
+		isLaunchingConsent = false
 		unregisterSmsConsentReceiver()
 
 		if (isFinishing || isDestroyed) {
@@ -83,6 +103,7 @@ class MainActivity : FlutterActivity() {
 
 					when (status.statusCode) {
 						CommonStatusCodes.SUCCESS -> {
+							unregisterSmsConsentReceiver()
 							val consentIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
 								extras.getParcelable(SmsRetriever.EXTRA_CONSENT_INTENT, Intent::class.java)
 							} else {
@@ -90,31 +111,24 @@ class MainActivity : FlutterActivity() {
 								extras.getParcelable(SmsRetriever.EXTRA_CONSENT_INTENT)
 							}
 							if (consentIntent != null && !isFinishing && !isDestroyed) {
-								// Vérifie que l'intent pointe vers Google Play Services pour éviter les SecurityException
-								val component = consentIntent.resolveActivity(packageManager)
-								if (component != null) {
-									@Suppress("DEPRECATION")
-									startActivityForResult(consentIntent, smsConsentRequestCode)
+								if (isActivityResumed) {
+									runOnUiThread {
+										launchConsentIntentSafely(consentIntent)
+									}
 								} else {
-									Log.w(tag, "SMS consent intent has no resolvable activity")
-									unregisterSmsConsentReceiver()
+									// Diffère l'affichage jusqu'au retour au premier plan (ex: après reCAPTCHA)
+									pendingConsentIntent = consentIntent
 								}
-							} else {
-								unregisterSmsConsentReceiver()
 							}
 						}
 						CommonStatusCodes.TIMEOUT -> {
+							pendingConsentIntent = null
 							unregisterSmsConsentReceiver()
 						}
 					}
-				} catch (e: ActivityNotFoundException) {
-					Log.w(tag, "SMS consent activity not found", e)
-					unregisterSmsConsentReceiver()
-				} catch (e: SecurityException) {
-					Log.e(tag, "SecurityException handling SMS consent intent", e)
-					unregisterSmsConsentReceiver()
-				} catch (e: Exception) {
-					Log.e(tag, "Unexpected error handling SMS consent broadcast", e)
+				} catch (t: Throwable) {
+					Log.e(tag, "Unexpected error handling SMS consent broadcast", t)
+					pendingConsentIntent = null
 					unregisterSmsConsentReceiver()
 				}
 			}
@@ -123,19 +137,14 @@ class MainActivity : FlutterActivity() {
 		return try {
 			smsConsentReceiver = receiver
 			val intentFilter = IntentFilter(SmsRetriever.SMS_RETRIEVED_ACTION)
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-				ContextCompat.registerReceiver(
-					this,
-					receiver,
-					intentFilter,
-					SmsRetriever.SEND_PERMISSION,
-					null,
-					ContextCompat.RECEIVER_EXPORTED,
-				)
-			} else {
-				@Suppress("UnspecifiedRegisterReceiverFlag")
-				registerReceiver(receiver, intentFilter, SmsRetriever.SEND_PERMISSION, null)
-			}
+			ContextCompat.registerReceiver(
+				this,
+				receiver,
+				intentFilter,
+				SmsRetriever.SEND_PERMISSION,
+				null,
+				ContextCompat.RECEIVER_EXPORTED,
+			)
 			isSmsReceiverRegistered = true
 
 			SmsRetriever.getClient(this).startSmsUserConsent(null)
@@ -144,10 +153,41 @@ class MainActivity : FlutterActivity() {
 					unregisterSmsConsentReceiver()
 				}
 			true
-		} catch (e: Exception) {
-			Log.e(tag, "Failed to start SMS User Consent listener", e)
+		} catch (t: Throwable) {
+			Log.e(tag, "Failed to start SMS User Consent listener", t)
 			unregisterSmsConsentReceiver()
 			false
+		}
+	}
+
+	private fun launchConsentIntentSafely(consentIntent: Intent) {
+		if (isFinishing || isDestroyed || isLaunchingConsent) {
+			return
+		}
+		if (!isActivityResumed) {
+			pendingConsentIntent = consentIntent
+			return
+		}
+		try {
+			// Vérifie que l'intent pointe bien vers Google Play Services (protection Intent Redirection)
+			val resolved = consentIntent.resolveActivity(packageManager)
+			val targetPackage = resolved?.packageName ?: consentIntent.component?.packageName
+			if (targetPackage != "com.google.android.gms") {
+				Log.w(tag, "Refused SMS consent intent with unexpected package: $targetPackage")
+				return
+			}
+			isLaunchingConsent = true
+			@Suppress("DEPRECATION")
+			startActivityForResult(consentIntent, smsConsentRequestCode)
+		} catch (e: ActivityNotFoundException) {
+			isLaunchingConsent = false
+			Log.w(tag, "SMS consent activity not found", e)
+		} catch (e: SecurityException) {
+			isLaunchingConsent = false
+			Log.e(tag, "SecurityException launching SMS consent intent", e)
+		} catch (t: Throwable) {
+			isLaunchingConsent = false
+			Log.e(tag, "Unexpected error launching SMS consent intent", t)
 		}
 	}
 
@@ -155,7 +195,7 @@ class MainActivity : FlutterActivity() {
 		if (isSmsReceiverRegistered && smsConsentReceiver != null) {
 			try {
 				unregisterReceiver(smsConsentReceiver)
-			} catch (_: Exception) {
+			} catch (_: Throwable) {
 				// Receiver was already unregistered
 			}
 		}
@@ -167,31 +207,37 @@ class MainActivity : FlutterActivity() {
 	override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
 		super.onActivityResult(requestCode, resultCode, data)
 		if (requestCode == smsConsentRequestCode) {
+			isLaunchingConsent = false
+			pendingConsentIntent = null
 			unregisterSmsConsentReceiver()
 			try {
 				if (resultCode == Activity.RESULT_OK && data != null) {
 					val message = data.getStringExtra(SmsRetriever.EXTRA_SMS_MESSAGE)
 					if (!message.isNullOrEmpty()) {
-						val codeMatch = Regex("\\b(\\d{6})\\b").find(message)
+						val codeMatch = Regex("(?<!\\d)(\\d{6})(?!\\d)").find(message)
 						val code = codeMatch?.groupValues?.getOrNull(1)
-						if (!code.isNullOrEmpty()) {
+						if (!code.isNullOrEmpty() && !isFinishing && !isDestroyed) {
 							runOnUiThread {
 								try {
-									smsConsentChannel?.invokeMethod("onSmsCodeReceived", code)
-								} catch (e: Exception) {
-									Log.e(tag, "Failed to deliver SMS code to Flutter", e)
+									if (!isFinishing && !isDestroyed && flutterEngine != null) {
+										smsConsentChannel?.invokeMethod("onSmsCodeReceived", code)
+									}
+								} catch (t: Throwable) {
+									Log.e(tag, "Failed to deliver SMS code to Flutter", t)
 								}
 							}
 						}
 					}
 				}
-			} catch (e: Exception) {
-				Log.e(tag, "Error processing SMS consent activity result", e)
+			} catch (t: Throwable) {
+				Log.e(tag, "Error processing SMS consent activity result", t)
 			}
 		}
 	}
 
 	override fun onDestroy() {
+		pendingConsentIntent = null
+		isLaunchingConsent = false
 		unregisterSmsConsentReceiver()
 		smsConsentChannel?.setMethodCallHandler(null)
 		super.onDestroy()

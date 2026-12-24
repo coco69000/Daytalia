@@ -61,6 +61,8 @@ class _InscriptionPageState extends State<InscriptionPage> {
 
   AuthFlow _currentFlow = AuthFlow.phoneInput;
   bool _isLoading = false;
+  bool _isVerifyingOtp = false;
+  String? _pendingSmsCode;
   bool _isCheckingUsername = false;
   String? _verificationId;
   bool _isExistingUser = false;
@@ -99,9 +101,16 @@ class _InscriptionPageState extends State<InscriptionPage> {
 
   Future<dynamic> _handleSmsConsentCallback(MethodCall call) async {
     if (call.method == 'onSmsCodeReceived') {
-      final code = (call.arguments as String?)?.trim() ?? '';
+      final raw = (call.arguments as String?)?.trim() ?? '';
+      final code = raw.replaceAll(RegExp(r'\D'), '');
       debugPrint('[AUTH] SMS consent code received: ${code.length} digit(s)');
       if (!mounted || code.isEmpty) return;
+
+      if (_verificationId == null) {
+        _pendingSmsCode = code;
+        return;
+      }
+
       if (_currentFlow == AuthFlow.otpVerification ||
           _currentFlow == AuthFlow.changeNumber_VerifyNew) {
         setState(() {
@@ -110,8 +119,12 @@ class _InscriptionPageState extends State<InscriptionPage> {
             TextPosition(offset: code.length),
           );
         });
-        if (!_isLoading && _verificationId != null) {
-          await _verifyOtpAndProceed();
+        if (!_isLoading && !_isVerifyingOtp && _verificationId != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && !_isLoading && !_isVerifyingOtp) {
+              _verifyOtpAndProceed();
+            }
+          });
         }
       }
     }
@@ -164,6 +177,8 @@ class _InscriptionPageState extends State<InscriptionPage> {
     setState(() {
       _currentFlow = AuthFlow.phoneInput;
       _isLoading = false;
+      _isVerifyingOtp = false;
+      _pendingSmsCode = null;
       _verificationId = null;
       _otpController.clear();
       _nameController.clear();
@@ -236,7 +251,11 @@ class _InscriptionPageState extends State<InscriptionPage> {
       return;
     }
 
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _isVerifyingOtp = false;
+      _pendingSmsCode = null;
+    });
     debugPrint('[AUTH] _sendOtp calling verifyPhoneNumber');
 
     // Démarre l'écoute Android SMS User Consent avant l'envoi du SMS
@@ -249,7 +268,11 @@ class _InscriptionPageState extends State<InscriptionPage> {
           debugPrint(
             '[AUTH] verificationCompleted triggered (nextFlow=$nextFlow)',
           );
-          if (!mounted) return;
+          await _stopSmsConsentListener();
+          if (!mounted || _isVerifyingOtp) return;
+          _isVerifyingOtp = true;
+          FocusManager.instance.primaryFocus?.unfocus();
+          TextInput.finishAutofillContext(shouldSave: false);
           if (nextFlow == AuthFlow.changeNumber_VerifyNew) {
             try {
               final credResult = await _auth.signInWithCredential(credential);
@@ -278,10 +301,16 @@ class _InscriptionPageState extends State<InscriptionPage> {
             } catch (e) {
               debugPrint('[AUTH] verificationCompleted recovery error: $e');
               if (mounted) setState(() => _isLoading = false);
+            } finally {
+              _isVerifyingOtp = false;
             }
           } else {
-            await _signInAndNavigate(credential);
-            if (mounted) setState(() => _isLoading = false);
+            try {
+              await _signInAndNavigate(credential);
+            } finally {
+              _isVerifyingOtp = false;
+              if (mounted) setState(() => _isLoading = false);
+            }
           }
         },
         verificationFailed: (FirebaseAuthException e) {
@@ -303,11 +332,28 @@ class _InscriptionPageState extends State<InscriptionPage> {
           debugPrint(
             '[AUTH] codeSent: verificationId=$verificationId resendToken=$resendToken',
           );
+          final pendingCode = _pendingSmsCode;
+          _pendingSmsCode = null;
           setState(() {
             _verificationId = verificationId;
             _currentFlow = nextFlow;
             _isLoading = false;
+            if (pendingCode != null && pendingCode.isNotEmpty) {
+              _otpController.text = pendingCode;
+              _otpController.selection = TextSelection.fromPosition(
+                TextPosition(offset: pendingCode.length),
+              );
+            }
           });
+          if (pendingCode != null &&
+              pendingCode.length == 6 &&
+              !_isVerifyingOtp) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && !_isLoading && !_isVerifyingOtp) {
+                _verifyOtpAndProceed();
+              }
+            });
+          }
         },
         codeAutoRetrievalTimeout: (verificationId) {
           debugPrint(
@@ -327,21 +373,27 @@ class _InscriptionPageState extends State<InscriptionPage> {
 
   Future<void> _verifyOtpAndProceed() async {
     debugPrint('[AUTH] _verifyOtpAndProceed called, flow=$_currentFlow');
-    if (_otpController.text.isEmpty || _verificationId == null) return;
+    final smsCode = _otpController.text.trim();
+    if (smsCode.isEmpty || _verificationId == null || _isVerifyingOtp) return;
+    _isVerifyingOtp = true;
+    FocusManager.instance.primaryFocus?.unfocus();
+    TextInput.finishAutofillContext(shouldSave: false);
     setState(() => _isLoading = true);
 
     try {
       final credential = PhoneAuthProvider.credential(
         verificationId: _verificationId!,
-        smsCode: _otpController.text,
+        smsCode: smsCode,
       );
       if (_currentFlow == AuthFlow.otpVerification) {
         debugPrint('[AUTH] OTP flow: signing in with credential');
+        await _stopSmsConsentListener();
         await _signInAndNavigate(credential);
       } else if (_currentFlow == AuthFlow.changeNumber_VerifyNew) {
         debugPrint('[AUTH] OTP flow: change number verification path');
         // Valide réellement le code OTP auprès de Firebase Auth avant de passer à l'étape suivante
         final credResult = await _auth.signInWithCredential(credential);
+        await _stopSmsConsentListener();
         if (credResult.additionalUserInfo?.isNewUser == true) {
           // Supprime le compte Auth temporaire pour libérer le nouveau numéro côté serveur
           await credResult.user?.delete();
@@ -378,6 +430,7 @@ class _InscriptionPageState extends State<InscriptionPage> {
         ),
       );
     } finally {
+      _isVerifyingOtp = false;
       if (mounted) setState(() => _isLoading = false);
     }
   }
@@ -1621,17 +1674,31 @@ class _InscriptionPageState extends State<InscriptionPage> {
         ),
         const SizedBox(height: 32),
         AutofillGroup(
+          onDisposeAction: AutofillContextAction.cancel,
           child: TextFormField(
             controller: _otpController,
+            autofocus: true,
             keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
             autofillHints: const [AutofillHints.oneTimeCode],
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             maxLength: 6,
             textAlign: TextAlign.center,
+            onFieldSubmitted: (_) {
+              if (!_isLoading && !_isVerifyingOtp && _verificationId != null) {
+                _verifyOtpAndProceed();
+              }
+            },
             onChanged: (value) {
               if (value.trim().length == 6 &&
                   !_isLoading &&
+                  !_isVerifyingOtp &&
                   _verificationId != null) {
-                _verifyOtpAndProceed();
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted && !_isLoading && !_isVerifyingOtp) {
+                    _verifyOtpAndProceed();
+                  }
+                });
               }
             },
             style: TextStyle(

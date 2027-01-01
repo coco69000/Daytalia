@@ -1425,44 +1425,6 @@ class _InscriptionPageState extends State<InscriptionPage> {
             ),
             onPressed: () => setState(() => _currentFlow = AuthFlow.emailInput),
           ),
-          if (!kIsWeb && Platform.isIOS) ...[
-            const SizedBox(height: 12),
-            ElevatedButton.icon(
-              icon: const Icon(Icons.apple, size: 22),
-              label: const Text('Continuer avec Apple'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.black,
-                foregroundColor: Colors.white,
-                minimumSize: const Size(double.infinity, 50),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
-              onPressed: () async {
-                try {
-                  final appleProvider = AppleAuthProvider()
-                    ..addScope('email')
-                    ..addScope('name');
-                  final cred = await FirebaseAuth.instance.signInWithProvider(appleProvider);
-                  if (cred.user != null && mounted) {
-                    setState(() {});
-                  }
-                } on FirebaseAuthException catch (e) {
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(e.message ?? 'Connexion Apple impossible.')),
-                    );
-                  }
-                } catch (e) {
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Connexion Apple impossible: $e')),
-                    );
-                  }
-                }
-              },
-            ),
-          ],
           const SizedBox(height: 12),
           TextButton(
             style: TextButton.styleFrom(foregroundColor: subtitleColor),

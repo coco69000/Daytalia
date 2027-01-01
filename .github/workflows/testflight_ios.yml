@@ -5,6 +5,9 @@ on:
 
 env:
   COCOAPODS_DISABLE_STATS: 'true'
+  SWIFT_PACKAGE_MANAGER_DISABLE: '1'
+  FLUTTER_DISABLE_SPM: '1'
+  COCOAPODS_DISABLE_SPM: '1'
 
 jobs:
   testflight:
@@ -20,11 +23,16 @@ jobs:
           channel: 'stable'
           cache: true
 
+      - name: Disable Swift Package Manager
+        run: flutter config --no-enable-swift-package-manager
+
       - name: Clean & install dependencies
         run: |
           flutter clean
           flutter pub get
+          flutter build ios --release --no-codesign --config-only
           cd ios
+          rm -rf Pods Podfile.lock .symlinks
           pod install --repo-update
           cd ..
 

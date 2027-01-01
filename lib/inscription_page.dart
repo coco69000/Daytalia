@@ -264,6 +264,14 @@ class _InscriptionPageState extends State<InscriptionPage> {
     try {
       await _auth.verifyPhoneNumber(
         phoneNumber: normalizedPhoneNumber,
+        // IMPORTANT : sur Android, timeout=0 désactive le BroadcastReceiver interne
+        // de Firebase Auth (SMS_RETRIEVED) qui crashe avec un NullPointerException
+        // (zzafu.zza / Matcher.reset(null)) quand SMS User Consent est actif.
+        // Le remplissage automatique est géré proprement par SMS User Consent + AutofillHints.oneTimeCode.
+        timeout:
+            (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
+                ? Duration.zero
+                : const Duration(seconds: 60),
         verificationCompleted: (credential) async {
           debugPrint(
             '[AUTH] verificationCompleted triggered (nextFlow=$nextFlow)',
@@ -1664,17 +1672,13 @@ class _InscriptionPageState extends State<InscriptionPage> {
         isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600;
     final btnColor = isDarkMode ? Colors.white : Colors.black87;
     final btnTextColor = isDarkMode ? Colors.black : Colors.white;
-    final bool isAndroid =
-        !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
     final otpField = TextFormField(
       controller: _otpController,
-      // Sur Android, ne pas ouvrir automatiquement le clavier ni activer AutofillHints.oneTimeCode
-      // pour éviter la collision Samsung One UI (AutofillManager/TextInputPlugin) avec le popup SMS User Consent.
-      autofocus: !isAndroid,
+      autofocus: true,
       keyboardType: TextInputType.number,
       textInputAction: TextInputAction.done,
-      autofillHints: isAndroid ? null : const [AutofillHints.oneTimeCode],
+      autofillHints: const [AutofillHints.oneTimeCode],
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
       maxLength: 6,
       textAlign: TextAlign.center,
@@ -1740,13 +1744,10 @@ class _InscriptionPageState extends State<InscriptionPage> {
           style: TextStyle(fontSize: 16, color: textColor),
         ),
         const SizedBox(height: 32),
-        if (isAndroid)
-          otpField
-        else
-          AutofillGroup(
-            onDisposeAction: AutofillContextAction.cancel,
-            child: otpField,
-          ),
+        AutofillGroup(
+          onDisposeAction: AutofillContextAction.cancel,
+          child: otpField,
+        ),
         const SizedBox(height: 32),
         ElevatedButton(
           style: ElevatedButton.styleFrom(

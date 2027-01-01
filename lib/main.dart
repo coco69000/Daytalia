@@ -78,10 +78,10 @@ Future<void> initializeRevenueCat() async {
   if (kIsWeb) return;
   String apiKey;
   if (Platform.isIOS) {
-    // TODO: Fournir la clé publique Apple RevenueCat (appl_...) via --dart-define=REVENUECAT_APPLE_API_KEY=appl_... en production
+    // Clé publique Apple RevenueCat (configurable via --dart-define=REVENUECAT_APPLE_API_KEY=appl_...)
     apiKey = const String.fromEnvironment(
       'REVENUECAT_APPLE_API_KEY',
-      defaultValue: 'test_WEeylCgExhgCmPGXCJGVgTMkFko',
+      defaultValue: 'appl_NoienIeCOVpjXmgSTOZcOtNDwGJ',
     );
     if (kReleaseMode && apiKey.startsWith('test_')) {
       debugPrint(
@@ -384,7 +384,7 @@ const String CURRENT_APP_VERSION_NAME = "1.0.1";
 const String ANDROID_STORE_URL =
     "https://play.google.com/store/apps/details?id=com.parrel.daytalia";
 const String IOS_STORE_URL =
-    "https://apps.apple.com/app/idXXXXXXXXX"; // À remplacer par l'ID réel dès attribution
+    "https://apps.apple.com/app/id6854639889";
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});

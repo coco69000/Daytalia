@@ -50,3 +50,6 @@ tools/play-service-account.json
 *.jks
 *.keystore
 android/key.properties
+
+# JVM / Android Studio heap dumps
+*.hprof

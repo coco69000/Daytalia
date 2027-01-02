@@ -30,8 +30,13 @@
 
 # Google Play Services SMS User Consent API
 -keep class com.google.android.gms.auth.api.phone.** { *; }
--keep class com.google.android.gms.common.api.Status { *; }
+-keep class com.google.android.gms.internal.auth-api-phone.** { *; }
+-keep class com.google.android.gms.common.api.** { *; }
+-keepclassmembers class * implements android.os.Parcelable {
+    static ** CREATOR;
+}
 -dontwarn com.google.android.gms.auth.api.phone.**
+-dontwarn com.google.android.gms.internal.auth-api-phone.**
 
 # Classes Flutter Deferred Components (non utilisées par l'app)
 -dontwarn com.google.android.play.core.splitcompat.**
